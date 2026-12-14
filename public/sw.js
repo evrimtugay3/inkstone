@@ -43,7 +43,7 @@ async function get(path) {
   return response
 }
 
-async function downloadAudio(cache) {
+async function downloadMedia(cache) {
   const pack = await (await get('/recordings.bin')).arrayBuffer()
   const digest = await crypto.subtle.digest('SHA-256', pack)
   const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -52,7 +52,7 @@ async function downloadAudio(cache) {
   for (const [url, size] of library.clips) {
     const body = pack.slice(offset, offset + size)
     const headers = {
-      'Content-Type': 'audio/mpeg',
+      'Content-Type': url.endsWith('.webp') ? 'image/webp' : 'audio/mpeg',
       'Content-Length': size,
       'Accept-Ranges': 'bytes',
     }
@@ -87,7 +87,7 @@ async function enable() {
             }),
         ),
       )
-      await downloadAudio(cache)
+      await downloadMedia(cache)
       await cache.put('/', page)
     }
     // Only publish a complete download. An interrupted upgrade leaves the old copy intact.

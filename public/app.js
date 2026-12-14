@@ -1,6 +1,7 @@
 import { validTests } from './exams.js'
 import { validCollection } from './collection.js'
-import { words, patterns, concepts } from './lessons.js'
+import { catalog as words, examples } from './glossary.js'
+import { patterns, concepts } from './lessons.js'
 import {
   day,
   state,
@@ -36,7 +37,7 @@ import { showGuide } from './guide.js'
 import { picker } from './flash.js'
 import { chooseDictation, toneLab, modes } from './drills.js'
 import { signOut, setOffline, offlineEnabled, downloadLocalCopy } from './sync.js'
-import { levels, wordKey, senseKeys } from './levels.js'
+import { levels, wordKey } from './levels.js'
 function lookup(value = '') {
   return `<label class="lookup">${icon('Search', 20)}<input autocomplete="off" aria-label="Search vocabulary" type="search" id="search" placeholder="Hanzi, pinyin or English" value="${esc(value)}"></label>`
 }
@@ -83,6 +84,20 @@ function details(id) {
   const w = byWord(id)
   if (!w) return
   const meta = words.find((item) => wordKey(item) === wordKey(w)) || w
+  const origin = examples.get(wordKey(w))
+  const source = origin
+    ? '<a class="word-origin" data-action="close" href="#library/' +
+      origin.id +
+      '/line-' +
+      (origin.line + 1) +
+      '">' +
+      icon('BookOpen', 16) +
+      esc(origin.title) +
+      ' · Line ' +
+      (origin.line + 1) +
+      icon('ChevronRight', 14) +
+      '</a>'
+    : ''
   const available = [...new Set([...w.hanzi, ...(meta.traditional || '')].filter(canWrite))]
   const info = [
     ['Part of speech', meta.pos],
@@ -102,6 +117,7 @@ function details(id) {
   modal(
     w.topic + (levels[wordKey(w)] ? ' · HSK ' + levels[wordKey(w)] : ''),
     wordHTML(w) +
+      source +
       (info ? '<div class="info-rows">' + info + '</div>' : '') +
       note +
       (related.length
@@ -231,7 +247,7 @@ function activity() {
     <a class="secondary" href="#today/plan">Study plan</a>
     <section class="left stack offline-settings">
       <h3>Offline study</h3>
-      <p class="small">Keep lessons, the dictionary, recordings and progress on this device. Only use this on a private device. Anyone using this browser can open the saved notebook offline.</p>
+      <p class="small">Keep lessons, illustrated books, the dictionary, audio and progress on this device. Only use this on a private device. Anyone using this browser can open the saved notebook offline.</p>
       ${btn('offline', offlineEnabled() ? 'Remove offline copy' : icon('Download', 16) + ' Download for offline use', 'secondary', 'id="offline"')}
       <small id="offline-note" role="status">${offlineEnabled() ? 'Available offline until your session expires. Changes sync when you reconnect.' : ''}</small>
     </section>
@@ -260,7 +276,7 @@ function activity() {
             /^\p{Script=Han}{1,12}$/u.test(w.hanzi) &&
             typeof w.hanzi === 'string' &&
             (w.entryKey == null ||
-              (Object.values(senseKeys).includes(w.entryKey) &&
+              (words.some((row) => row.entryKey === w.entryKey) &&
                 w.hanzi === w.entryKey.split('~')[0])) &&
             ['traditional', 'usage', 'pos', 'examplePy'].every(
               (k) => w[k] == null || typeof w[k] === 'string',
@@ -355,13 +371,13 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.3</h2>
+    `<div class="stack left about"><h2>Inkstone 2.4</h2>
     <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Listening prompts combine individual recordings.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
-    <p>Independent Mandarin study. Lessons and exercises are original. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>
+    <p>Independent Mandarin study. The Library includes original readings and licensed editions. Open a book’s credits for its source and terms. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>
     <p>Flashcard intervals depend on your rating and history. Missed words return in 10 minutes. Find unresolved items in the Mistake Notebook. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>
     <p>Pronunciation recordings from <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noreferrer">Audio-CMN</a> (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. The 你好 recording is by <a href="https://commons.wikimedia.org/wiki/File:Zh_n%C7%90_h%C7%8Eo.ogg" target="_blank" rel="noreferrer">Sjors Provoost</a> (CC BY-SA 3.0).</p>
-    <p><a href="/AUDIO.md" target="_blank" rel="noreferrer">Full audio credits and licenses</a></p><p>Handwriting uses <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> with Make Me a Hanzi stroke data. Icons by Lucide. Type set in Newsreader and DM Sans.</p></div>`,
+    <p><a href="/AUDIO.md" target="_blank" rel="noreferrer">Course audio credits</a> · <a href="/PRONUNCIATION.md" target="_blank" rel="noreferrer">Library vocabulary audio</a></p><p>Reading sources · <a href="/BOOKS.md" target="_blank" rel="noreferrer">Storybooks Canada</a> · <a href="/DAILY.md" target="_blank" rel="noreferrer">LIDA Stories</a> · <a href="/CULTURE.md" target="_blank" rel="noreferrer">Chinese culture</a></p><p>Handwriting uses <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> with Make Me a Hanzi stroke data. Icons by Lucide. Type set in Newsreader and DM Sans.</p></div>`,
   )
 }
 export function cards(list) {

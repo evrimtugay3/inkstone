@@ -1,3 +1,4 @@
+import { catalog } from './glossary.js'
 import { tones } from './audio.js'
 import { grammar } from './material.js'
 import { wordKey, levels } from './levels.js'
@@ -15,11 +16,13 @@ export const state = { saved: [], extra: [], reviews: {}, log: [], daily: null }
 export function save() {
   enqueue(state)
 }
+const builtIn = new Set(catalog.map(wordKey))
+/** @returns {typeof words} */
 export function deck() {
   const copy = new Map(state.extra.map((w) => [wordKey(w), w]))
   return [
-    ...words.map((w) => copy.get(wordKey(w)) || w),
-    ...state.extra.filter((w) => !words.some((t) => wordKey(t) === wordKey(w))),
+    ...catalog.map((w) => copy.get(wordKey(w)) || w),
+    ...state.extra.filter((w) => !builtIn.has(wordKey(w))),
   ]
 }
 export const chars = () => [

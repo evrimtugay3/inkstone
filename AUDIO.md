@@ -1,6 +1,6 @@
 # Mandarin audio credits
 
-Inkstone bundles 546 MP3 files. The vocabulary library covers all 300 HSK 3.0 Level 1 entries, all 200 Level 2 entries and all 150 entries of the older HSK 2.0 Level 1 list. The lists overlap. The 503 cards use 500 different written headwords. Two senses of 点 share a recording, as do two senses of 花. The verb 过 (guò) and the particle 过 (guo) have separate recordings.
+The original course and tone exercises include 546 MP3 files. For the additional 437 Library word recordings, see [Library pronunciation](PRONUNCIATION.md). The 110 narrated pages have separate [storybook credits](BOOKS.md). The vocabulary library covers all 300 HSK 3.0 Level 1 entries, all 200 Level 2 entries and all 150 entries of the older HSK 2.0 Level 1 list. The lists overlap. The 503 cards use 500 different written headwords. Two senses of 点 share a recording, as do two senses of 花. The verb 过 (guò) and the particle 过 (guo) have separate recordings.
 
 Five additional recordings cover 中, 文, 生, 木 and 汉学. The remaining 40 clips are isolated syllables for tone practice. All audio comes from human speakers. Twenty-five practice clips combine shorter recordings of the same speaker. The remaining recordings are continuous, including one excerpt of the neutral particle 过. The licenses below apply to the audio separately from the application code.
 

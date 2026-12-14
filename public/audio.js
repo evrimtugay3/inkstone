@@ -1,14 +1,16 @@
-import { words } from './lessons.js'
+import { catalog as words } from './glossary.js'
 
 // Each course word has a bundled clip. Traditional spellings use the same recording.
 // AUDIO.md lists the sources, including clips assembled from shorter recordings.
 export const tones = ['ma', 'ba', 'yi', 'shi', 'wen', 'xue', 'shui', 'shu', 'li', 'hao']
 const clips = new Map()
-for (const { hanzi, traditional } of words) {
+for (const { hanzi, traditional, entryKey } of words) {
+  if (entryKey) continue
   const id = fileId(hanzi)
   clips.set(hanzi, id)
   if (traditional) clips.set(traditional, id)
 }
+clips.set('只~only', '53ea-only')
 // Distinct senses may share a recording.
 clips.set('点~336', clips.get('点'))
 clips.set('花~358', clips.get('花'))
@@ -42,6 +44,14 @@ export function stopAudio() {
 
 /** Resolves true after the clip finishes. Interruptions and unavailable audio return false. */
 export async function play(text, speed = 1) {
+  return startAudio(text, speed)
+}
+// Only package-owned narration paths can be requested by a reading.
+export async function playNarration(path, speed = 1) {
+  if (!/^\/(books|daily)\/[a-z0-9/_-]+\.mp3$/i.test(path)) return false
+  return startAudio(path, speed, path)
+}
+function startAudio(text, speed, path = undefined) {
   stopAudio()
   text = String(text ?? '').trim()
   if (!text) return false
@@ -60,10 +70,10 @@ export async function play(text, speed = 1) {
       resolve(success)
     }
     cancel = () => finish(false)
-    const timer = setTimeout(cancel, 30000)
+    const timer = setTimeout(cancel, path ? 180000 : 30000)
     try {
-      if (id) {
-        const audio = new Audio(new URL('./audio/' + id + '.mp3', import.meta.url).href)
+      if (path || id) {
+        const audio = new Audio(path || new URL('./audio/' + id + '.mp3', import.meta.url).href)
         audio.playbackRate = rate
         audio.onended = () => finish(true)
         audio.onerror = cancel

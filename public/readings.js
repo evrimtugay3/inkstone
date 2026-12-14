@@ -1,4 +1,5 @@
-import {dialogues} from './level2-dialogues.js'
+import { editions } from './editions.js'
+import { dialogues } from './level2-dialogues.js'
 // Spaces mark tappable vocabulary. Punctuation is its own token.
 // Evidence uses zero-based line indices. Existing review plans use each first question.
 const library = [
@@ -1223,9 +1224,20 @@ const library = [
   },
 ]
 
-export const readings = [...library,...dialogues].map(({ lines, questions, ...page }) => ({
-  ...page,
-  ...questions[0],
-  questions,
-  lines: lines.map(([cn, py, en]) => ({ tokens: cn.split(' '), py, en })),
-}))
+function reading({ lines, questions, ...page }, course = '') {
+  return {
+    ...page,
+    ...questions[0],
+    course,
+    questions,
+    lines: lines.map(([cn, py, en, audio, image, alt]) => ({
+      tokens: cn.trim().split(/\s+/u), py, en, audio, image, alt,
+    })),
+  }
+}
+
+export const courseReadings = [
+  ...library.map((book) => reading(book, 'HSK 1')),
+  ...dialogues.map((book) => reading(book, 'HSK 2')),
+]
+export const readings = [...courseReadings, ...editions.map((book) => reading(book))]

@@ -12,7 +12,8 @@ import {
   validCollection,
 } from '../public/collection.js'
 import { patterns, words } from '../public/lessons.js'
-import { readings } from '../public/readings.js'
+import { catalog } from '../public/glossary.js'
+import { courseReadings as readings } from '../public/readings.js'
 import { deck, record, state } from '../public/study.js'
 
 // The collection dispatches refresh events. Importing the review queue also binds dialog events.
@@ -28,7 +29,7 @@ function clip({ tokens, py, en }) {
   return { hanzi: tokens.join(''), pinyin: py, english: en, tokens }
 }
 
-test('all 248 reader lines can be saved together and restored with their original text', () => {
+test('all 248 graded reader lines can be saved together and restored with their original text', () => {
   const lines = readings.flatMap((page) => page.lines.map(clip))
   assert.equal(readings.filter((r) => r.level !== 'HSK 2').flatMap((r) => r.lines).length, 165)
   assert.equal(lines.length, 248)
@@ -198,5 +199,5 @@ test('dictionary saves are idempotent, preserve built-in entries and retain attr
     deck().find((w) => w.hanzi === '我'),
     courseWord,
   )
-  assert.equal(deck().length, words.length + 1)
+  assert.equal(deck().length, catalog.length + 1)
 })

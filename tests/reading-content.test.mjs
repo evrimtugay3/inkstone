@@ -2,7 +2,7 @@ import { level2Headwords } from '../public/level2-list.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { headwords } from '../public/lexicon.js'
-import { readings } from '../public/readings.js'
+import { courseReadings as readings } from '../public/readings.js'
 
 const originalIds = ['morning', 'lunch', 'cat', 'rain', 'shop', 'movie']
 

@@ -4,10 +4,14 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 
 await mkdir('dist', { recursive: true })
-const audio = (await readdir('public/audio'))
-  .filter((file) => file.endsWith('.mp3'))
-  .sort()
-  .map((file) => 'audio/' + file)
+const media = []
+for (const dir of ['audio', 'books', 'daily']) {
+  for (const file of (await readdir('public/' + dir)).sort()) {
+    if (/^[a-z0-9_-]+\.(mp3|webp)$/i.test(file)) media.push(dir + '/' + file)
+  }
+}
+const notices = ['AUDIO.md', 'BOOKS.md', 'DAILY.md', 'CULTURE.md', 'PRONUNCIATION.md']
+for (const file of notices) await cp(file, 'dist/' + file)
 const assets = [
   'index.html',
   'theme.js',
@@ -28,7 +32,7 @@ const assets = [
   'vendor/lucide.LICENSE.txt',
   'vendor/hanzi-writer.LICENSE.txt',
 ]
-for (const file of [...assets, ...audio]) {
+for (const file of [...assets, ...media]) {
   await cp('public/' + file, 'dist/' + file)
 }
 execFileSync(
@@ -70,7 +74,7 @@ await build({
 
 // Only published assets enter the offline library. Never enumerate arbitrary
 // files in dist, which could include a stale build or developer-only material.
-const files = ['app.js', 'style.css', ...assets]
+const files = ['app.js', 'style.css', ...assets, ...notices]
 const revision = createHash('sha256')
 const integrity = {}
 for (const path of files) {
@@ -80,10 +84,10 @@ for (const path of files) {
 }
 
 // One authenticated download instead of hundreds of small requests. Existing
-// online players still fetch an individual MP3 on demand.
+// online players still fetch an individual clip or illustration on demand.
 const clips = []
 const parts = []
-for (const path of audio) {
+for (const path of media) {
   const bytes = await readFile('dist/' + path)
   clips.push(['/' + path, bytes.length])
   parts.push(bytes)

@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund --ignore-scripts
-COPY build.mjs tsconfig.json ./
+COPY build.mjs tsconfig.json AUDIO.md BOOKS.md DAILY.md CULTURE.md PRONUNCIATION.md ./
 COPY public/ ./public/
 COPY src/ ./src/
 RUN npm run build

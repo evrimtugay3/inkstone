@@ -206,3 +206,26 @@ test('an interrupted upgrade retains the previous edition, then replaces it on a
   current.connection.online = false
   assert.equal(await (await current.get('/')).text(), 'Offline notice')
 })
+
+test('illustrations and narration retain their types and boundaries in a mixed offline pack', async () => {
+  const w = worker(new Map(), {
+    ...library,
+    clips: [
+      ['/books/page.webp', 1],
+      ['/books/page.mp3', 2],
+      ['/daily/food.webp', 1],
+    ],
+  })
+  await w.install()
+  assert.equal(await w.command('enable'), true)
+  w.connection.online = false
+  for (const [name, type, bytes] of [
+    ['/books/page.webp', 'image/webp', [10]],
+    ['/books/page.mp3', 'audio/mpeg', [20, 30]],
+    ['/daily/food.webp', 'image/webp', [40]],
+  ]) {
+    const res = await w.get(name)
+    assert.equal(res.headers.get('content-type'), type)
+    assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], bytes)
+  }
+})

@@ -75,6 +75,7 @@ function Copy({ text }: { text: string }) {
 // A CC-CEDICT result has no course key. Its marked reading distinguishes
 // the experiential particle from the verb, including searches for guo5.
 function readingKey(entry: Entry) {
+  if (entry.hanzi === '只' && entry.pinyin === 'zhǐ') return '只~only'
   return entry.hanzi === '过' && entry.pinyin === 'guo' ? senseKeys[351] : wordKey(entry)
 }
 function supportsReading(entry: Entry) {

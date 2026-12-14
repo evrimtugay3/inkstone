@@ -1,3 +1,4 @@
+import { examples } from './glossary.js'
 import { deck, state, shuffle, planWords, dueWords, schedule, save } from './study.js'
 import { levels, legacy, wordKey, isSense } from './levels.js'
 import { hasRecording, play } from './audio.js'
@@ -21,6 +22,7 @@ export function picker(start, selected) {
     'HSK 1 · 3.0': all.filter((w) => levels[wordKey(w)] === 1),
     'HSK 2 · 3.0': all.filter((w) => levels[wordKey(w)] === 2),
     'HSK 1 · 2.0': all.filter((w) => legacy.includes(wordKey(w))),
+    'Library vocabulary': all.filter((w) => examples.has(wordKey(w))),
     'Due now': all.filter((w) => review(w)?.due <= Date.now()),
     'New words': all.filter((w) => !review(w)),
     'Difficult words': all.filter(
@@ -148,7 +150,7 @@ export function flash(word, mode = 'read', screen, result, advance) {
       ' character' +
       (h.length === 1 ? '' : 's') +
       (levels[key] ? ' · HSK ' + levels[key] : '')
-    : isSense(h) && word.pos
+    : (isSense(h) || h === '只') && word.pos
       ? ' · ' + esc(word.pos)
       : ''
   const large = (label) => '<div class="translation">' + esc(label) + '</div>'

@@ -225,8 +225,8 @@ test('all two-syllable tone prompts agree with the lexicon, including unstressed
   }
 })
 
-test('all reading passages use level-appropriate vocabulary and support each answer', async () => {
-  const { readings } = await import('../public/readings.js')
+test('all graded reading passages use level-appropriate vocabulary and support each answer', async () => {
+  const { courseReadings: readings } = await import('../public/readings.js')
   const { levels } = await import('../public/levels.js')
   assert.equal(readings.filter((r) => r.level !== 'HSK 2').length, 26)
   assert.equal(readings.length, 43)

@@ -1,3 +1,4 @@
+import { onlyAdverb } from './editions.js'
 import { patterns, words } from './lessons.js'
 import { isSense, senseKeys, wordKey } from './levels.js'
 import { readings } from './readings.js'
@@ -5,7 +6,7 @@ import { grammar } from './material.js'
 
 // This is a phrasebook. Match whole utterances only. Unknown words never turn
 // into guesses by stitching together a string of dictionary glosses.
-const zhKey = (s) => s.normalize('NFKC').replace(/[\s。.,!?、“”‘’「」『』《》"'：:；;]/gu, '')
+const zhKey = (s) => s.normalize('NFKC').replace(/[\s\p{P}]/gu, '')
 function enKey(text) {
   return text
     .normalize('NFKC')
@@ -39,6 +40,7 @@ export function phraseWordKeys(tokens) {
   const example = examplesBySense.get(zhKey(tokens.join('')))
   return tokens.map((token, i) => {
     const word = token === '過' ? '过' : token === '點' ? '点' : token
+    if (onlyAdverb(tokens, i)) return '只~only'
     if (!isSense(word)) return token
     if (example?.hanzi === word) return wordKey(example)
     const prev = tokens[i - 1] ?? ''
@@ -328,7 +330,7 @@ function indexExamples() {
     for (const { tokens, py, en: english } of story.lines) {
       const h = tokens.join('')
       add(h, english, {
-        tokens: tokens.filter((t) => zhKey(t)),
+        tokens: tokens.filter((t) => /\p{Script=Han}/u.test(t)),
         py,
         note: 'This line comes from “' + story.title + '”. Its English wording follows the story.',
       })
