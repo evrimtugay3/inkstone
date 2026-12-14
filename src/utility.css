@@ -1,3 +1,5 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source "./main.tsx";
+@source "./sections.tsx";
+@source "./components.tsx";

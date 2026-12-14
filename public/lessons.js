@@ -1,74 +1,7 @@
-import { nextWords } from './levels.js';
+import { lexicon } from './lexicon.js';
+import { nextWords, extraWords } from './levels.js';
 
-export const words = [
-  { hanzi: '学生', pinyin: 'xuéshēng', english: 'student', example: '我是学生。', translation: 'I am a student.', topic: 'Campus' },
-  { hanzi: '老师', pinyin: 'lǎoshī', english: 'teacher', example: '她是我的老师。', translation: 'She is my teacher.', topic: 'Campus' },
-  { hanzi: '大学', pinyin: 'dàxué', english: 'university', example: '我在大学学中文。', translation: 'I study Chinese at university.', topic: 'Campus' },
-  { hanzi: '中文', pinyin: 'Zhōngwén', english: 'Chinese language', example: '你也学中文吗？', translation: 'Do you study Chinese too?', topic: 'Campus' },
-  { hanzi: '学', pinyin: 'xué', english: 'to study, to learn', example: '我们学汉字。', translation: 'We learn Chinese characters.', topic: 'Campus' },
-  { hanzi: '书', pinyin: 'shū', english: 'book', example: '这是我的书。', translation: 'This is my book.', topic: 'Campus' },
-  { hanzi: '汉字', pinyin: 'Hànzì', english: 'Chinese character', example: '这个汉字怎么读？', translation: 'How do you pronounce this character?', topic: 'Campus' },
-  { hanzi: '学校', pinyin: 'xuéxiào', english: 'school', example: '老师在学校吗？', translation: 'Is the teacher at school?', topic: 'Campus' },
-  { hanzi: '同学', pinyin: 'tóngxué', english: 'classmate', example: '他是我的同学。', translation: 'He is my classmate.', topic: 'Campus' },
-  { hanzi: '看', pinyin: 'kàn', english: 'to look at, to read', example: '我喜欢看书。', translation: 'I like reading.', topic: 'Campus' },
-
-  { hanzi: '我', pinyin: 'wǒ', english: 'I, me', example: '我叫小林。', translation: 'My name is Xiaolin.', topic: 'People' },
-  { hanzi: '你', pinyin: 'nǐ', english: 'you', example: '你喝茶吗？', translation: 'Do you drink tea?', topic: 'People' },
-  { hanzi: '他', pinyin: 'tā', english: 'he, him', example: '他在看书。', translation: 'He is reading a book.', topic: 'People' },
-  { hanzi: '她', pinyin: 'tā', english: 'she, her', example: '她喜欢苹果。', translation: 'She likes apples.', topic: 'People' },
-  { hanzi: '我们', pinyin: 'wǒmen', english: 'we, us', example: '我们是同学。', translation: 'We are classmates.', topic: 'People' },
-  { hanzi: '他们', pinyin: 'tāmen', english: 'they, them', example: '他们都在学校。', translation: 'They are all at school.', topic: 'People' },
-  { hanzi: '人', pinyin: 'rén', english: 'person, people', example: '你家有几个人？', translation: 'How many people are in your family?', topic: 'People' },
-  { hanzi: '朋友', pinyin: 'péngyou', english: 'friend', example: '我们是朋友。', translation: 'We are friends.', topic: 'People' },
-  { hanzi: '家', pinyin: 'jiā', english: 'home, family', example: '我在家看书。', translation: 'I read at home.', topic: 'People' },
-  { hanzi: '名字', pinyin: 'míngzi', english: 'name', example: '你的名字很好听。', translation: 'You have a lovely name.', topic: 'People' },
-
-  { hanzi: '你好', pinyin: 'nǐ hǎo', english: 'hello', example: '你好，我叫小林。', translation: 'Hello, my name is Xiaolin.', topic: 'Conversation' },
-  { hanzi: '好', pinyin: 'hǎo', english: 'good, well', example: '我很好。', translation: 'I am doing well.', topic: 'Conversation' },
-  { hanzi: '谢谢', pinyin: 'xièxie', english: 'thank you', example: '谢谢你的书。', translation: 'Thank you for the book.', topic: 'Conversation' },
-  { hanzi: '再见', pinyin: 'zàijiàn', english: 'goodbye', example: '老师，再见！', translation: 'Goodbye, teacher!', topic: 'Conversation' },
-  { hanzi: '请', pinyin: 'qǐng', english: 'please', example: '请喝茶。', translation: 'Please have some tea.', topic: 'Conversation' },
-  { hanzi: '对不起', pinyin: 'duìbuqǐ', english: 'sorry', example: '对不起，我来晚了。', translation: 'Sorry I am late.', topic: 'Conversation' },
-  { hanzi: '没关系', pinyin: 'méi guānxi', english: 'no problem', example: '没关系，请坐。', translation: 'No problem. Please sit down.', topic: 'Conversation' },
-  { hanzi: '叫', pinyin: 'jiào', english: 'to be called', example: '你叫什么名字？', translation: 'What is your name?', topic: 'Conversation' },
-  { hanzi: '谁', pinyin: 'shéi', english: 'who', example: '谁是你的老师？', translation: 'Who is your teacher?', topic: 'Conversation' },
-  { hanzi: '什么', pinyin: 'shénme', english: 'what', example: '你想喝什么？', translation: 'What would you like to drink?', topic: 'Conversation' },
-
-  { hanzi: '是', pinyin: 'shì', english: 'to be', example: '他是老师。', translation: 'He is a teacher.', topic: 'Grammar' },
-  { hanzi: '吗', pinyin: 'ma', english: 'yes-or-no question particle', example: '你是学生吗？', translation: 'Are you a student?', topic: 'Grammar' },
-  { hanzi: '不', pinyin: 'bù', english: 'not', example: '我不喝茶。', translation: 'I do not drink tea.', topic: 'Grammar' },
-  { hanzi: '呢', pinyin: 'ne', english: 'what about…?', example: '我很好，你呢？', translation: 'I am fine. How about you?', topic: 'Grammar' },
-  { hanzi: '也', pinyin: 'yě', english: 'also, too', example: '我也学中文。', translation: 'I study Chinese too.', topic: 'Grammar' },
-  { hanzi: '都', pinyin: 'dōu', english: 'all, both', example: '我们都是学生。', translation: 'We are all students.', topic: 'Grammar' },
-  { hanzi: '在', pinyin: 'zài', english: 'to be at, in', example: '她在家。', translation: 'She is at home.', topic: 'Grammar' },
-  { hanzi: '有', pinyin: 'yǒu', english: 'to have', example: '你有书吗？', translation: 'Do you have a book?', topic: 'Grammar' },
-  { hanzi: '的', pinyin: 'de', english: 'possessive particle', example: '这是老师的茶。', translation: 'This is the teacher’s tea.', topic: 'Grammar' },
-  { hanzi: '很', pinyin: 'hěn', english: 'very, quite', example: '今天很冷。', translation: 'It is cold today.', topic: 'Grammar' },
-
-  { hanzi: '今天', pinyin: 'jīntiān', english: 'today', example: '今天星期几？', translation: 'What day of the week is it today?', topic: 'Time' },
-  { hanzi: '明天', pinyin: 'míngtiān', english: 'tomorrow', example: '明天见！', translation: 'See you tomorrow!', topic: 'Time' },
-  { hanzi: '昨天', pinyin: 'zuótiān', english: 'yesterday', example: '昨天我在家。', translation: 'I was at home yesterday.', topic: 'Time' },
-  { hanzi: '现在', pinyin: 'xiànzài', english: 'now', example: '现在几点？', translation: 'What time is it now?', topic: 'Time' },
-  { hanzi: '上午', pinyin: 'shàngwǔ', english: 'morning', example: '我上午有课。', translation: 'I have class in the morning.', topic: 'Time' },
-  { hanzi: '下午', pinyin: 'xiàwǔ', english: 'afternoon', example: '下午我去学校。', translation: 'I go to school in the afternoon.', topic: 'Time' },
-  { hanzi: '点', pinyin: 'diǎn', english: 'o’clock', example: '现在三点。', translation: 'It is three o’clock now.', topic: 'Time' },
-  { hanzi: '分钟', pinyin: 'fēnzhōng', english: 'minute', example: '请等五分钟。', translation: 'Please wait five minutes.', topic: 'Time' },
-  { hanzi: '天', pinyin: 'tiān', english: 'day', example: '一个星期有七天。', translation: 'There are seven days in a week.', topic: 'Time' },
-  { hanzi: '星期', pinyin: 'xīngqī', english: 'week', example: '我在这里住了两个星期。', translation: 'I stayed here for two weeks.', topic: 'Time' },
-
-  { hanzi: '水', pinyin: 'shuǐ', english: 'water', example: '我想喝水。', translation: 'I would like some water.', topic: 'Food & drink' },
-  { hanzi: '茶', pinyin: 'chá', english: 'tea', example: '你喜欢喝茶吗？', translation: 'Do you like drinking tea?', topic: 'Food & drink' },
-  { hanzi: '米饭', pinyin: 'mǐfàn', english: 'cooked rice', example: '午饭我们吃米饭。', translation: 'We eat rice for lunch.', topic: 'Food & drink' },
-  { hanzi: '苹果', pinyin: 'píngguǒ', english: 'apple', example: '这个苹果很甜。', translation: 'This apple is sweet.', topic: 'Food & drink' },
-  { hanzi: '喝', pinyin: 'hē', english: 'to drink', example: '她喝牛奶。', translation: 'She drinks milk.', topic: 'Food & drink' },
-  { hanzi: '吃', pinyin: 'chī', english: 'to eat', example: '你想吃什么？', translation: 'What would you like to eat?', topic: 'Food & drink' },
-  { hanzi: '喜欢', pinyin: 'xǐhuan', english: 'to like', example: '他喜欢吃苹果。', translation: 'He likes eating apples.', topic: 'Food & drink' },
-  { hanzi: '想', pinyin: 'xiǎng', english: 'to want, would like', example: '我想喝茶。', translation: 'I would like some tea.', topic: 'Food & drink' },
-  { hanzi: '杯', pinyin: 'bēi', english: 'cupful, glassful', example: '请给我一杯水。', translation: 'Please give me a glass of water.', topic: 'Food & drink' },
-  { hanzi: '牛奶', pinyin: 'niúnǎi', english: 'milk', example: '我每天喝牛奶。', translation: 'I drink milk every day.', topic: 'Food & drink' },
-
-  ...nextWords,
-];
+export const words = [...lexicon, ...nextWords, ...extraWords];
 
 export const patterns = [
   { en: 'Are you a student?', tokens: ['你', '是', '学生', '吗'], end: '？', hint: 'Place 吗 at the end of a statement to turn it into a yes-or-no question.', course: 'SIN 113' },

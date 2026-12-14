@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#faf7ef">
-  <title>Open your notebook · Inkstone</title>
+  <meta name="theme-color" content="#0d1614">
+  <title>Sign in · Inkstone</title>
   <link rel="icon" href="/seal.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-192.png">
@@ -16,8 +16,8 @@
   <div class="landscape" aria-hidden="true"></div>
   <header><img src="/seal.svg" width="40" height="40" alt="">Inkstone</header>
   <main>
-    <h1>Welcome</h1>
-    <p>Enter your key to open your Mandarin notebook.</p>
+    <h1>Welcome<span>.</span></h1>
+    <p>Use your access key to start studying Mandarin.</p>
     <form method="post" action="/api/login" novalidate>
       <label for="key">Access key</label>
       <div class="field">
@@ -28,7 +28,7 @@
       </div>
       <p id="message" role="alert"></p>
       <button type="submit" id="open">
-        <span>Open notebook</span>
+        <span>Open Inkstone</span>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
       </button>
       <noscript>Enable JavaScript to open your notebook.</noscript>
@@ -38,7 +38,7 @@
     <svg aria-hidden="true" viewBox="0 0 24 24">
       <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/>
     </svg>
-    Private access · Your notes sync across devices.
+    Private access · Progress syncs across your devices.
   </footer>
 </body>
 </html>

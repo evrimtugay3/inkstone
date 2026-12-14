@@ -1,20 +1,28 @@
-// Bundled Audio-CMN recordings and their sources are listed in AUDIO.md.
+import { words } from './lessons.js'
+
+// Each course word has a bundled clip. Traditional spellings use the same recording.
+// AUDIO.md lists the sources, including seven clips assembled from shorter recordings.
 export const tones = ['ma', 'ba', 'yi', 'shi', 'wen', 'xue', 'shui', 'shu', 'li', 'hao']
-const words = new Set(
-  [
-    '学生 老师 大学 中文 学 书 汉字 学校 同学 看',
-    '我 你 他 她 我们 他们 人 朋友 家 名字',
-    '你好 好 谢谢 再见 请 对不起 没关系 叫 谁 什么',
-    '是 吗 不 呢 也 都 在 有 的 很',
-    '今天 明天 昨天 现在 上午 下午 点 分钟 天 星期',
-    '水 茶 米饭 苹果 喝 吃 喜欢 想 杯 牛奶',
-    '教室 介绍 咖啡 开始 考试 可能 快 快乐 累 旁边 生日 题',
-    '中 文 生 一 大 木 汉学',
-  ]
-    .join(' ')
-    .split(' '),
-)
-const syllables = new Set(tones.flatMap((s) => [1, 2, 3, 4].map((i) => s + i)))
+const clips = new Map()
+for (const { hanzi, traditional } of words) {
+  const id = fileId(hanzi)
+  clips.set(hanzi, id)
+  if (traditional) clips.set(traditional, id)
+}
+for (const text of ['中', '文', '生', '木', '汉学']) clips.set(text, fileId(text))
+clips.set('漢學', fileId('汉学'))
+for (const s of tones) {
+  for (let i = 1; i <= 4; i++) clips.set(s + i, s + i)
+}
+
+function fileId(text) {
+  return [...text].map((ch) => ch.codePointAt(0).toString(16)).join('-')
+}
+
+/** True for a local recording, regardless of installed speech voices. */
+export function hasRecording(text) {
+  return clips.has(String(text ?? '').trim())
+}
 
 let cancel = null
 
@@ -28,11 +36,7 @@ export async function play(text, speed = 1) {
   text = String(text ?? '').trim()
   if (!text) return false
   const rate = Math.max(0.5, Math.min(1.5, Number(speed) || 1))
-  const id = words.has(text)
-    ? [...text].map((ch) => ch.codePointAt(0).toString(16)).join('-')
-    : syllables.has(text)
-      ? text
-      : null
+  const id = clips.get(text)
 
   return new Promise((resolve) => {
     let stop

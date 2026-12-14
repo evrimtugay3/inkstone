@@ -1,14 +1,18 @@
 import { build } from 'esbuild'
-import { mkdir, cp, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, cp, readFile, writeFile, readdir } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 
 await mkdir('dist', { recursive: true })
-for (const file of [
-  'audio',
+const audio = (await readdir('public/audio'))
+  .filter((file) => file.endsWith('.mp3'))
+  .sort()
+  .map((file) => 'audio/' + file)
+const assets = [
   'index.html',
+  'theme.js',
   'manifest.webmanifest',
   'offline.html',
-  'sw.js',
   'seal.svg',
   'river.webp',
   'icon-192.png',
@@ -20,8 +24,9 @@ for (const file of [
   'vendor/newsreader.LICENSE.txt',
   'vendor/lucide.LICENSE.txt',
   'vendor/hanzi-writer.LICENSE.txt',
-]) {
-  await cp('public/' + file, 'dist/' + file, { recursive: true })
+]
+for (const file of [...assets, ...audio]) {
+  await cp('public/' + file, 'dist/' + file)
 }
 execFileSync(
   process.execPath,
@@ -36,8 +41,8 @@ execFileSync(
   { stdio: 'inherit' },
 )
 const css = await Promise.all(
-  ['dist/style.css', 'public/style.css', 'src/styles.css', 'public/dark.css'].map((f) =>
-    readFile(f, 'utf8'),
+  ['dist/style.css', 'public/style.css', 'src/styles.css', 'public/dark.css', 'public/v2.css'].map(
+    (f) => readFile(f, 'utf8'),
   ),
 )
 await writeFile('dist/style.css', css.join('\n'))
@@ -51,3 +56,38 @@ await build({
   legalComments: 'eof',
   define: { 'process.env.NODE_ENV': '"production"' },
 })
+
+// Only published assets enter the offline library. Never enumerate arbitrary
+// files in dist, which could include a stale build or developer-only material.
+const files = ['app.js', 'style.css', ...assets]
+const revision = createHash('sha256')
+const integrity = {}
+for (const path of files) {
+  const bytes = await readFile('dist/' + path)
+  revision.update(path).update(bytes)
+  integrity['/' + path] = 'sha256-' + createHash('sha256').update(bytes).digest('base64')
+}
+
+// One authenticated download instead of hundreds of small requests. Existing
+// online players still fetch an individual MP3 on demand.
+const clips = []
+const parts = []
+for (const path of audio) {
+  const bytes = await readFile('dist/' + path)
+  clips.push(['/' + path, bytes.length])
+  parts.push(bytes)
+  revision.update(path).update(bytes)
+}
+const pack = Buffer.concat(parts)
+await writeFile('dist/recordings.bin', pack)
+const library = {
+  revision: revision.digest('hex').slice(0, 20),
+  integrity,
+  audioHash: createHash('sha256').update(pack).digest('hex'),
+  clips,
+  files: files
+    .filter((file) => !['index.html', 'offline.html'].includes(file))
+    .map((file) => '/' + file),
+}
+const worker = await readFile('public/sw.js', 'utf8')
+await writeFile('dist/sw.js', worker.replace('/* BUILD_LIBRARY */ null', JSON.stringify(library)))

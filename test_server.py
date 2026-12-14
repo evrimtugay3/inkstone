@@ -147,10 +147,14 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.load(cookie), {"version": 0, "data": None})
 
     def test_gate(self):
-        self.assertIn(b"Access key", self.request("/")[2])
+        _, headers, body = self.request("/")
+        self.assertIn(b"Access key", body)
+        self.assertNotIn("X-Inkstone-Session-Seconds", headers)
+        self.assertIn("microphone=()", headers["Permissions-Policy"])
+        self.assertIn("worker-src 'self'", headers["Content-Security-Policy"])
         for path in ["/gate/login.css", "/gate/login.js", "/seal.svg", "/vendor/dm-sans.woff2"]:
             self.assertEqual(self.request(path)[0], 200)
-        for path in ["/lessons.js", "/AUDIO.md", "/audio/ma1.mp3"]:
+        for path in ["/app.js", "/theme.js", "/AUDIO.md", "/audio/ma1.mp3"]:
             self.assertEqual(self.request(path)[0], 401)
         self.assertFalse(json.loads(self.request("/api/session")[2])["authenticated"])
         self.assertEqual(self.login("wrong")[0], 401)
@@ -166,9 +170,13 @@ class ServerTests(unittest.TestCase):
             self.assertIn(option, cookie)
         session = {"Cookie": cookie.split(";")[0]}
         self.assertTrue(json.loads(self.request("/api/session", **session)[2])["authenticated"])
-        self.assertIn(b"app.js", self.request("/", **session)[2])
+        _, headers, body = self.request("/", **session)
+        self.assertIn(b"app.js", body)
+        self.assertTrue(0 < int(headers["X-Inkstone-Session-Seconds"]) <= TTL)
+        self.assertIn("microphone=(self)", headers["Permissions-Policy"])
+        self.assertIn("media-src 'self' blob:", headers["Content-Security-Policy"])
         self.assertEqual(self.request("/AUDIO.md", **session)[0], 200)
-        self.assertEqual(self.request("/lessons.js?version=1", **session)[0], 200)
+        self.assertEqual(self.request("/app.js?version=1", **session)[0], 200)
         status, headers, body = self.request("/audio/ma1.mp3", Range="bytes=0-1", **session)
         self.assertEqual((status, len(body)), (206, 2))
         self.assertIn("no-store", headers["Cache-Control"])
@@ -178,13 +186,26 @@ class ServerTests(unittest.TestCase):
         status, headers, _ = self.request("/api/logout", "POST", Origin=self.app.origin, **session)
         self.assertEqual(status, 200)
         self.assertIn("Max-Age=0", headers["Set-Cookie"])
-        self.assertEqual(self.request("/lessons.js", **session)[0], 401)
+        self.assertEqual(headers["Clear-Site-Data"], '"cache", "storage"')
+        self.assertEqual(self.request("/app.js", **session)[0], 401)
 
     def test_expiry(self):
         with patch("server.time.monotonic", return_value=42):
             cookie = self.app.sessions.login(b"x" * 43)
         with patch("server.time.monotonic", return_value=42 + TTL):
             self.assertFalse(self.app.sessions.verify("__Host-inkstone=" + cookie))
+
+    def test_offline_deadline_matches_session_without_extension(self):
+        cookie = self.cookie()
+        expires = next(iter(self.app.sessions.active.values()))
+        with patch("server.time.monotonic", return_value=expires - 61):
+            for path in ["/", "/index.html", "/api/state"]:
+                status, headers, _ = self.request(path, Cookie=cookie)
+                self.assertEqual(status, 200)
+                self.assertEqual(headers["X-Inkstone-Session-Seconds"], "61")
+        with patch("server.time.monotonic", return_value=expires):
+            self.assertEqual(self.request("/api/state", Cookie=cookie)[0], 401)
+            self.assertNotIn("X-Inkstone-Session-Seconds", self.request("/", Cookie=cookie)[1])
 
 
 if __name__ == "__main__":

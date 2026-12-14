@@ -1,5 +1,5 @@
 import { words, patterns, concepts } from './lessons.js'
-import { day, state, save, deck, daily, search, shuffle, dueWords } from './study.js'
+import { day, state, save, deck, daily, search, shuffle, skills, activityTotals } from './study.js'
 import {
   $,
   btn,
@@ -19,7 +19,9 @@ import { canWrite } from './ink.js'
 import { start, writing, reviewSet } from './sessions.js'
 
 import { showGuide } from './guide.js'
-import { flush } from './sync.js'
+import { picker } from './flash.js'
+import { chooseDictation, toneLab, modes } from './drills.js'
+import { signOut, setOffline, offlineEnabled, downloadLocalCopy } from './sync.js'
 import { levels } from './levels.js'
 function lookup(value = '') {
   return `<label class="lookup">${icon('Search', 20)}<input autocomplete="off" aria-label="Search vocabulary" type="search" id="search" placeholder="Hanzi, pinyin or English" value="${esc(value)}"></label>`
@@ -66,12 +68,35 @@ function find() {
 function details(id) {
   const w = byWord(id)
   if (!w) return
-  const available = [...w.hanzi].filter(canWrite)
+  const meta = words.find((item) => item.hanzi === w.hanzi) || w
+  const available = [...new Set([...w.hanzi, ...(meta.traditional || '')].filter(canWrite))]
+  const info = [
+    ['Part of speech', meta.pos],
+    ['Traditional', meta.traditional],
+    ['Usage', meta.usage],
+  ]
+    .filter(([, value]) => value)
+    .map(
+      ([label, value]) =>
+        '<div class="split"><small>' + label + '</small><span>' + esc(value) + '</span></div>',
+    )
+    .join('')
+  const related = words
+    .filter((item) => item.hanzi !== w.hanzi && [...w.hanzi].some((c) => item.hanzi.includes(c)))
+    .slice(0, 4)
   const note = w.note ? '<p class="help left">' + esc(w.note) + '</p>' : ''
   modal(
     w.topic + (levels[w.hanzi] ? ' · HSK ' + levels[w.hanzi] : ''),
     wordHTML(w) +
+      (info ? '<div class="info-rows">' + info + '</div>' : '') +
       note +
+      (related.length
+        ? '<div class="center"><small>Related</small>' +
+          related
+            .map((v) => btn('details:' + encodeURIComponent(v.hanzi), zh(v.hanzi), 'pill'))
+            .join('') +
+          '</div>'
+        : '') +
       (available.length
         ? '<div class="stack"><small>Choose a character to practice writing</small><div class="center">' +
           available.map((c) => btn('char:' + c, zh(c), 'chip')).join('') +
@@ -150,12 +175,15 @@ function edit(id) {
 function forget(h) {
   state.saved = state.saved.filter((t) => t !== h)
   delete state.reviews['Words|' + h]
-  state.log = state.log.filter((r) => r.kind !== 'Words' || r.id !== h)
+  delete state.reviews['Dictation|' + h]
+  for (const [k, list] of Object.entries(state.decks || {}))
+    state.decks[k] = list.filter((t) => t !== h)
+  state.log = state.log.filter((r) => !['Words', 'Dictation'].includes(r.kind) || r.id !== h)
   if (state.daily?.plan.some(([k, id]) => k === 'Words' && id === h)) state.daily = null
 }
 function activity() {
   const today = state.log.filter((r) => r.date === day())
-  const scores = ['Words', 'Tones', 'Sentences', 'Writing']
+  const scores = skills
     .map((k) => {
       const attempts = today.filter((a) => a.kind === k)
       return (
@@ -169,11 +197,17 @@ function activity() {
     .join('')
   const swaps = today.filter((r) => r.kind === 'Tones' && r.answer && !r.right)
   modal(
-    'Study activity',
-    `<div class="summary"><div><strong>${today.length}</strong><small>Attempts today</small></div><div><strong>${new Set(state.log.map((r) => r.date)).size}</strong><small>Study days</small></div><div><strong>${reviewSet().length}</strong><small>To revisit</small></div></div>
-    <div class="stack left"><h3>First tries today</h3>${scores}</div>
+    'Settings',
+    `<div class="summary"><div><strong>${today.length}</strong><small>Attempts today</small></div><div><strong>${Object.keys(activityTotals()).length}</strong><small>Study days</small></div><div><strong>${reviewSet().length}</strong><small>To revisit</small></div></div>
+    <section class="left stack offline-settings">
+      <h3>Offline study</h3>
+      <p class="small">Keep lessons, recordings and progress on this device. Only use this on a private device. Anyone using this browser can open the saved notebook offline.</p>
+      ${btn('offline', offlineEnabled() ? 'Remove offline copy' : icon('Download', 16) + ' Download for offline use', 'secondary', 'id="offline"')}
+      <small id="offline-note" role="status">${offlineEnabled() ? 'Available offline until your session expires. Changes sync when you reconnect.' : ''}</small>
+    </section>
+    <details class="left"><summary>First tries today</summary><div class="stack">${scores}</div></details>
     ${swaps.length ? '<p class="help">Last tone mix-up · You heard tone ' + esc(swaps.at(-1).id.slice(-1)) + ' and picked tone ' + esc(swaps.at(-1).answer) + '.</p>' : ''}
-    <p class="small">Your notebook and progress sync across signed-in devices. Keep your access key private.</p>
+    <p class="small">Progress syncs across signed-in devices. Keep your access key private.</p>
     <div class="control">${btn('backup', icon('Download', 16) + 'Export data', 'secondary')}${btn('restore', icon('Upload', 16) + 'Import data', 'secondary')}</div><input type="file" accept=".json" id="file" hidden>
     ${location.protocol.startsWith('http') ? btn('logout', icon('LogOut', 16) + 'Sign out', 'text') : ''}`,
   )
@@ -181,7 +215,7 @@ function activity() {
     const file = e.target.files[0]
     if (!file) return
     try {
-      if (file.size > 4000000) throw Error()
+      if (file.size > 4 * 1024 * 1024) throw Error()
       const obj = JSON.parse(await file.text())
       if (
         obj.format !== 'inkstone.v1' ||
@@ -192,6 +226,7 @@ function activity() {
           (w) =>
             /^\p{Script=Han}{1,12}$/u.test(w.hanzi) &&
             typeof w.hanzi === 'string' &&
+            ['traditional', 'usage', 'pos'].every((k) => w[k] == null || typeof w[k] === 'string') &&
             ['pinyin', 'english', 'example', 'translation', 'note', 'topic'].every(
               (k) => typeof w[k] === 'string',
             ),
@@ -202,13 +237,45 @@ function activity() {
             r &&
             typeof r.date === 'string' &&
             typeof r.right === 'boolean' &&
-            ['Words', 'Tones', 'Writing', 'Sentences'].includes(r.kind) &&
+            skills.includes(r.kind) &&
             (typeof r.id === 'string' || Number.isInteger(r.id)),
         ) ||
         !obj.reviews ||
         typeof obj.reviews !== 'object' ||
         !Object.values(obj.reviews).every(
           (x) => Number.isInteger(x.level) && x.level >= 0 && x.level <= 6 && Number.isFinite(x.due),
+        )
+      )
+        throw Error()
+      if (
+        obj.decks != null &&
+        (typeof obj.decks !== 'object' ||
+          Array.isArray(obj.decks) ||
+          !Object.entries(obj.decks).every(
+            ([k, items]) =>
+              !(k in Object.prototype) &&
+              Array.isArray(items) &&
+              items.every((h) => typeof h === 'string'),
+          ))
+      )
+        throw Error()
+      if (
+        obj.totals != null &&
+        (typeof obj.totals !== 'object' ||
+          Array.isArray(obj.totals) ||
+          !Object.entries(obj.totals).every(
+            ([key, row]) =>
+              /^\d{4}-\d\d-\d\d$/.test(key) &&
+              [row.attempts, row.seconds, row.right].every((n) => Number.isSafeInteger(n) && n >= 0),
+          ))
+      )
+        throw Error()
+      if (
+        !obj.log.every(
+          (r) =>
+            /^\d{4}-\d\d-\d\d$/.test(r.date) &&
+            (r.seconds == null || Number.isFinite(r.seconds)) &&
+            (r.kind !== 'Dictation' || Object.hasOwn(modes, r.answer)),
         )
       )
         throw Error()
@@ -230,6 +297,8 @@ function activity() {
         {
           confirm: () => {
             for (const key of ['extra', 'reviews', 'saved', 'log']) state[key] = obj[key]
+            state.decks = obj.decks || {}
+            state.totals = obj.totals || undefined
             state.daily = null
             save()
             dialog.close()
@@ -245,19 +314,15 @@ function about() {
   modal(
     'About Inkstone',
     `<div class="stack left about"><h2>Inkstone</h2>
-    <p>An independent first-semester Mandarin notebook. Course guides are original exercises. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> and cover a starter selection.</p>
-    <p>Words are scheduled for review after 1, 3, 7, 14, 30 and 60 days. Missed words return in 10 minutes. Use Try again for immediate practice. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>
+    <p>Independent Mandarin study. Lessons and exercises are original. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 list and a selection from Level 2. The legacy list uses HSK 2.0.</p>
+    <p>Flashcard intervals depend on your rating and history. Missed words return in 10 minutes. Find unresolved items in the Mistake Notebook. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>
     <p>Pronunciation recordings from <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noreferrer">Audio-CMN</a> (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. The 你好 recording is by <a href="https://commons.wikimedia.org/wiki/File:Zh_n%C7%90_h%C7%8Eo.ogg" target="_blank" rel="noreferrer">Sjors Provoost</a> (CC BY-SA 3.0).</p>
-    <p>Handwriting uses <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> with Make Me a Hanzi stroke data. Icons by Lucide. Type set in Newsreader and DM Sans.</p></div>`,
+    <p><a href="/AUDIO.md" target="_blank" rel="noreferrer">Full audio credits and licenses</a></p><p>Handwriting uses <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> with Make Me a Hanzi stroke data. Icons by Lucide. Type set in Newsreader and DM Sans.</p></div>`,
   )
 }
 export function cards(list) {
   if (!list.length) return toast('Add a word to practice first.')
-  const due = dueWords(list)
-  start(
-    (due.length ? due : shuffle(list)).slice(0, 10).map((w) => ['Words', w.hanzi]),
-    'Flashcards',
-  )
+  picker(start, list)
 }
 register({
   daily: () => {
@@ -266,16 +331,32 @@ register({
       return toast('Daily study complete. Choose a skill to keep practicing.')
     start(s.plan, 'Daily study', s)
   },
-  cards: () => cards(deck()),
-  tones: () =>
-    start(
-      shuffle(
-        shuffle(['ma', 'ba', 'yi', 'shi', 'wen', 'xue', 'shui', 'shu', 'li', 'hao'])
-          .slice(0, 8)
-          .map((s, i) => ['Tones', s + ((i % 4) + 1)]),
-      ),
-      'Tone trainer',
-    ),
+  cards: () => picker(start),
+  tones: () => toneLab(start),
+  dictation: () => chooseDictation(start),
+  confusing: () => {
+    location.hash = 'practice/pairs'
+  },
+  offline: async () => {
+    const b = $('#offline'),
+      msg = $('#offline-note'),
+      enabled = !offlineEnabled()
+    b.disabled = true
+    msg.textContent = enabled
+      ? 'Downloading audio and lessons. Keep this window open.'
+      : 'Removing offline data…'
+    try {
+      await setOffline(enabled)
+      b.textContent = offlineEnabled() ? 'Remove offline copy' : 'Download for offline use'
+      msg.textContent = offlineEnabled()
+        ? 'Available offline until your session expires. Changes sync when you reconnect.'
+        : 'Offline copy removed.'
+    } catch (error) {
+      msg.textContent = error.message
+    } finally {
+      b.disabled = false
+    }
+  },
   write: () => writing(),
   char: (c) => writing(c),
   sentence: (code) =>
@@ -285,7 +366,9 @@ register({
         .map(([, id]) => ['Sentences', id]),
       'Sentence builder',
     ),
-  topic: (t) => cards(words.filter((w) => w.topic === t)),
+  topic: (t) => {
+    location.hash = 'courses/topic/' + encodeURIComponent(t)
+  },
   concepts: () =>
     modal(
       'Introduction to Sinology',
@@ -306,7 +389,9 @@ register({
           .join('') +
         '</div>',
     ),
-  mistakes: () => start(reviewSet().slice(0, 12), 'Try again'),
+  mistakes: () => {
+    location.hash = 'practice/mistakes'
+  },
   savedRound: () => cards(deck().filter((w) => state.saved.includes(w.hanzi))),
   search: find,
   details,
@@ -315,24 +400,13 @@ register({
   add: () => edit(),
   edit,
   guide: showGuide,
-  backup: () => {
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ ...state, format: 'inkstone.v1' })], { type: 'application/json' }),
-    )
-    link.download = 'inkstone-' + day() + '.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-  },
+  backup: () => downloadLocalCopy(),
   restore: () => $('#file').click(),
   logout: async () => {
     try {
-      if (!(await flush())) return toast('Finish syncing your changes before signing out.')
-      const r = await fetch('/api/logout', { method: 'POST' })
-      if (!r.ok && r.status !== 401) throw Error()
-      location.replace('/')
-    } catch {
-      toast('Unable to sign out. Please try again.')
+      await signOut()
+    } catch (error) {
+      toast(error.message)
     }
   },
 })

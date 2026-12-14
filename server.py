@@ -56,21 +56,24 @@ class Sessions:
             self.active[hashlib.sha256(token.encode()).digest()] = time.monotonic() + TTL
         return token
 
-    def verify(self, cookie, revoke=False):
+    def remaining(self, cookie, revoke=False):
         jar = SimpleCookie()
         try:
             jar.load(cookie)
         except CookieError:
-            return False
+            return 0
         if COOKIE not in jar:
-            return False
+            return 0
         digest = hashlib.sha256(jar[COOKIE].value.encode()).digest()
         with self.lock:
             expires = self.active.get(digest, 0)
-            valid = expires > time.monotonic()
-            if revoke or not valid:
+            remaining = max(0, expires - time.monotonic())
+            if revoke or not remaining:
                 self.active.pop(digest, None)
-            return valid
+            return remaining
+
+    def verify(self, cookie, revoke=False):
+        return self.remaining(cookie, revoke) > 0
 
 
 class StateStore:
@@ -154,6 +157,13 @@ class Handler(BaseHTTPRequestHandler):
         # Keep paths, credentials and cookie values out of the container logs.
         pass
 
+    def handle(self):
+        try:
+            super().handle()
+        except ConnectionError:
+            # A mobile client went offline or cancelled a navigation/download.
+            pass
+
     def end_headers(self):
         self.send_header("Cache-Control", "private, no-store")
         self.send_header("Referrer-Policy", "same-origin")
@@ -161,11 +171,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Robots-Tag", "noindex, nofollow")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
-        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        microphone = "self" if getattr(self, "app_page", False) else ""
+        self.send_header("Permissions-Policy", f"camera=(), microphone=({microphone}), geolocation=()")
         self.send_header("Content-Security-Policy", (
             "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; "
-            "connect-src 'self'; manifest-src 'self'; base-uri 'none'; "
+            "connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; "
             "form-action 'self'; frame-ancestors 'none'"
         ))
         super().end_headers()
@@ -187,6 +198,10 @@ class Handler(BaseHTTPRequestHandler):
                 f"{COOKIE}={token}; Path=/; Max-Age={TTL if token else 0}; "
                 "Secure; HttpOnly; SameSite=Strict"
             )
+            if not token:
+                # Clear this origin's offline library and private browser storage.
+                # The host-only session cookie is expired separately above.
+                headers["Clear-Site-Data"] = '"cache", "storage"'
         self.respond(200, json.dumps({"authenticated": authenticated}).encode(), headers=headers)
 
     def state_request(self):
@@ -198,8 +213,10 @@ class Handler(BaseHTTPRequestHandler):
                 or self.headers.get_all("Sec-Fetch-Site") not in (None, ["same-origin"], ["none"])):
             return self.respond(403, b'{"error":"Invalid origin"}')
         cookies = self.headers.get_all("Cookie", [])
-        if (len(cookies) != 1 or len(SESSION_COOKIE.findall(cookies[0])) != 1
-                or not self.server.sessions.verify(cookies[0])):
+        if len(cookies) != 1 or len(SESSION_COOKIE.findall(cookies[0])) != 1:
+            return self.respond(401, b'{"error":"Sign in required"}')
+        remaining = int(self.server.sessions.remaining(cookies[0]))
+        if not remaining:
             return self.respond(401, b'{"error":"Sign in required"}')
 
         if self.command != "PUT":
@@ -208,7 +225,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")).encode()
             except (sqlite3.Error, ValueError, RecursionError):
                 return self.respond(503, b'{"error":"Storage unavailable"}')
-            return self.respond(200, body)
+            return self.respond(200, body, headers={"X-Inkstone-Session-Seconds": str(remaining)})
         self.save_state()
 
     def save_state(self):
@@ -277,13 +294,17 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.partition("?")[0]
         if path == "/api/state":
             return self.state_request()
-        authenticated = self.server.sessions.verify(self.headers.get("Cookie", ""))
+        remaining = int(self.server.sessions.remaining(self.headers.get("Cookie", "")))
+        authenticated = remaining > 0
         if path == "/api/session":
             return self.session_response(authenticated)
         if path in {"/", "/index.html"}:
             if not authenticated:
                 return self.file(GATE / "index.html")
-            path = "/index.html"
+            # The worker must never mistake a 200 sign-in form for an offline app.
+            self.app_page = True
+            return self.respond(200, self.server.files["/index.html"].read_bytes(), TYPES[".html"],
+                                {"X-Inkstone-Session-Seconds": str(remaining)})
         if path in GATE_ASSETS:
             return self.file(GATE_ASSETS[path])
         if path not in self.server.files:

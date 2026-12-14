@@ -89,7 +89,7 @@ export function showGuide(code) {
   if (!Object.hasOwn(guides, code)) return
   const guide = guides[code]
   modal(
-    'SIN ' + code + ' · ' + guide.name,
+    guide.name,
     `
     <div class="left">
       <h2>${esc(guide.title)}</h2>

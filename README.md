@@ -1,20 +1,27 @@
 # Inkstone
 
-A personal Mandarin notebook for the first semester of Sinology. Learn a few words from class, listen for their tones and practice writing the characters from memory.
+Inkstone is a private Mandarin study app for one learner. Work through an HSK 1 topic, listen to native speakers, write characters and practice the words you miss. The interface is in English with simplified Chinese, traditional forms and Pinyin. There are no ads, trackers, AI services or external study APIs.
 
-![Inkstone home screen with a daily study session and practice options](docs/inkstone.png)
+![Inkstone in dark mode with the daily session and practice tools](docs/inkstone.png)
 
 ## Studying
 
-- **Today** picks up to five words and adds a listening question, a sentence and a writing exercise. A session can continue on another signed-in device.
-- **Courses** introduces phonetics, handwriting, syntax, sentence patterns and Sinology through short guided examples.
-- **Practice** offers flashcards, four-tone listening rounds, guided stroke order and sentence building. Try Again keeps a separate list of missed skills.
-- **Notebook** supports Hanzi, English and pinyin search. Add a word or attach a course, week number and class notes to an existing one.
-- **Progress** shows first attempts, a seven-day activity chart and vocabulary coverage. Export or import a JSON backup from Data & account.
+- **Today** builds a short session around due cards and new words, with a tone question, a sentence and a character. Your place syncs across devices.
+- **Learn** includes 28 vocabulary topics, 34 grammar lessons, six original short readings with tappable words and comprehension checks, and five introductory study guides. Hide Pinyin or meanings, play a list, bookmark words or save your selection as a deck.
+- **Practice** offers six flashcard directions, single and paired tones, dictation, stroke order, sentence building and 15 pairs of similar characters. Flashcards put the translation first. Use Space to reveal and 1–4 to rate. After revealing, swipe left for Again or right for Good. Again schedules a ten-minute retry. Hard, Good and Easy use the card’s review history.
+- **Mistake Notebook** groups unresolved misses by skill. A successful first try clears the item. Pen exercises, including handwritten dictation, count toward writing statistics only.
+- **Notebook** supports simplified and traditional characters, Pinyin and English search. Add examples and class notes or create a new deck from your results.
+- **Progress** shows active study time, first tries by skill, difficult topics, HSK coverage and a year of activity. Skill details use the most recent 3,000 attempts. Daily totals persist independently. Active time starts with v2 and counts the time a completed question was visible, capped at five minutes per question.
 
-The starter selection includes 72 words, 20 sentences to build, eight Sinology concepts and 106 characters with stroke data. The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) tags cover 59 level-one words and 12 level-two words. The measure word 杯 is also included. These are independent study examples, not a complete exam syllabus or an official university course.
+The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) and the [legacy HSK 2.0 list](https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx) share 146 headwords at Level 1. Inkstone includes all 300 current and 150 legacy entries. The collection has 317 distinct cards, including a Level 2 preview. The handwriting picker includes the 246 Level 1 recognition characters and 100 writing characters shared across the first two levels. Lessons are independent practice materials.
 
-Inkstone has no ads, analytics, AI features or external learning services. All starter vocabulary has local recordings. Unrecorded personal entries can use a Mandarin voice installed on the device. The web app can be added to the home screen. An internet connection is required for sign-in, lessons and sync.
+All vocabulary has bundled [recordings](AUDIO.md). Seven compound clips combine recordings by the same speaker. Personal additions may use a locally installed Mandarin voice. In Record and compare, microphone access begins only on request. Your recording stays in browser memory and is discarded on closing the panel.
+
+## Offline study
+
+Sign in on a **private device**. Choose **Settings → Download for offline use** and wait for confirmation before disconnecting. The app caches lessons, fonts, recordings and a browser-local copy of the notebook. Anyone using this browser profile can access that copy during the session. Offline access expires with the login session. A disconnected device cannot learn about a server-side revocation until it reconnects.
+
+Changes sync when the app reconnects. If another device saved the same revision first, export your changes before loading the server copy. Settings also offers JSON export and import, including v1 backups. Signing out requires a connection and removes downloaded study data. Clearing browser storage manually can erase unsynced edits.
 
 ## Running a private instance
 

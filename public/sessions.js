@@ -1,7 +1,20 @@
 import { concepts, patterns } from './lessons.js'
-import { deck, state, save, shuffle, record, chars, search } from './study.js'
-import { icon, btn, modal, dialog, esc, zh, wordHTML, sound, $ } from './ui.js'
+import { deck, state, save, shuffle, record, chars, search, missesFor } from './study.js'
+import { icon, btn, modal, dialog, esc, zh, sound, $ } from './ui.js'
 import { createInk, canWrite } from './ink.js'
+import { flash } from './flash.js'
+import {
+  penQuestion,
+  dictation,
+  shortExercise,
+  pairQuestion,
+  pairCards,
+  recordedWords,
+  recordedPairs,
+} from './drills.js'
+import { readings } from './readings.js'
+import { grammar } from './material.js'
+import { recognition, handwriting } from './chars.js'
 import { tones, play } from './audio.js'
 
 /** @returns {[string,string|number][]} */
@@ -11,15 +24,14 @@ export function reviewSet() {
     Tones: tones.flatMap((s) => [1, 2, 3, 4].map((t) => s + t)),
     Sentences: patterns.map((_, i) => i),
   }
-  const used = new Set(),
-    items = []
-  for (const { kind, id, right } of [...state.log].reverse()) {
-    const available = kind === 'Writing' ? canWrite(id) : valid[kind]?.includes(id)
-    if (!available || used.has(kind + '|' + id)) continue
-    used.add(kind + '|' + id)
-    if (!right) items.push([kind, id])
-  }
-  return items
+  Object.assign(valid, {
+    Dictation: recordedWords().map((w) => w.hanzi),
+    Grammar: grammar.map((g) => g[0]),
+    Reading: readings.map((r) => r.id),
+    'Confusing words': pairCards.map((p) => p[0]),
+    'Tone pairs': recordedPairs(),
+  })
+  return missesFor(state.log).filter(([kind, id]) => valid[kind]?.includes(id))
 }
 export function start(plan, title, progress = { index: 0, score: 0 }) {
   if (!plan.length) return
@@ -33,13 +45,19 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
         'Session complete',
         `<div class="focus">${icon('CircleCheck', 46)}<h2>Session complete</h2>
         <p>${progress.score} of ${plan.length} on the first try.</p>
-        <p class="small">${progress.score < plan.length ? 'Revisit difficult items in Practice.' : 'Take a break or try another skill.'}</p></div>
+        <p class="small">${progress.score < plan.length ? 'Try these skills again in Practice.' : 'Take a break or try another skill.'}</p></div>
         <div class="control">${retry}${btn('close', 'Done')}</div>`,
         { retry: () => start(misses, 'Try again') },
       )
       return
     }
     const [kind, id, context] = plan[progress.index]
+    let since = document.hidden ? null : performance.now(),
+      elapsed = 0
+    function visibility() {
+      if (since !== null) elapsed += performance.now() - since
+      since = document.hidden ? null : performance.now()
+    }
     let recorded = false,
       firstTry = true
     const count = progress.index + 1
@@ -57,48 +75,41 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
       modal(title, header + body, { ...actions, next: show }, () => {
         cleanup?.()
         abandon()
+        document.removeEventListener('visibilitychange', visibility)
       })
+      if (!recorded) document.addEventListener('visibilitychange', visibility)
     }
-    function result(correct, answer = '') {
+    function result(correct, answer = '', grade = 'Standard') {
       if (recorded) return
       recorded = true
       window.removeEventListener('pagehide', abandon)
       const right = correct && firstTry
       if (right) progress.score++
-      else misses.push([kind, id])
+      else if (kind !== 'Writing') misses.push([kind, id, context])
       progress.index++
-      record(kind, id, right, answer)
+      visibility()
+      document.removeEventListener('visibilitychange', visibility)
+      record(kind, id, right, answer, elapsed / 1000, grade)
     }
     const next = btn('next', (count === plan.length ? 'Finish' : 'Next') + icon('ArrowRight', 17))
-    if (kind === 'Words') {
+    if (kind === 'Words' || kind === 'Dictation') {
       const word = deck().find((w) => w.hanzi === id)
       if (!word) {
         progress.index++
         save()
         return show()
       }
-      screen(
-        `<div class="focus"><p>What does this mean?</p><span class="big">${zh(id)}</span>${sound(id)}</div>${btn('reveal', 'Show answer')}`,
-        {
-          reveal: () =>
-            screen(
-              wordHTML(word) +
-                `<div class="control">${btn('again', 'Again', 'secondary')}${btn('known', icon('Check', 17) + 'I knew it')}</div>`,
-              {
-                again: () => {
-                  result(false)
-                  show()
-                },
-                known: () => {
-                  result(true)
-                  show()
-                },
-              },
-            ),
-        },
-      )
+      if (kind === 'Dictation') {
+        const prior = state.log.findLast((r) => r.id === id && r.kind === kind)?.answer
+        dictation(word, context || prior || 'choose', screen, result, next)
+      } else flash(word, context, screen, result, show)
+    } else if (kind === 'Grammar' || kind === 'Reading' || kind === 'Confusing words') {
+      shortExercise(kind, id, screen, result, next)
+    } else if (kind === 'Tone pairs') {
+      pairQuestion(id, screen, result, next)
     } else if (kind === 'Sentences') sentence(patterns[id], screen, result, next, markMiss)
     else if (kind === 'Tones') tone(id, screen, result, next)
+    else if (kind === 'Writing' && context?.pen) penQuestion(context, screen, result, next, markMiss)
     else if (kind === 'Writing') writeQuestion(id, screen, result, next, show, markMiss, context)
   }
   show()
@@ -192,7 +203,7 @@ function sentence(item, screen, result, next, markMiss) {
     $('#answer').textContent = ''
   }
   screen(
-    `<div><small>${item.course} · Build the sentence</small><h2>${esc(item.en)}</h2></div>
+    `<div><small>Build the sentence</small><h2>${esc(item.en)}</h2></div>
     <div id="target" class="lineup target"></div><div class="lineup" id="supply"></div>
     <div class="split">${btn('hint', icon('Lightbulb', 17) + 'Hint', 'text')}${btn('reset', icon('RotateCcw', 17) + 'Clear', 'text')}</div>
     <div id="answer" aria-live="polite"></div><div class="control" id="check">${btn('test', 'Check answer', 'primary', 'id="test"')}</div>`,
@@ -264,7 +275,10 @@ function writingWords() {
     { hanzi: '木', pinyin: 'mù', english: 'wood, tree' },
     { hanzi: '口', pinyin: 'kǒu', english: 'mouth' },
   ]
-  return [...deck(), ...basics, ...concepts].map(({ hanzi, pinyin, english }) => ({
+  const traditional = deck()
+    .filter((w) => w.traditional && w.traditional !== w.hanzi)
+    .map((w) => ({ ...w, hanzi: w.traditional }))
+  return [...deck(), ...basics, ...concepts, ...traditional].map(({ hanzi, pinyin, english }) => ({
     hanzi,
     pinyin,
     english,
@@ -279,16 +293,17 @@ export function writing(c) {
   if (canWrite(c)) return start([['Writing', c]], 'Hanzi writing')
   const words = writingWords()
   const available = [...new Set([...chars(), ...words.flatMap((w) => [...w.hanzi])])].filter(canWrite)
-  let matches = words
+  let matches = words,
+    section = available
   function filter(query) {
     matches = query ? search(words, query) : words
     const results = dialog.querySelector('#characters')
     results.innerHTML =
-      available
+      section
         .map((h) => {
           const w = wordFor(h, matches)
-          if (!w) return ''
-          const label = esc(`${h} · ${w.hanzi} · ${w.pinyin} · ${w.english}`)
+          if (!w && query && !h.includes(query)) return ''
+          const label = !w ? h : esc(`${h} · ${w.hanzi} · ${w.pinyin} · ${w.english}`)
           return btn('char:' + h, zh(h), 'chip', `title="${label}" aria-label="${label}"`)
         })
         .join('') || '<p class="help">No matching characters. Try another word.</p>'
@@ -298,8 +313,17 @@ export function writing(c) {
     'Hanzi writing',
     `<div><h2>Choose a character</h2><p>Watch the strokes, trace the outline or write from memory.</p></div>
     <label class="lookup">${icon('Search')}<input id="character-search" aria-label="Search characters" type="search" autocomplete="off" placeholder="Hanzi, pinyin or English"></label>
+    <div class="tabs center" id="sets">${['All', 'HSK 1 · Read', 'HSK 1–2 · Write'].map((t, i) => btn('set:' + i, t, i === 0 ? 'active' : '')).join('')}</div>
     <div class="center scroll-rows" id="characters"></div>`,
     {
+      set: (i) => {
+        section = [available, recognition, handwriting][+i].filter(canWrite)
+        dialog.querySelectorAll('#sets button').forEach((b, k) => {
+          b.classList.toggle('active', k === +i)
+          b.setAttribute('aria-pressed', String(k === +i))
+        })
+        filter($('#character-search').value.trim())
+      },
       char: (h) => start([['Writing', h, wordFor(h, matches)]], 'Hanzi writing'),
     },
   )
@@ -312,7 +336,9 @@ function writeQuestion(id, screen, result, next, advance, markMiss, context) {
     completed = false
   const word = context || wordFor(id, writingWords())
   const multi = word && word.hanzi !== id
-  const cue = word ? `<small>${esc(word.pinyin)} · ${esc(word.english)}</small>${sound(word.hanzi)}` : ''
+  const cue = word
+    ? `<small>${esc(word.pinyin)} · ${esc(word.english)}</small>${sound(word.hanzi)}`
+    : ''
   const skip = btn('skip', 'Review later', 'secondary')
   const switchMode = (mode) => {
     if (completed) return

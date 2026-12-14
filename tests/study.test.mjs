@@ -11,8 +11,8 @@ beforeEach(() => {
   Object.assign(state, {saved: [], extra: [], reviews: {}, log: [], daily: null})
 })
 
-test('72 unique words include 59 HSK 1 words, 12 HSK 2 words and one extra', () => {
-  assert.equal(words.length, 72)
+test('317 unique cards include all 300 HSK 1 entries, 14 HSK 2 and three extras', () => {
+  assert.equal(words.length, 317)
   assert.equal(new Set(words.map(word => word.hanzi)).size, words.length)
   for (const word of words) {
     assert.match(word.hanzi, /^\p{Script=Han}+$/u)
@@ -21,10 +21,10 @@ test('72 unique words include 59 HSK 1 words, 12 HSK 2 words and one extra', () 
       assert.ok(word[field].trim(), word.hanzi + ' ' + field)
     }
   }
-  assert.equal(words.filter(word => levels[word.hanzi] === 1).length, 59)
-  assert.equal(nextWords.length, 12)
+  assert.equal(words.filter(word => levels[word.hanzi] === 1).length, 300)
+  assert.equal(nextWords.length, 14)
   assert.deepEqual(words.filter(word => levels[word.hanzi] === 2), nextWords)
-  assert.deepEqual(words.filter(word => !levels[word.hanzi]).map(word => word.hanzi), ['杯'])
+  assert.deepEqual(words.filter(word => !levels[word.hanzi]).map(word => word.hanzi), ['杯', '北京', '小姐'])
 })
 
 test('all words, extra pronunciations and tone exercises resolve to local MP3s', async t => {
@@ -72,7 +72,7 @@ test('all vocabulary characters and writing choices have matching strokes and me
 test('pinyin search handles tone marks, numbers, apostrophes and alternate ü input', () => {
   for (const query of ['xuéshēng', 'XUE2 SHENG1', 'xue sheng']) {
     assert.equal(normalize(query), 'xuesheng')
-    assert.deepEqual(search(words, query).map(word => word.hanzi), ['学生'])
+    assert.ok(search(words, query).some(word => word.hanzi === '学生'))
   }
   for (const query of ['nǚ', 'nu:3', 'NV3', 'nu\u0308\u030c']) assert.equal(normalize(query), 'nv')
   assert.notEqual(normalize('nǚ'), normalize('nǔ'))
