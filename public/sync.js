@@ -1,8 +1,14 @@
-// The server owns one versioned notebook. A private browser can opt in to a
-// persistent replica. Access keys, cookies and network responses never enter it.
-const pendingKey = 'inkstone.pending'
-const offlineKey = 'inkstone.offline.v2'
+// The server issues an opaque notebook ID. It is neither a key nor enough to
+// authenticate. A reset changes the ID even when the sign-in key stays the same.
+const profileKey = 'inkstone.notebook.v3'
+const pendingKey = 'inkstone.pending.v3'
+const offlineKey = 'inkstone.offline.v3'
+const notebookHeader = 'X-Inkstone-Notebook'
+const validId = (id) => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id)
+const databaseName = (id) => 'inkstone-device-v3-' + id
 const logoutKey = 'inkstone.logout'
+let notebook = '',
+  shared = true
 let version = 0,
   writing,
   latest,
@@ -25,26 +31,98 @@ function signal(value = status) {
   document.dispatchEvent(new Event('sync'))
 }
 
+function browserOwner() {
+  try {
+    return localStorage.getItem(profileKey) ?? ''
+  } catch {
+    shared = false
+    return ''
+  }
+}
+function current() {
+  return !!notebook && (!shared || browserOwner() === notebook)
+}
+function closeStaleTab() {
+  active = trusted = false
+  clearTimeout(expiryTimer)
+  if (browserOwner() !== 'locked:' + notebook) {
+    try {
+      sessionStorage.removeItem(pendingKey)
+    } catch {}
+  }
+  latest = null
+  known = ''
+  if (target) replaceData({})
+  const link = document.createElement('a')
+  link.href = '/'
+  link.textContent = 'Notebook changed. Reopen Inkstone.'
+  document.body.replaceChildren(link)
+}
+function changed() {
+  // A different cookie or a reset invalidates this tab. Never redirect a stale
+  // tab into the new notebook or clear its offline permissions.
+  if (current()) {
+    try {
+      localStorage.setItem(profileKey, 'locked:' + notebook)
+    } catch {}
+  }
+  closeStaleTab()
+  throw Error('Notebook changed. Reopen Inkstone.')
+}
+function checkOwner() {
+  if (!current()) changed()
+}
+function bindOwner(id, previous) {
+  const now = browserOwner()
+  if (now !== previous && now !== id) changed()
+  const old = previous.replace(/^locked:/, '')
+  notebook = id
+  if (!shared) return
+  if (old !== id) {
+    localStorage.removeItem(offlineKey)
+    try {
+      sessionStorage.removeItem(pendingKey)
+    } catch {}
+    if (validId(old)) {
+      try {
+        indexedDB.deleteDatabase(databaseName(old))
+      } catch {}
+      void worker('disable').catch(() => {})
+    }
+  }
+  localStorage.setItem(profileKey, id)
+}
+
 // One IndexedDB transaction replaces both the snapshot and its server revision.
 // Serialize writes so a confirmation cannot pass an older pending edit.
 function replica(value) {
+  const owner = notebook
   const operation = disk.then(
     () =>
       new Promise((resolve, reject) => {
+        if (!validId(owner)) return reject(Error('Invalid notebook.'))
         if (value === null) {
-          const remove = indexedDB.deleteDatabase('inkstone-device')
+          const remove = indexedDB.deleteDatabase(databaseName(owner))
           remove.onsuccess = () => resolve()
           remove.onerror = () => reject(remove.error)
           return
         }
-        const open = indexedDB.open('inkstone-device', 1)
+        if (!current()) return reject(Error('Notebook changed.'))
+        const open = indexedDB.open(databaseName(owner), 1)
         open.onupgradeneeded = () => open.result.createObjectStore('notebook')
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
           const db = open.result
+          if (!current()) {
+            db.close()
+            return reject(Error('Notebook changed.'))
+          }
           const tx = db.transaction('notebook', value === undefined ? 'readonly' : 'readwrite')
           const store = tx.objectStore('notebook')
-          const request = value === undefined ? store.get('current') : store.put(value, 'current')
+          const request =
+            value === undefined
+              ? store.get('current')
+              : store.put({ ...value, notebook: owner }, 'current')
           tx.oncomplete = () => resolve(request.result)
           tx.onabort = () => reject(tx.error)
           db.close()
@@ -59,10 +137,13 @@ function snapshot() {
   return { version, data: JSON.parse(latest ?? known), dirty: !!latest, until }
 }
 function remember() {
-  if (!active) return
+  if (!active || !current()) return
   try {
     if (latest)
-      sessionStorage.setItem(pendingKey, JSON.stringify({ version, data: JSON.parse(latest) }))
+      sessionStorage.setItem(
+        pendingKey,
+        JSON.stringify({ notebook, version, data: JSON.parse(latest) }),
+      )
     else sessionStorage.removeItem(pendingKey)
   } catch {
     /* an opted-in device also has IndexedDB */
@@ -109,6 +190,7 @@ async function worker(command) {
 }
 
 async function forgetDevice() {
+  if (!current() && browserOwner()) return
   trusted = false
   storageError = false
   localStorage.removeItem(offlineKey)
@@ -116,36 +198,39 @@ async function forgetDevice() {
   signal()
 }
 export async function setOffline(enabled) {
+  checkOwner()
   if (trusted === enabled) return
   if (!active || !(await flush())) throw Error('Sync your changes before updating offline study.')
   if (!enabled) return forgetDevice()
   if (!until || until <= Date.now()) throw Error('Sign in again to download a fresh copy.')
-  if (!window.isSecureContext || !navigator.serviceWorker || !window.indexedDB)
+  if (!shared || !window.isSecureContext || !navigator.serviceWorker || !window.indexedDB)
     throw Error('This browser cannot store an offline copy.')
   try {
     await worker('enable')
     if (!active) throw Error('Signed out')
     await replica(snapshot())
-    localStorage.setItem(offlineKey, '1')
+    checkOwner()
+    localStorage.setItem(offlineKey, notebook)
     trusted = true
     remember()
     signal()
     navigator.storage?.persist?.().catch(() => {})
   } catch {
-    await forgetDevice().catch(() => {})
+    if (current()) await forgetDevice().catch(() => {})
     throw Error('Could not download. Check your connection and available storage.')
   }
 }
 
 function lock() {
+  if (!current()) return closeStaleTab()
   active = false
   clearTimeout(expiryTimer)
   // Preserve unacknowledged edits for the next successful sign-in. A network
   // failure after a 401 must not let the old download reopen the notebook.
+  try {
+    localStorage.setItem(profileKey, 'locked:' + notebook)
+  } catch {}
   if (trusted) {
-    try {
-      localStorage.setItem(offlineKey, 'locked')
-    } catch {}
     // Hide the open notebook now. Let the worker invalidate the shell before
     // the next navigation, even if the client deadline was slightly earlier.
     document.body.replaceChildren()
@@ -167,22 +252,37 @@ function checkExpiry() {
   expiryTimer = setTimeout(checkExpiry, Math.min(remaining, 86_400_000))
 }
 function expired() {
-  lock()
+  if (notebook) lock()
+  else location.replace('/')
   throw Error('Sign in again to sync your notebook.')
 }
-async function read() {
+class Offline extends Error {}
+async function read(initial = false) {
   const start = Date.now()
-  const response = await fetch('/api/state', { cache: 'no-store' })
+  if (!initial) checkOwner()
+  const headers = initial ? { 'X-Inkstone-Client': '3' } : { [notebookHeader]: notebook }
+  let response
+  try {
+    response = await fetch('/api/state', { cache: 'no-store', headers })
+  } catch (error) {
+    if (error instanceof TypeError) throw new Offline()
+    throw error
+  }
+  if (response.status === 412) changed()
   if (response.status === 401) expired()
   if (!response.ok) throw Error('Could not load your notebook.')
+  const id = response.headers.get(notebookHeader)
+  if (!validId(id) || (!initial && id !== notebook)) changed()
   const seconds = response.headers.get('X-Inkstone-Session-Seconds')
   if (seconds !== null) until = start + Number(seconds) * 1000
+  const copy = await response.json()
+  if (!initial) checkOwner()
   checkExpiry()
-  return response.json()
+  return { version: copy.version, data: copy.data, notebook: id }
 }
 function connectLibrary() {
   // Check for a new bundled edition after sign-in or when back online.
-  if (!trusted || !active) return
+  if (!trusted || !active || !current()) return
   const attempt = ++refreshId
   worker('enable').then(
     () => {
@@ -210,38 +310,50 @@ function replaceData(data) {
 export async function initialize(state) {
   target = state
   defaults = JSON.stringify(state)
-  let saved, pending, permission
+  // Unlabelled v1/v2 state cannot be safely attributed, even with a matching
+  // version. Never parse or migrate it into a numbered notebook.
   try {
-    permission = localStorage.getItem(offlineKey)
-    trusted = permission === '1' || permission === 'locked'
+    sessionStorage.removeItem('inkstone.pending')
+  } catch {}
+  try {
+    localStorage.removeItem('inkstone.offline.v2')
+    localStorage.removeItem('inkstone.v1')
+    indexedDB.deleteDatabase('inkstone-device')
+  } catch {}
+  const previous = browserOwner()
+  let saved, pending, remote
+  try {
+    remote = await read(true)
+    bindOwner(remote.notebook, previous)
+  } catch (error) {
+    // Only a transport failure can open a trusted, unexpired replica. A gate,
+    // missing header, reset, denial or malformed response must fail closed.
+    if (!(error instanceof Offline) || !validId(previous) || previous !== browserOwner())
+      throw error
+    notebook = previous
+  }
+  try {
+    trusted = shared && localStorage.getItem(offlineKey) === notebook
   } catch {}
   if (trusted) {
     try {
-      saved = await replica()
+      const local = await replica()
+      if (local?.notebook === notebook) saved = local
     } catch {
       storageError = true
     }
   }
+  checkOwner()
   try {
-    pending = JSON.parse(sessionStorage.getItem(pendingKey))
+    const edit = JSON.parse(sessionStorage.getItem(pendingKey))
+    if (edit?.notebook === notebook) pending = edit
+    else sessionStorage.removeItem(pendingKey)
   } catch {}
   if (!pending?.data && saved?.dirty) pending = saved
-  let remote
-  try {
-    remote = await read()
-  } catch (error) {
-    // Refusals, an expired session and malformed server responses never fall
-    // back to the notebook. Only a transport failure on an opted-in device can.
-    if (
-      !(error instanceof TypeError) ||
-      permission !== '1' ||
-      !saved?.data ||
-      !(saved.until > Date.now())
-    )
-      throw error
+  if (!remote) {
+    if (!saved?.data || !(saved.until > Date.now())) throw Error('Reconnect to sign in.')
     until = saved.until
   }
-  if (remote && trusted && permission === 'locked') localStorage.setItem(offlineKey, '1')
   // A restored server backup may be older than our last acknowledged edit.
   // Keep both copies available instead of replacing the newer device record.
   if (remote && !pending?.data && saved?.version > remote.version) pending = saved
@@ -277,12 +389,9 @@ export async function initialize(state) {
     if (e.persisted) location.reload()
   })
   window.addEventListener('storage', (e) => {
-    if (e.key === offlineKey && e.newValue === 'locked') {
-      lock()
-      return
-    }
+    if (e.key === profileKey && e.newValue !== notebook) return closeStaleTab()
     if (e.key === offlineKey) {
-      trusted = e.newValue === '1'
+      trusted = e.newValue === notebook && current()
       signal()
     }
     if ((e.key === logoutKey && e.newValue) || e.key === null) {
@@ -294,6 +403,7 @@ export async function initialize(state) {
 }
 
 async function reconnect() {
+  if (!current()) return closeStaleTab()
   checkExpiry()
   if (!active) return
   if (status !== 'conflict' && (latest || writing)) return flush()
@@ -316,6 +426,7 @@ async function reconnect() {
 
 export function enqueue(state) {
   if (!active) return
+  if (!current()) return closeStaleTab()
   const data = JSON.stringify(state)
   if (data === latest || (!latest && data === known)) return
   latest = data
@@ -327,14 +438,17 @@ async function send() {
   signal('saving')
   try {
     while (latest && active) {
+      checkOwner()
       const data = latest
       const body = JSON.stringify({ version, data: JSON.parse(data) })
       const r = await fetch('/api/state', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', [notebookHeader]: notebook },
         body,
         keepalive: new Blob([body]).size < 60000,
       })
+      if (r.status === 412) changed()
+      checkOwner()
       if (r.status === 409) {
         const server = await read()
         if (JSON.stringify(server.data) !== data) {
@@ -347,6 +461,7 @@ async function send() {
         signal(r.status === 413 ? 'full' : 'failed')
         return false
       } else version = (await r.json()).version
+      checkOwner()
       known = data
       if (latest === data) latest = null
       remember()
@@ -359,6 +474,7 @@ async function send() {
   }
 }
 export async function flush() {
+  if (!active || !current()) return false
   if (writing) return writing
   if (status === 'conflict') return false
   if (!latest) {
@@ -378,6 +494,7 @@ export async function flush() {
 }
 
 export function downloadLocalCopy() {
+  if (!active || !current()) return
   const file = new Blob([JSON.stringify({ ...target, format: 'inkstone.v1' })], {
     type: 'application/json',
   })
@@ -388,7 +505,7 @@ export function downloadLocalCopy() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 export async function useServerCopy() {
-  if (status !== 'conflict') return
+  if (!active || !current() || status !== 'conflict') return
   downloadLocalCopy()
   try {
     const server = await read()
@@ -406,16 +523,24 @@ export async function signOut() {
   if (!(await flush())) throw Error('Finish syncing your changes before signing out.')
   if (!navigator.onLine) throw Error('Reconnect to sign out securely.')
   let response
+  checkOwner()
   try {
-    response = await fetch('/api/logout', { method: 'POST' })
+    response = await fetch('/api/logout', {
+      method: 'POST',
+      headers: { [notebookHeader]: notebook },
+    })
   } catch {
     throw Error('Reconnect to sign out securely.')
   }
+  if (response.status === 412) changed()
+  if (response.status === 401) expired()
   if (!response.ok) throw Error('Unable to sign out. Please try again.')
   active = false
+  if (browserOwner() && !current()) return closeStaleTab()
   try {
     sessionStorage.removeItem(pendingKey)
     localStorage.removeItem(offlineKey)
+    localStorage.removeItem(profileKey)
     localStorage.setItem(logoutKey, String(Date.now()))
     localStorage.removeItem(logoutKey)
   } catch {

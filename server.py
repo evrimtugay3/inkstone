@@ -1,4 +1,4 @@
-"""Single-user HTTP service. Run behind an HTTPS reverse proxy."""
+"""Small private Mandarin study service. Run behind an HTTPS reverse proxy."""
 
 import hashlib
 import hmac
@@ -36,84 +36,148 @@ TYPES = {
 }
 
 
+NOTEBOOK_HEADER = "X-Inkstone-Notebook"
+
+
+def parse_verifiers(config):
+    """Each line binds a stable positive profile ID to a private key digest."""
+    if re.fullmatch(rb"[0-9a-f]{64}", config):
+        config = b"1:" + config
+    verifiers = {}
+    for line in config.splitlines():
+        match = re.fullmatch(rb"([1-9][0-9]{0,17}):([0-9a-f]{64})", line)
+        if not match:
+            raise ValueError("Invalid profile configuration.")
+        profile = int(match[1])
+        verifier = bytes.fromhex(match[2].decode("ascii"))
+        if profile in verifiers or verifier in verifiers.values():
+            raise ValueError("Profile IDs and verifiers must be unique.")
+        verifiers[profile] = verifier
+    if not verifiers:
+        raise ValueError("At least one access key is required.")
+    return verifiers
+
+
 class Sessions:
-    def __init__(self, digest):
-        if not re.fullmatch(rb"[0-9a-f]{64}", digest):
-            raise ValueError("Expected the lowercase SHA-256 digest of a random 32-byte access key.")
-        self.verifier = bytes.fromhex(digest.decode("ascii"))
+    def __init__(self, config):
+        self.verifiers = parse_verifiers(config)
+        self.require_binding = b":" in config
         self.active = {}
         self.lock = threading.Lock()
 
     def login(self, candidate):
         check = hashlib.sha256(candidate).digest()
-        if not hmac.compare_digest(self.verifier, check):
+        owner = None
+        for profile, verifier in self.verifiers.items():
+            if hmac.compare_digest(verifier, check):
+                owner = profile
+        if owner is None:
             return None
         token = secrets.token_hex(32)
         with self.lock:
-            # A small set of device sessions, revoked on logout or server restart.
-            if len(self.active) >= 16:
-                self.active.pop(next(iter(self.active)))
-            self.active[hashlib.sha256(token.encode()).digest()] = time.monotonic() + TTL
+            # A login from one learner cannot evict a different learner's session.
+            own = [key for key, (pid, _) in self.active.items() if pid == owner]
+            if len(own) >= 16:
+                self.active.pop(own[0])
+            self.active[hashlib.sha256(token.encode()).digest()] = (owner, time.monotonic() + TTL)
         return token
 
-    def remaining(self, cookie, revoke=False):
+    def resolve(self, cookie, revoke=False):
+        if len(SESSION_COOKIE.findall(cookie)) != 1:
+            return None, 0
         jar = SimpleCookie()
         try:
             jar.load(cookie)
         except CookieError:
-            return 0
+            return None, 0
         if COOKIE not in jar:
-            return 0
+            return None, 0
         digest = hashlib.sha256(jar[COOKIE].value.encode()).digest()
         with self.lock:
-            expires = self.active.get(digest, 0)
+            owner, expires = self.active.get(digest, (None, 0))
             remaining = max(0, expires - time.monotonic())
             if revoke or not remaining:
                 self.active.pop(digest, None)
-            return remaining
+            return (owner if remaining else None), remaining
 
     def verify(self, cookie, revoke=False):
-        return self.remaining(cookie, revoke) > 0
+        return self.resolve(cookie, revoke)[0] is not None
 
 
 class StateStore:
-    """One versioned snapshot shared by the learner's devices."""
+    """One revision sequence per profile, with a separate offline identity per reset."""
 
-    def __init__(self, path):
+    def __init__(self, path, profiles=(1,)):
         if not path or Path(path).resolve().is_relative_to(PUBLIC):
             raise ValueError("INKSTONE_DB must point outside the public directory.")
         self.lock = threading.Lock()
-        # The connection outlives requests so :memory: also works across threads.
         self.db = sqlite3.connect(path, check_same_thread=False)
         try:
             with self.db:
+                self.db.execute("BEGIN IMMEDIATE")
+                columns = [col[1] for col in self.db.execute("PRAGMA table_info(study_state)")]
+                legacy = columns == ["id", "version", "data"]
+                if legacy:
+                    # v1/v2 only allowed id = 1. Preserve its entire snapshot on upgrade.
+                    self.db.execute("ALTER TABLE study_state RENAME TO previous_state")
                 self.db.execute("""
                     CREATE TABLE IF NOT EXISTS study_state (
-                        id INTEGER PRIMARY KEY CHECK (id = 1),
+                        id INTEGER PRIMARY KEY CHECK (id > 0),
                         version INTEGER NOT NULL CHECK (version >= 0),
-                        data TEXT NOT NULL
+                        data TEXT NOT NULL,
+                        notebook TEXT UNIQUE NOT NULL
                     )
                 """)
-                self.db.execute("INSERT OR IGNORE INTO study_state VALUES (1, 0, 'null')")
+                if legacy:
+                    self.db.execute("""
+                        INSERT INTO study_state (id, version, data, notebook)
+                        SELECT id, version, data, ? FROM previous_state
+                    """, (secrets.token_hex(16),))
+                    self.db.execute("DROP TABLE previous_state")
+                for profile in profiles:
+                    self.db.execute("""
+                        INSERT INTO study_state (id, version, data, notebook) VALUES (?, 0, 'null', ?)
+                        ON CONFLICT(id) DO NOTHING
+                    """, (profile, secrets.token_hex(16)))
+                self.notebooks = dict(self.db.execute("SELECT id, notebook FROM study_state"))
         except Exception:
             self.db.close()
             raise
 
-    def load(self):
+    def load(self, profile):
         with self.lock:
-            version, data = self.db.execute("SELECT version, data FROM study_state WHERE id = 1").fetchone()
+            version, data = self.db.execute(
+                "SELECT version, data FROM study_state WHERE id = ?", (profile,)
+            ).fetchone()
         return {"version": version, "data": json.loads(data)}
 
-    def save(self, version, data):
-        # The comparison and update are a single SQL write, even across processes.
+    def save(self, profile, version, data):
         with self.lock, self.db:
             result = self.db.execute(
-                "UPDATE study_state SET data = ?, version = version + 1 WHERE id = 1 AND version = ?",
-                (data, version),
+                "UPDATE study_state SET data = ?, version = version + 1 WHERE id = ? AND version = ?",
+                (data, profile, version),
             )
             if result.rowcount == 1:
                 return True, version + 1
-            return False, self.db.execute("SELECT version FROM study_state WHERE id = 1").fetchone()[0]
+            return False, self.db.execute(
+                "SELECT version FROM study_state WHERE id = ?", (profile,)
+            ).fetchone()[0]
+
+    def reset_progress(self, profile):
+        """Offline maintenance only. Stop the service before resetting a learner."""
+        with self.lock, self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            row = self.db.execute("SELECT data FROM study_state WHERE id = ?", (profile,)).fetchone()
+            if not row:
+                raise ValueError("Unknown profile.")
+            snapshot = json.loads(row[0]) or {}
+            snapshot.update(log=[], reviews={}, daily=None, totals={})
+            notebook = secrets.token_hex(16)
+            self.db.execute(
+                "UPDATE study_state SET data = ?, version = version + 1, notebook = ? WHERE id = ?",
+                (json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")), notebook, profile),
+            )
+            self.notebooks[profile] = notebook
 
     def close(self):
         with self.lock:
@@ -140,7 +204,7 @@ class InkstoneServer(ThreadingHTTPServer):
             and not any(part.startswith(".") for part in path.relative_to(PUBLIC).parts)
         }
         self.files["/AUDIO.md"] = BASE / "AUDIO.md"
-        self.state = StateStore(os.environ.get("INKSTONE_DB", ":memory:"))
+        self.state = StateStore(os.environ.get("INKSTONE_DB", ":memory:"), self.sessions.verifiers)
         super().__init__(address, Handler)
 
     def server_close(self):
@@ -191,8 +255,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
-    def session_response(self, authenticated, token=None):
+    def session_response(self, authenticated, token=None, profile=None):
         headers = {}
+        if authenticated:
+            headers[NOTEBOOK_HEADER] = self.server.state.notebooks[profile]
         if token is not None:
             headers["Set-Cookie"] = (
                 f"{COOKIE}={token}; Path=/; Max-Age={TTL if token else 0}; "
@@ -203,6 +269,16 @@ class Handler(BaseHTTPRequestHandler):
                 # The host-only session cookie is expired separately above.
                 headers["Clear-Site-Data"] = '"cache", "storage"'
         self.respond(200, json.dumps({"authenticated": authenticated}).encode(), headers=headers)
+
+    def binding_matches(self, profile, *, initial=False):
+        # Only the cookie determines the profile. The extra header prevents a stale
+        # tab from acting on a replacement cookie after a different learner logs in.
+        tags = self.headers.get_all(NOTEBOOK_HEADER)
+        if tags is not None:
+            return tags == [self.server.state.notebooks[profile]]
+        if not self.server.sessions.require_binding:
+            return True
+        return initial and self.headers.get_all("X-Inkstone-Client") == ["3"]
 
     def state_request(self):
         # Browsers routinely omit Origin on same-origin GET and HEAD requests.
@@ -215,20 +291,24 @@ class Handler(BaseHTTPRequestHandler):
         cookies = self.headers.get_all("Cookie", [])
         if len(cookies) != 1 or len(SESSION_COOKIE.findall(cookies[0])) != 1:
             return self.respond(401, b'{"error":"Sign in required"}')
-        remaining = int(self.server.sessions.remaining(cookies[0]))
+        profile, seconds = self.server.sessions.resolve(cookies[0])
+        remaining = int(seconds)
         if not remaining:
             return self.respond(401, b'{"error":"Sign in required"}')
 
+        if not self.binding_matches(profile, initial=self.command != "PUT"):
+            return self.respond(412, b'{"error":"Reopen the notebook"}')
         if self.command != "PUT":
             try:
-                snapshot = self.server.state.load()
+                snapshot = self.server.state.load(profile)
                 body = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")).encode()
             except (sqlite3.Error, ValueError, RecursionError):
                 return self.respond(503, b'{"error":"Storage unavailable"}')
-            return self.respond(200, body, headers={"X-Inkstone-Session-Seconds": str(remaining)})
-        self.save_state()
+            return self.respond(200, body, headers={"X-Inkstone-Session-Seconds": str(remaining),
+                                                    NOTEBOOK_HEADER: self.server.state.notebooks[profile]})
+        self.save_state(profile)
 
-    def save_state(self):
+    def save_state(self, profile):
         types = self.headers.get_all("Content-Type", [])
         if (len(types) != 1 or "Content-Encoding" in self.headers or not re.fullmatch(
                 r'application/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?\s*', types[0], re.I)):
@@ -250,7 +330,7 @@ class Handler(BaseHTTPRequestHandler):
                     or not isinstance(payload["data"], dict)):
                 raise ValueError("Invalid snapshot")
             data = json.dumps(payload["data"], ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-            saved, version = self.server.state.save(payload["version"], data)
+            saved, version = self.server.state.save(profile, payload["version"], data)
         except (ValueError, RecursionError):
             return self.respond(400, b'{"error":"Invalid state"}')
         except sqlite3.Error:
@@ -270,7 +350,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(403, b'{"error":"Invalid origin"}')
         path = self.path.partition("?")[0]
         if path == "/api/logout":
-            self.server.sessions.verify(self.headers.get("Cookie", ""), revoke=True)
+            cookie = self.headers.get("Cookie", "")
+            profile, _ = self.server.sessions.resolve(cookie)
+            if profile is not None and not self.binding_matches(profile):
+                return self.respond(412, b'{"error":"Reopen the notebook"}')
+            self.server.sessions.verify(cookie, revoke=True)
             return self.session_response(False, "")
         if path != "/api/login":
             return self.respond(404, b'{"error":"Not found"}')
@@ -288,23 +372,29 @@ class Handler(BaseHTTPRequestHandler):
         token = self.server.sessions.login(candidate)
         if token is None:
             return self.respond(401, b'{"error":"Invalid key"}')
-        self.session_response(True, token)
+        profile, _ = self.server.sessions.resolve(f"{COOKIE}={token}")
+        if profile is None:
+            return self.respond(401, b'{"error":"Sign in again"}')
+        self.server.sessions.verify(self.headers.get("Cookie", ""), revoke=True)
+        self.session_response(True, token, profile)
 
     def do_GET(self):
         path = self.path.partition("?")[0]
         if path == "/api/state":
             return self.state_request()
-        remaining = int(self.server.sessions.remaining(self.headers.get("Cookie", "")))
+        profile, seconds = self.server.sessions.resolve(self.headers.get("Cookie", ""))
+        remaining = int(seconds)
         authenticated = remaining > 0
         if path == "/api/session":
-            return self.session_response(authenticated)
+            return self.session_response(authenticated, profile=profile)
         if path in {"/", "/index.html"}:
             if not authenticated:
                 return self.file(GATE / "index.html")
             # The worker must never mistake a 200 sign-in form for an offline app.
             self.app_page = True
             return self.respond(200, self.server.files["/index.html"].read_bytes(), TYPES[".html"],
-                                {"X-Inkstone-Session-Seconds": str(remaining)})
+                                {"X-Inkstone-Session-Seconds": str(remaining),
+                                 NOTEBOOK_HEADER: self.server.state.notebooks[profile]})
         if path in GATE_ASSETS:
             return self.file(GATE_ASSETS[path])
         if path not in self.server.files:

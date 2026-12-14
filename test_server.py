@@ -197,7 +197,7 @@ class ServerTests(unittest.TestCase):
 
     def test_offline_deadline_matches_session_without_extension(self):
         cookie = self.cookie()
-        expires = next(iter(self.app.sessions.active.values()))
+        _, expires = next(iter(self.app.sessions.active.values()))
         with patch("server.time.monotonic", return_value=expires - 61):
             for path in ["/", "/index.html", "/api/state"]:
                 status, headers, _ = self.request(path, Cookie=cookie)

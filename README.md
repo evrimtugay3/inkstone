@@ -1,6 +1,6 @@
 # Inkstone
 
-Inkstone is a private Mandarin study app for one learner. Work through an HSK 1 topic, listen to native speakers, write characters and practice the words you miss. The interface is in English with simplified Chinese, traditional forms and Pinyin. There are no ads, trackers, AI services or external study APIs.
+Inkstone is a private Mandarin study app with a separate notebook for each learner. Work through an HSK 1 topic, listen to native speakers, write characters and practice the words you miss. The interface is in English with simplified Chinese, traditional forms and Pinyin. There are no ads, trackers, AI services or external study APIs.
 
 ![Inkstone in dark mode with the daily session and practice tools](docs/inkstone.png)
 
@@ -32,6 +32,12 @@ Use Node.js 24 for the React and TypeScript client and Python 3.13 for the HTTP 
 3. Run `docker compose up -d --build`. Proxy the study hostname to `inkstone-study:8080`. No host port is published.
 4. Open the site and paste the private key. Anyone with the key can access the same notebook. There is no public sign-up.
 
+### Independent profiles
+
+For multiple learners, put one `<profile-id>:<sha256-hex>` entry per line in the private verifier file. Use a unique positive integer ID and an independent random access key for each person. Keep each ID stable when rotating keys or reordering the file. The original single digest and existing database map to ID 1. New IDs start empty. Recreate the app container after changing the file.
+
+Each learner has separate notes, decks, progress and sync revisions. To switch on the same device, sync first, then choose **Settings → Sign out** and enter the other key. The browser keeps one active profile at a time. Earlier offline copies without a profile identifier must be downloaded again.
+
 SQLite persists in the `study` volume. Updates check the last saved revision. If two devices edit the same version, the app offers to export the unsaved changes before loading the server copy. Login sessions expire after 30 days or when the container restarts. To revoke access, replace the digest with a newly generated one and recreate the container. Keep backups and keys outside git.
 
 ## Local development
@@ -42,7 +48,7 @@ Install the dependencies and build the client from the repository root.
 npm ci --ignore-scripts
 npm run build
 npm test
-python -B -m unittest -v test_server
+python -B -m unittest -v test_server test_profiles
 python create_key.py
 python preview.py
 ```
