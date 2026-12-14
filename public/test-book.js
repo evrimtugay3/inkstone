@@ -1,0 +1,71 @@
+import { advance, available, newRun, score, skill, papers } from './exams.js'
+import { state, record, save, day } from './study.js'
+
+/** @typedef {import('./exams.js').Run} Run */
+/** @returns {import('./exams.js').TestBook} */
+export function testBook() {
+  return state.tests ?? { current: null, history: [] }
+}
+function store(book) {
+  state.tests = book
+  save()
+}
+export function beginTest(paper, scope, timed, now = Date.now()) {
+  const book = testBook()
+  if (book.current) return book.current
+  const run = newRun(paper, scope, timed, now)
+  store({ ...book, current: run })
+  return run
+}
+/** Mutations must target the snapshot still on screen. Late playback callbacks,
+ * stale tabs and timed-out submissions cannot revive an older draft.
+ * @param {Run} draft
+ */
+export function updateTest(draft, action, value, elapsed = 0, now = Date.now()) {
+  const book = testBook()
+  if (!book.current || book.current !== draft) return book.current
+  if (action === 'discard') {
+    store({ ...book, current: null })
+    return null
+  }
+  const i = draft.index
+  const run = { ...draft, activeMs: draft.activeMs.slice() }
+  const overtime = run.timed ? Math.max(0, now - run.deadline) : 0
+  run.activeMs[i] = Math.min(300000, run.activeMs[i] + Math.max(0, Math.round(elapsed - overtime)))
+  const next = advance(run, now, action === 'submit')
+  if (next.ended) {
+    for (const { question, answer, right } of score(next).rows) {
+      record(
+        skill,
+        question.id,
+        right,
+        answer === null ? 'Skipped' : String.fromCharCode(65 + answer),
+        next.activeMs[question.index] / 1000,
+        'Standard',
+        false,
+        day(new Date(next.ended)),
+      )
+    }
+    store({ current: null, history: [next, ...book.history].slice(0, 30) })
+    return next
+  }
+  if (next === run) {
+    if (action === 'jump' && available(run).includes(value)) run.index = value
+    if (action === 'flag')
+      run.flagged = run.flagged.includes(i) ? run.flagged.filter((f) => f !== i) : [...run.flagged, i]
+    if (
+      action === 'answer' &&
+      (value === null ||
+        (Number.isInteger(value) && value >= 0 && value < papers[run.paper][i].choices.length))
+    ) {
+      run.answers = run.answers.slice()
+      run.answers[i] = value
+    }
+    if (action === 'played' && run.timed && i < 20) {
+      run.plays = run.plays.slice()
+      run.plays[i] = Math.min(2, run.plays[i] + 1)
+    }
+  }
+  store({ ...book, current: next })
+  return next
+}

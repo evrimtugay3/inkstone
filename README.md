@@ -4,7 +4,7 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 ![Inkstone in dark mode with the daily session and practice tools](docs/inkstone.png)
 
-See the [reading library](docs/library.png) and [sentence breakdown](docs/translate.png) in version 2.1.
+See the [practice tests](docs/tests.png), [listening exercise](docs/listening.png), [reading library](docs/library.png) and [sentence breakdown](docs/translate.png).
 
 ## Studying
 
@@ -20,6 +20,15 @@ See the [reading library](docs/library.png) and [sentence breakdown](docs/transl
 The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) and the [legacy HSK 2.0 list](https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx) share 146 headwords at Level 1. Inkstone includes all 300 current and 150 legacy entries. The collection has 317 distinct cards, including a Level 2 preview. The handwriting picker includes the 246 Level 1 recognition characters and 100 writing characters shared across the first two levels. Lessons are independent practice materials.
 
 All course vocabulary has bundled [recordings](AUDIO.md). Seven compound clips combine recordings by the same speaker. Personal additions may use a locally installed Mandarin voice. In Record and compare, microphone access begins only on request. Your recording stays in browser memory and is discarded on closing the panel.
+
+## Practice tests
+
+Choose **Practice → Practice tests** to open three original HSK 1 papers. Each has 20 listening questions and 20 reading questions across eight parts. Select a full paper, a single skill or a five-question part. The structure follows the [HSK 3.0 sample materials](https://www.chinesetest.cn/hsk). The illustrations, questions and practice scores are independent of the official exam.
+
+- **Timed** gives you 12 minutes for listening and 20 for reading, excluding administrative time. You can play each prompt twice. Listening answers lock when you move on to reading. The timer keeps running outside the page. If a deadline passes while the app is closed, reopen the attempt to see the next section or the final result.
+- **Self-paced** lets you leave, resume, go back between sections and replay without a limit. Listening prompts combine individual course recordings. Rhythm and voices can differ from continuous conversation.
+- **Navigation** supports flagging questions, jumping with the answer sheet and hiding pinyin. On a keyboard, use A–F or 1–6 to select a choice and the left and right arrows to navigate.
+- **Results** count each correct answer once. Unanswered items count as misses. Check the breakdown, open any explanation or create a deck of focus words. Retrying a missed item can clear it from the Mistake Notebook while the original result stays intact. Each learner keeps one active test and up to 30 completed reports.
 
 ## Dictionary
 

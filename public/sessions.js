@@ -1,3 +1,8 @@
+import { skill as testSkill, questions } from './exams.js'
+let practiceTestQuestion
+export function registerTestReview(renderer) {
+  practiceTestQuestion = renderer
+}
 import { readingChecks, practiceSentence, sentences } from './collection.js'
 import { concepts, patterns } from './lessons.js'
 import { deck, state, save, shuffle, record, chars, search, missesFor } from './study.js'
@@ -35,6 +40,7 @@ export function reviewSet() {
     Dictation: recordedWords().map((w) => w.hanzi),
     Grammar: grammar.map((g) => g[0]),
     Reading: readings.flatMap(readingChecks),
+    [testSkill]: [...questions.keys()],
     'Confusing words': [...pairCards.map((p) => p[0]), ...usageItems.map((item) => item.id)],
     'Tone pairs': recordedPairs(),
   })
@@ -99,7 +105,17 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
       record(kind, id, right, answer, elapsed / 1000, grade)
     }
     const next = btn('next', (count === plan.length ? 'Finish' : 'Next') + icon('ArrowRight', 17))
-    if (kind === 'Words' || kind === 'Dictation') {
+    if (kind === testSkill) {
+      let close
+      screen('<div id="review-question"></div>', {}, () => close?.())
+      close = practiceTestQuestion(
+        $('#review-question'),
+        questions.get(id),
+        result,
+        show,
+        count === plan.length,
+      )
+    } else if (kind === 'Words' || kind === 'Dictation') {
       const word = deck().find((w) => w.hanzi === id)
       if (!word) {
         progress.index++

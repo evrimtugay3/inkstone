@@ -1,3 +1,4 @@
+import { TestLink, PracticeTests } from './exams'
 import { Library, LibraryLink } from './library'
 import { Translate, SavedSentences } from './translate'
 import { sentences } from '../public/collection.js'
@@ -174,12 +175,14 @@ function Today() {
         <h2>Your learning path</h2>
         <HskPath />
         <LibraryLink />
+        <TestLink />
       </section>
     </>
   )
 }
 function Practice() {
   const missed = reviewSet()
+  if (location.hash.split('/')[1] === 'tests') return <PracticeTests />
   if (location.hash.includes('/')) return <ExtraPractice />
   return (
     <>
@@ -192,6 +195,7 @@ function Practice() {
           Review cards <Icon name="ArrowRight" size={17} />
         </button>
       </Heading>
+      <TestLink featured />
       <div className="practice">
         <Tiles />
       </div>

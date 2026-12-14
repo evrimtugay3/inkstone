@@ -52,6 +52,7 @@ const css = await Promise.all(
     'public/v2.css',
     'public/library.css',
     'public/translate.css',
+    'public/exams.css',
   ].map((f) => readFile(f, 'utf8')),
 )
 await writeFile('dist/style.css', css.join('\n'))

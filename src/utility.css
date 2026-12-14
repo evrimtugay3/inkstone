@@ -5,3 +5,5 @@
 @source "./components.tsx";
 @source "./library.tsx";
 @source "./translate.tsx";
+@source "./exams.tsx";
+@source "./exam-question.tsx";

@@ -1,3 +1,4 @@
+import { validTests } from './exams.js'
 import { validCollection } from './collection.js'
 import { words, patterns, concepts } from './lessons.js'
 import { day, state, save, deck, daily, search, shuffle, skills, activityTotals } from './study.js'
@@ -221,6 +222,7 @@ function activity() {
       if (
         obj.format !== 'inkstone.v1' ||
         !validCollection(obj) ||
+        !validTests(obj.tests) ||
         !Array.isArray(obj.saved) ||
         !obj.saved.every((h) => typeof h === 'string') ||
         !Array.isArray(obj.extra) ||
@@ -294,7 +296,7 @@ function activity() {
       if (obj.log.some((r) => r.kind === 'Tones' && typeof r.id !== 'string')) throw Error()
       modal(
         'Import backup?',
-        `<p>This replaces your current notebook and practice history with ${obj.extra.length} personal words and ${obj.log.length} attempts. Your daily session will restart.</p>
+        `<p>This replaces your notebook, practice tests and history with ${obj.extra.length} personal words and ${obj.log.length} attempts. Your daily session will restart.</p>
       <div class="control">${btn('close', 'Cancel', 'secondary')}${btn('confirm', 'Replace data')}</div>`,
         {
           confirm: () => {
@@ -302,6 +304,7 @@ function activity() {
             state.decks = obj.decks || {}
             state.shelf = obj.shelf || {}
             state.clips = obj.clips || []
+            state.tests = obj.tests || undefined
             state.totals = obj.totals || undefined
             state.daily = null
             save()
@@ -317,7 +320,8 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.1</h2>
+    `<div class="stack left about"><h2>Inkstone 2.2</h2>
+    <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Listening prompts combine individual recordings.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
     <p>Independent Mandarin study. Lessons and exercises are original. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 list and a selection from Level 2. The legacy list uses HSK 2.0.</p>
     <p>Flashcard intervals depend on your rating and history. Missed words return in 10 minutes. Find unresolved items in the Mistake Notebook. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>

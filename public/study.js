@@ -7,7 +7,7 @@ export function day(date = new Date()) {
     .join('-')
 }
 /** @typedef {{date:string,index:number,plan:[string,string|number][],score:number}} StudyPlan */
-/** @type {{saved:string[],extra:typeof words,reviews:Record<string,{level:number,due:number}>,log:{kind:string,id:string|number,date:string,right:boolean,answer?:string|number,seconds?:number}[],daily:StudyPlan|null,shelf?:Record<string,{place:number,bookmarked:boolean,finished:boolean,recent:number}>,clips?:{id:string,hanzi:string,pinyin:string,english:string,tokens:string[]}[],decks?:Record<string,string[]>,totals?:Record<string,{attempts:number,seconds:number,right:number}>}} */
+/** @type {{saved:string[],extra:typeof words,reviews:Record<string,{level:number,due:number}>,log:{kind:string,id:string|number,date:string,right:boolean,answer?:string|number,seconds?:number}[],daily:StudyPlan|null,shelf?:Record<string,{place:number,bookmarked:boolean,finished:boolean,recent:number}>,clips?:{id:string,hanzi:string,pinyin:string,english:string,tokens:string[]}[],tests?:import("./exams.js").TestBook,decks?:Record<string,string[]>,totals?:Record<string,{attempts:number,seconds:number,right:number}>}} */
 export const state = { saved: [], extra: [], reviews: {}, log: [], daily: null }
 export function save() {
   enqueue(state)
@@ -50,6 +50,7 @@ export const skills = [
   'Reading',
   'Sentences',
   'Writing',
+  'Practice tests',
 ]
 export function schedule(previous, grade, now = new Date()) {
   const level = Math.min(6, Math.max(0, previous?.level || 0))
@@ -86,12 +87,21 @@ export function activityTotals() {
   for (const row of state.log) addActivity(totals, row)
   return totals
 }
-export function record(kind, id, right, answer = '', seconds = 0, grade = 'Standard') {
+export function record(
+  kind,
+  id,
+  right,
+  answer = '',
+  seconds = 0,
+  grade = 'Standard',
+  persist = true,
+  date = day(),
+) {
   const key = kind + '|' + id
   const { level, due } = schedule(state.reviews[key], right ? grade : 'Again')
   state.reviews[key] = { level, due }
   const row = {
-    date: day(),
+    date,
     kind,
     id,
     right,
@@ -102,7 +112,7 @@ export function record(kind, id, right, answer = '', seconds = 0, grade = 'Stand
   addActivity(state.totals, row)
   state.log.push(row)
   state.log = state.log.slice(-3000)
-  save()
+  if (persist) save()
 }
 export function learningStatus(hanzi) {
   const review = state.reviews['Words|' + hanzi]

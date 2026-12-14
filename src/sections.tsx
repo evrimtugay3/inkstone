@@ -1,3 +1,5 @@
+import { TestStats } from './exams'
+import { questions, skill as testSkill, parts as testParts } from '../public/exams.js'
 import { Reader, LibraryLink } from './library'
 import { practiceSentence } from '../public/collection.js'
 import React, { useEffect, useState } from 'react'
@@ -460,6 +462,12 @@ function Grammar() {
 }
 
 function reviewTitle(mode: string, id: string | number) {
+  if (mode === testSkill) {
+    const q = questions.get(String(id))
+    return q
+      ? 'Test ' + (q.paper + 1) + ' · Q' + (q.index + 1) + ' · ' + testParts[q.part][0]
+      : 'Practice test'
+  }
   if (mode === 'Sentences') return practiceSentence(id)?.en
   if (mode === 'Tones') return String(id).slice(0, -1) + ' · Tone ' + String(id).slice(-1)
   if (mode === 'Tone pairs')
@@ -513,7 +521,8 @@ function Mistakes() {
                   : kind === 'Confusing words' ||
                       kind === 'Grammar' ||
                       kind === 'Reading' ||
-                      kind === 'Tone pairs'
+                      kind === 'Tone pairs' ||
+                      kind === testSkill
                     ? last.answer
                     : ''
               return (
@@ -800,6 +809,7 @@ export function Progress() {
             <small>First try · {attempts} attempts</small>
           </div>
         </div>
+        <TestStats />
         <div className="grid list">
           <article className="panel stack">
             <h2>First tries by skill</h2>

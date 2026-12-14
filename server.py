@@ -176,6 +176,7 @@ class StateStore:
                     key: dict(place=0, bookmarked=True, finished=False, recent=0)
                     for key, item in snapshot["shelf"].items() if item.get("bookmarked")
                 }
+            snapshot.pop("tests", None)
             snapshot.update(log=[], reviews={}, daily=None, totals={})
             notebook = secrets.token_hex(16)
             self.db.execute(
