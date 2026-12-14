@@ -1,5 +1,5 @@
-import { deck, state, shuffle, dueWords, schedule, save } from './study.js'
-import { levels, legacy } from './levels.js'
+import { deck, state, shuffle, planWords, dueWords, schedule, save } from './study.js'
+import { levels, legacy, wordKey, isSense } from './levels.js'
 import { hasRecording, play } from './audio.js'
 import { btn, modal, esc, star, zh, sound, icon, dialog, toast, $ } from './ui.js'
 
@@ -14,18 +14,19 @@ const directions = {
 const grades = ['Again', 'Hard', 'Good', 'Easy']
 export function picker(start, selected) {
   const all = deck(),
-    review = (w) => state.reviews['Words|' + w.hanzi]
+    review = (w) => state.reviews['Words|' + wordKey(w)]
   const decks = {
     ...(selected ? { 'Your selection': selected } : {}),
-    'Daily mix': dueWords(all),
-    'HSK 1 · 3.0': all.filter((w) => levels[w.hanzi] === 1),
-    'HSK 1 · 2.0': all.filter((w) => legacy.includes(w.hanzi)),
+    'Daily mix': dueWords(planWords()),
+    'HSK 1 · 3.0': all.filter((w) => levels[wordKey(w)] === 1),
+    'HSK 2 · 3.0': all.filter((w) => levels[wordKey(w)] === 2),
+    'HSK 1 · 2.0': all.filter((w) => legacy.includes(wordKey(w))),
     'Due now': all.filter((w) => review(w)?.due <= Date.now()),
     'New words': all.filter((w) => !review(w)),
     'Difficult words': all.filter(
       (w) =>
         review(w)?.level === 0 ||
-        state.log.findLast((a) => a.id === w.hanzi && a.kind === 'Words')?.answer === 'Hard',
+        state.log.findLast((a) => a.id === wordKey(w) && a.kind === 'Words')?.answer === 'Hard',
     ),
     'Recently studied': [
       ...new Set(
@@ -36,14 +37,14 @@ export function picker(start, selected) {
       ),
     ]
       .slice(0, 30)
-      .map((h) => all.find((w) => w.hanzi === h))
+      .map((h) => all.find((w) => wordKey(w) === h))
       .filter(Boolean),
-    'Saved words': all.filter((w) => state.saved.includes(w.hanzi)),
+    'Saved words': all.filter((w) => state.saved.includes(wordKey(w))),
     'My words': state.extra,
     ...Object.fromEntries(
       Object.entries(state.decks || {}).map(([title, items]) => [
         'Deck · ' + title,
-        all.filter((w) => items.includes(w.hanzi)),
+        all.filter((w) => items.includes(wordKey(w))),
       ]),
     ),
     'All words': all,
@@ -53,7 +54,7 @@ export function picker(start, selected) {
     dir = $('#direction').value
     size = Number($('#length').value)
     const name = $('#set').value
-    pool = decks[name].filter((w) => dir !== 'listen' || hasRecording(w.hanzi))
+    pool = decks[name].filter((w) => dir !== 'listen' || hasRecording(wordKey(w)))
     $('#launch').disabled = !pool.length
     $('#pool').textContent = pool.length
       ? Math.min(size, pool.length) +
@@ -97,9 +98,9 @@ export function picker(start, selected) {
             .slice(0, size)
             .map((w) => [
               'Words',
-              w.hanzi,
+              wordKey(w),
               dir === 'mixed'
-                ? shuffle(options.filter((k) => k !== 'listen' || hasRecording(w.hanzi)))[0]
+                ? shuffle(options.filter((k) => k !== 'listen' || hasRecording(wordKey(w))))[0]
                 : dir,
             ]),
           'Flashcards',
@@ -129,7 +130,7 @@ export function createDeck(list) {
     const name = form.querySelector('input').value.trim()
     if (!name || name in Object.prototype) return toast('Choose another deck name.')
     state.decks ??= {}
-    state.decks[name] = [...new Set([...(state.decks[name] || []), ...list.map((w) => w.hanzi)])]
+    state.decks[name] = [...new Set([...(state.decks[name] || []), ...list.map((w) => wordKey(w))])]
     save()
     dialog.close()
     toast('Saved to Flashcards')
@@ -138,11 +139,23 @@ export function createDeck(list) {
 
 export function flash(word, mode = 'read', screen, result, advance) {
   const { hanzi: h, pinyin: p, english: meaning } = word
+  const key = wordKey(word)
+  const ambiguous =
+    mode === 'recall' && deck().some((other) => wordKey(other) !== key && other.english === meaning)
+  const cue = ambiguous
+    ? ' · ' +
+      h.length +
+      ' character' +
+      (h.length === 1 ? '' : 's') +
+      (levels[key] ? ' · HSK ' + levels[key] : '')
+    : isSense(h) && word.pos
+      ? ' · ' + esc(word.pos)
+      : ''
   const large = (label) => '<div class="translation">' + esc(label) + '</div>'
   const glyph = '<span class="big">' + zh(h) + '</span>'
   const py = '<span class="py">' + esc(p) + '</span>'
   const prompt = {
-    read: glyph + sound(h),
+    read: glyph + sound(key),
     recall: large(meaning),
     spell: glyph,
     identify: large(p),
@@ -151,13 +164,13 @@ export function flash(word, mode = 'read', screen, result, advance) {
   const answer =
     mode === 'read' || mode === 'listen' ? large(meaning) : mode === 'spell' ? large(p) : glyph
   const foot =
-    (mode === 'recall' || mode === 'identify' ? '' : zh(h)) + (mode === 'spell' ? '' : py) + sound(h)
+    (mode === 'recall' || mode === 'identify' ? '' : zh(h)) + (mode === 'spell' ? '' : py) + sound(key)
   const example = word.example
     ? `<details><summary>View example</summary><div class="example">${zh(word.example)}<p>${esc(word.translation)}</p></div></details>`
     : ''
   const frame = (body) =>
-    `<div class="flipcard">${star(h)}<small>${directions[mode]}</small>${body}</div>`
-  const review = state.reviews['Words|' + h]
+    `<div class="flipcard">${star(key)}<small>${directions[mode]}${cue}</small>${body}</div>`
+  const review = state.reviews['Words|' + key]
   const buttons = grades
     .map((g, i) => {
       const days = schedule(review, g).interval
@@ -223,7 +236,7 @@ export function flash(word, mode = 'read', screen, result, advance) {
           '</div>' +
           (mode === 'read' || mode === 'listen' ? '' : '<p>' + esc(meaning) + '</p>') +
           '<small>' +
-          esc([word.pos, levels[h] ? 'HSK ' + levels[h] : ''].filter(Boolean).join(' · ')) +
+          esc([word.pos, levels[key] ? 'HSK ' + levels[key] : ''].filter(Boolean).join(' · ')) +
           '</small>' +
           example,
       ) +
@@ -250,7 +263,7 @@ export function flash(word, mode = 'read', screen, result, advance) {
       reveal,
       listen: async () => {
         const b = dialog.querySelector('[data-action="reveal"]')
-        const ok = await play(h)
+        const ok = await play(key)
         if (!b.isConnected) return
         if (ok) {
           heard = true

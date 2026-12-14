@@ -1,3 +1,4 @@
+import { wordKey } from '../public/levels.js'
 import React, { useState, useEffect, useRef } from 'react'
 import { Icon, Heading, Glyph } from './components'
 import { readings } from '../public/readings.js'
@@ -23,7 +24,7 @@ const books = readings as Story[]
 const series = ['bookshop', 'seat', 'bookcat', 'readingclub']
 const vocabulary = (page: Story) => {
   const names = new Set(page.lines.flatMap((l) => l.tokens))
-  return deck().filter((w) => names.has(w.hanzi))
+  return deck().filter((w) => names.has(wordKey(w)))
 }
 const recent = () =>
   books
@@ -65,6 +66,23 @@ const prints: Record<string, string> = {
   readingclub: '读',
   letter: '字',
   reunion: '见',
+  'hsk2-name': '姓',
+  'hsk2-birthday': '岁',
+  'hsk2-bag': '包',
+  'hsk2-sky': '天',
+  'hsk2-hotel': '气',
+  'hsk2-thanks': '谢',
+  'hsk2-order': '菜',
+  'hsk2-airport': '飞',
+  'hsk2-pants': '裤',
+  'hsk2-visit': '病',
+  'hsk2-swim': '泳',
+  'hsk2-breakfast': '早',
+  'hsk2-writing': '写',
+  'hsk2-team': '球',
+  'hsk2-office': '工',
+  'hsk2-newyear': '年',
+  'hsk2-address': '您',
 }
 const palettes = [
   ['#dfeddb', '#709689', '#264d45', '#ed825e'],
@@ -155,11 +173,11 @@ export function LibraryLink() {
 }
 export function Library() {
   const id = location.hash.split('/')[1]
-  return id ? <Reader id={id} /> : <Shelf />
+  return id && id !== 'hsk2' ? <Reader id={id} /> : <Shelf />
 }
 function Shelf() {
   const [filter, setFilter] = useState('All')
-  const [level, setLevel] = useState('')
+  const [level, setLevel] = useState(location.hash === '#library/hsk2' ? 'HSK 2' : '')
   const [query, setQuery] = useState('')
   const reading = recent()
   const read = books.filter((r) => shelfItem(r.id).finished).length
@@ -245,7 +263,7 @@ function Shelf() {
             onChange={(e) => setLevel(e.currentTarget.value)}
           >
             <option value="">All levels</option>
-            {['Starter', 'Core', 'Stretch'].map((l) => (
+            {['Starter', 'Core', 'Stretch', 'HSK 2'].map((l) => (
               <option key={l}>{l}</option>
             ))}
           </select>
@@ -254,7 +272,7 @@ function Shelf() {
       <div className="shelf">
         {visible.map((r) => {
           const list = vocabulary(r)
-          const known = list.filter((w) => learningStatus(w.hanzi) !== 'New').length
+          const known = list.filter((w) => learningStatus(wordKey(w)) !== 'New').length
           return (
             <article key={r.id} className="book-card">
               <a href={'#library/' + r.id}>
@@ -294,7 +312,7 @@ export function Reader({ id }: { id: string }) {
 function Pages({ page }: { page: Story }) {
   const { id, title, lines, level, genre } = page
   const list = vocabulary(page)
-  const fresh = list.filter((w) => learningStatus(w.hanzi) === 'New')
+  const fresh = list.filter((w) => learningStatus(wordKey(w)) === 'New')
   const item = shelfItem(id)
   const [pin, setPin] = useState(false)
   const [en, setEn] = useState(false)
@@ -350,7 +368,7 @@ function Pages({ page }: { page: Story }) {
   return (
     <div className="reader-view">
       <div className="split">
-        <a className="back" href="#library">
+        <a className="back" href={level === 'HSK 2' ? '#library/hsk2' : '#library'}>
           <Icon name="ChevronLeft" size={17} />
           Library
         </a>

@@ -1,3 +1,4 @@
+import { wordKey } from './levels.js'
 import { icons } from './icons.js'
 import { state, save, deck } from './study.js'
 import { play, stopAudio } from './audio.js'
@@ -94,10 +95,9 @@ export const star = (h) =>
     'aria-pressed="' + state.saved.includes(h) + '"',
   )
 export function wordHTML(w) {
-  const h = encodeURIComponent(w.hanzi)
-  return `<div class="word">${star(w.hanzi)}<div class="word-main">
+  return `<div class="word">${star(wordKey(w))}<div class="word-main">
     <span class="big">${zh(w.hanzi)}</span>
-    <div class="flex"><span class="py">${esc(w.pinyin)}</span>${sound(w.hanzi)}</div>
+    <div class="flex"><span class="py">${esc(w.pinyin)}</span>${sound(wordKey(w))}</div>
     <span class="meaning">${esc(w.english)}</span>
     </div>${w.example ? `<div class="example">${zh(w.example)}<p class="small">${esc(w.translation)}</p></div>` : ''}</div>`
 }
@@ -113,6 +113,7 @@ register({
     const h = decodeURIComponent(id)
     const saved = state.saved.includes(h)
     state.saved = saved ? state.saved.filter((x) => x !== h) : [...state.saved, h]
+    if (!dialog.querySelector('.flipcard') && !state.daily?.index) state.daily = null
     save()
     dialog.querySelectorAll('button.save').forEach((b) => {
       if (b.dataset.action === 'star:' + id) b.outerHTML = star(h)
@@ -121,4 +122,4 @@ register({
     toast(saved ? 'Bookmark removed' : 'Saved to Notebook')
   },
 })
-export const byWord = (id) => deck().find((w) => w.hanzi === decodeURIComponent(id))
+export const byWord = (id) => deck().find((w) => wordKey(w) === decodeURIComponent(id))

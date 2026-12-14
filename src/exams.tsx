@@ -1,3 +1,4 @@
+import { wordKey } from '../public/levels.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, Heading, Glyph } from './components'
 import { choiceText, Item } from './exam-question'
@@ -722,7 +723,7 @@ function Runner({ run }: { run: Run }) {
 function Results({ run }: { run: Run }) {
   const { rows, correct, total, percent, groups, skipped } = score(run)
   const missed = rows.filter((row) => !row.right)
-  const wrongWords = deck().filter((w) => missed.some((r) => r.question.focus === w.hanzi))
+  const wrongWords = deck().filter((w) => missed.some((r) => r.question.focus === wordKey(w)))
   const [filter, setFilter] = useState(missed.length ? 'Missed' : 'All')
   const [opened, setOpened] = useState(-1)
   const prior = testBook().history.find(

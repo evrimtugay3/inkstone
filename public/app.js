@@ -1,7 +1,19 @@
 import { validTests } from './exams.js'
 import { validCollection } from './collection.js'
 import { words, patterns, concepts } from './lessons.js'
-import { day, state, save, deck, daily, search, shuffle, skills, activityTotals } from './study.js'
+import {
+  day,
+  state,
+  save,
+  deck,
+  daily,
+  validPreferences,
+  preferences,
+  search,
+  shuffle,
+  skills,
+  activityTotals,
+} from './study.js'
 import {
   $,
   btn,
@@ -24,14 +36,14 @@ import { showGuide } from './guide.js'
 import { picker } from './flash.js'
 import { chooseDictation, toneLab, modes } from './drills.js'
 import { signOut, setOffline, offlineEnabled, downloadLocalCopy } from './sync.js'
-import { levels } from './levels.js'
+import { levels, wordKey, senseKeys } from './levels.js'
 function lookup(value = '') {
   return `<label class="lookup">${icon('Search', 20)}<input autocomplete="off" aria-label="Search vocabulary" type="search" id="search" placeholder="Hanzi, pinyin or English" value="${esc(value)}"></label>`
 }
 function resultRows(q, tab) {
   const base =
     tab === 'Saved'
-      ? deck().filter((w) => state.saved.includes(w.hanzi))
+      ? deck().filter((w) => state.saved.includes(wordKey(w)))
       : tab === 'My words'
         ? state.extra
         : deck()
@@ -39,8 +51,8 @@ function resultRows(q, tab) {
     search(base, q)
       .map(
         (w) => `<div class="result">
-    ${btn('details:' + encodeURIComponent(w.hanzi), zh(w.hanzi) + '<span class="grow"><span class="py">' + esc(w.pinyin) + '</span><small>' + esc(w.english) + '</small></span>', 'grow')}
-    ${sound(w.hanzi)}${star(w.hanzi)}</div>`,
+    ${btn('details:' + encodeURIComponent(wordKey(w)), zh(w.hanzi) + '<span class="grow"><span class="py">' + esc(w.pinyin) + '</span><small>' + esc(w.english) + '</small></span>', 'grow')}
+    ${sound(wordKey(w))}${star(wordKey(w))}</div>`,
       )
       .join('') ||
     `<p class="help">${!base.length ? (tab === 'Saved' ? 'Bookmark a word to see it here.' : 'Add a word from class to get started.') : 'No matches. Try another word or add your own.'}</p>`
@@ -70,7 +82,7 @@ function find() {
 function details(id) {
   const w = byWord(id)
   if (!w) return
-  const meta = words.find((item) => item.hanzi === w.hanzi) || w
+  const meta = words.find((item) => wordKey(item) === wordKey(w)) || w
   const available = [...new Set([...w.hanzi, ...(meta.traditional || '')].filter(canWrite))]
   const info = [
     ['Part of speech', meta.pos],
@@ -88,14 +100,14 @@ function details(id) {
     .slice(0, 4)
   const note = w.note ? '<p class="help left">' + esc(w.note) + '</p>' : ''
   modal(
-    w.topic + (levels[w.hanzi] ? ' · HSK ' + levels[w.hanzi] : ''),
+    w.topic + (levels[wordKey(w)] ? ' · HSK ' + levels[wordKey(w)] : ''),
     wordHTML(w) +
       (info ? '<div class="info-rows">' + info + '</div>' : '') +
       note +
       (related.length
         ? '<div class="center"><small>Related</small>' +
           related
-            .map((v) => btn('details:' + encodeURIComponent(v.hanzi), zh(v.hanzi), 'pill'))
+            .map((v) => btn('details:' + encodeURIComponent(wordKey(v)), zh(v.hanzi), 'pill'))
             .join('') +
           '</div>'
         : '') +
@@ -109,12 +121,19 @@ function details(id) {
         icon('Pencil', 16) + (state.extra.includes(w) ? 'Edit word' : 'Add class notes'),
         'secondary',
       ),
+    {
+      char: (c) =>
+        start(
+          [['Writing', c, { ...w, hanzi: w.hanzi.includes(c) ? w.hanzi : meta.traditional }]],
+          'Hanzi writing',
+        ),
+    },
   )
 }
 function edit(id) {
   const w = id ? byWord(id) : {}
   const personal = state.extra.includes(w)
-  const original = words.some((item) => item.hanzi === w.hanzi)
+  const original = words.some((item) => wordKey(item) === wordKey(w))
   const field = (label, k, req = false, len = 100) =>
     `<label>${label}<input name="${k}" maxlength="${len}" value="${esc(w[k])}" ${req ? 'required' : ''}></label>`
   modal(
@@ -154,19 +173,27 @@ function edit(id) {
       return toast('Enter Chinese characters, pinyin and an English meaning.')
     if (next.week && !/^([1-9]|[1-4][0-9]|5[0-2])$/.test(next.week))
       return toast('Enter a week from 1 to 52.')
-    if (deck().some((x) => x !== w && x.hanzi === next.hanzi))
+    if (original) {
+      const meta = words.find((item) => wordKey(item) === wordKey(w))
+      if (meta.entryKey) next.entryKey = meta.entryKey
+      next.pos = meta.pos
+      next.traditional = meta.traditional
+      next.usage = meta.usage
+      next.examplePy = next.example === meta.example ? meta.examplePy : undefined
+    }
+    if (deck().some((x) => x !== w && wordKey(x) === wordKey(next)))
       return toast('This word is already in your notebook.')
     next.topic =
       [next.course, next.week ? 'Week ' + next.week : ''].filter(Boolean).join(' · ') || 'Class notes'
     if (personal) {
       if (w.hanzi !== next.hanzi) {
-        const keep = state.saved.includes(w.hanzi)
+        const keep = state.saved.includes(wordKey(w))
         forget(w.hanzi)
-        if (keep) state.saved.push(next.hanzi)
+        if (keep) state.saved.push(wordKey(next))
       }
       Object.assign(w, next)
     } else state.extra.unshift(next)
-    if (!personal && !state.saved.includes(next.hanzi)) state.saved.push(next.hanzi)
+    if (!personal && !state.saved.includes(wordKey(next))) state.saved.push(wordKey(next))
     if (state.daily?.index === 0) state.daily = null
     document.dispatchEvent(new Event('personal-words'))
     save()
@@ -201,6 +228,7 @@ function activity() {
   modal(
     'Settings',
     `<div class="summary"><div><strong>${today.length}</strong><small>Attempts today</small></div><div><strong>${Object.keys(activityTotals()).length}</strong><small>Study days</small></div><div><strong>${reviewSet().length}</strong><small>To revisit</small></div></div>
+    <a class="secondary" href="#today/plan">Study plan</a>
     <section class="left stack offline-settings">
       <h3>Offline study</h3>
       <p class="small">Keep lessons, the dictionary, recordings and progress on this device. Only use this on a private device. Anyone using this browser can open the saved notebook offline.</p>
@@ -221,6 +249,7 @@ function activity() {
       const obj = JSON.parse(await file.text())
       if (
         obj.format !== 'inkstone.v1' ||
+        (obj.preferences != null && !validPreferences(obj.preferences)) ||
         !validCollection(obj) ||
         !validTests(obj.tests) ||
         !Array.isArray(obj.saved) ||
@@ -230,7 +259,12 @@ function activity() {
           (w) =>
             /^\p{Script=Han}{1,12}$/u.test(w.hanzi) &&
             typeof w.hanzi === 'string' &&
-            ['traditional', 'usage', 'pos'].every((k) => w[k] == null || typeof w[k] === 'string') &&
+            (w.entryKey == null ||
+              (Object.values(senseKeys).includes(w.entryKey) &&
+                w.hanzi === w.entryKey.split('~')[0])) &&
+            ['traditional', 'usage', 'pos', 'examplePy'].every(
+              (k) => w[k] == null || typeof w[k] === 'string',
+            ) &&
             ['pinyin', 'english', 'example', 'translation', 'note', 'topic'].every(
               (k) => typeof w[k] === 'string',
             ),
@@ -283,9 +317,9 @@ function activity() {
         )
       )
         throw Error()
-      const all = [...words, ...obj.extra].map((w) => w.hanzi)
+      const all = [...words, ...obj.extra].map(wordKey)
       if (
-        new Set(obj.extra.map((w) => w.hanzi)).size !== obj.extra.length ||
+        new Set(obj.extra.map(wordKey)).size !== obj.extra.length ||
         obj.saved.some((h) => !all.includes(h))
       )
         throw Error()
@@ -296,7 +330,7 @@ function activity() {
       if (obj.log.some((r) => r.kind === 'Tones' && typeof r.id !== 'string')) throw Error()
       modal(
         'Import backup?',
-        `<p>This replaces your notebook, practice tests and history with ${obj.extra.length} personal words and ${obj.log.length} attempts. Your daily session will restart.</p>
+        `<p>This replaces your study plan, notebook, practice tests and history with ${obj.extra.length} personal words and ${obj.log.length} attempts. Your daily session will restart.</p>
       <div class="control">${btn('close', 'Cancel', 'secondary')}${btn('confirm', 'Replace data')}</div>`,
         {
           confirm: () => {
@@ -304,6 +338,7 @@ function activity() {
             state.decks = obj.decks || {}
             state.shelf = obj.shelf || {}
             state.clips = obj.clips || []
+            state.preferences = obj.preferences || undefined
             state.tests = obj.tests || undefined
             state.totals = obj.totals || undefined
             state.daily = null
@@ -320,10 +355,10 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.2</h2>
+    `<div class="stack left about"><h2>Inkstone 2.3</h2>
     <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Listening prompts combine individual recordings.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
-    <p>Independent Mandarin study. Lessons and exercises are original. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 list and a selection from Level 2. The legacy list uses HSK 2.0.</p>
+    <p>Independent Mandarin study. Lessons and exercises are original. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>
     <p>Flashcard intervals depend on your rating and history. Missed words return in 10 minutes. Find unresolved items in the Mistake Notebook. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>
     <p>Pronunciation recordings from <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noreferrer">Audio-CMN</a> (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. The 你好 recording is by <a href="https://commons.wikimedia.org/wiki/File:Zh_n%C7%90_h%C7%8Eo.ogg" target="_blank" rel="noreferrer">Sjors Provoost</a> (CC BY-SA 3.0).</p>
     <p><a href="/AUDIO.md" target="_blank" rel="noreferrer">Full audio credits and licenses</a></p><p>Handwriting uses <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> with Make Me a Hanzi stroke data. Icons by Lucide. Type set in Newsreader and DM Sans.</p></div>`,
@@ -367,10 +402,21 @@ register({
     }
   },
   write: () => writing(),
+  write2: () => writing(undefined, 2),
   char: (c) => writing(c),
   sentence: (code) =>
     start(
-      shuffle(patterns.map((p, i) => [p.course, i]).filter(([name]) => !code || name === 'SIN ' + code))
+      shuffle(
+        patterns
+          .map((p, i) => [p.course, i])
+          .filter(([name]) =>
+            code === '2'
+              ? name === 'HSK 2'
+              : code
+                ? name === 'SIN ' + code
+                : (name === 'HSK 2') === (preferences().level === 2),
+          ),
+      )
         .slice(0, 5)
         .map(([, id]) => ['Sentences', id]),
       'Sentence builder',
@@ -401,7 +447,7 @@ register({
   mistakes: () => {
     location.hash = 'practice/mistakes'
   },
-  savedRound: () => cards(deck().filter((w) => state.saved.includes(w.hanzi))),
+  savedRound: () => cards(deck().filter((w) => state.saved.includes(wordKey(w)))),
   search: find,
   details,
   activity,

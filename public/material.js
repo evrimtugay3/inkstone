@@ -1,3 +1,4 @@
+import {grammarTwo} from './level2-grammar.js'
 // Stable keys keep the student's review history independent of display order.
 // Each lesson includes one original worked example and a separate retrieval prompt.
 export const grammar = [
@@ -35,6 +36,7 @@ export const grammar = [
   ['duration','Time spent','Verb + duration','A duration follows the verb. With 睡觉, you can say 睡了八个小时 or put 觉 at the end.','我睡了八个小时。','Wǒ shuì le bā ge xiǎoshí.','I slept for eight hours.','Take a break for ten minutes.','休息十分钟','十分休息钟'],
   ['again','Again and still','再 / 还 + verb','再 often points to a future repetition. 还 can mean still or introduce an additional action in a second clause.','我明天再来。','Wǒ míngtiān zài lái.','I will come again tomorrow.','I also want to buy tea.','我还想买茶','我买茶还想'],
   ['reaction','Reactions and calls','真 + adjective / 太 + adjective + 了','真 adds emphasis. 太…了 can express surprise or excess. When answering a phone, use 喂 to open the conversation.','太好了！','Tài hǎo le!','That’s great!','It is too expensive!','太贵了','贵了太'],
+  ...grammarTwo,
 ]
 export const pairs = [
  ['人','rén','person','入','rù','to enter','人 starts with a long left-falling stroke. In 入 the right-falling stroke reaches higher.'],

@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { Icon, Heading, Save, Sound } from './components'
 import { deck, learningStatus, normalize } from '../public/study.js'
-import { levels } from '../public/levels.js'
-import { translatePhrase, grammarNotes } from '../public/phrases.js'
+import { levels, senseKeys, wordKey } from '../public/levels.js'
+import { translatePhrase, grammarNotes, phraseWordKeys } from '../public/phrases.js'
 import { lookup, segment } from '../public/dictionary.js'
 import { toast } from '../public/ui.js'
 import { canKeep, keepWord, sentences, toggleSentence, practiceSentence } from '../public/collection.js'
@@ -72,8 +72,13 @@ function Copy({ text }: { text: string }) {
     </button>
   )
 }
+// A CC-CEDICT result has no course key. Its marked reading distinguishes
+// the experiential particle from the verb, including searches for guo5.
+function readingKey(entry: Entry) {
+  return entry.hanzi === '过' && entry.pinyin === 'guo' ? senseKeys[351] : wordKey(entry)
+}
 function supportsReading(entry: Entry) {
-  const course = deck().find((w) => w.hanzi === entry.hanzi)
+  const course = deck().find((w) => wordKey(w) === readingKey(entry))
   const exact = (py: string) => py.toLowerCase().replaceAll(' ', '').normalize('NFC')
   return !course || exact(course.pinyin) === exact(entry.pinyin)
 }
@@ -94,7 +99,7 @@ function Listen({ clip }: { clip: Clip }) {
     setActive(true)
     const version = serial.current
     const voice = localVoice()
-    const tokens = clip.tokens.filter((t) => chinese.test(t))
+    const tokens = phraseWordKeys(clip.tokens).filter((t) => chinese.test(t))
     let ok = false
     if (!voice && tokens.length && tokens.every((t) => hasRecording(t))) {
       for (const t of tokens) {
@@ -189,7 +194,7 @@ export function SavedSentences() {
 async function interpret(q: string, from: string): Promise<Result> {
   const han = chinese.test(q)
   const local = deck()
-  const head = local.find(
+  const exactMatches = local.filter(
     (w) => w.hanzi === q || w.traditional === q || w.english.toLowerCase() === q.toLowerCase(),
   )
   let phrase = translatePhrase(q, han ? 'zh' : 'en') as Result['phrase']
@@ -218,13 +223,17 @@ async function interpret(q: string, from: string): Promise<Result> {
       entries: original.find((o) => o.text === p.text)?.entries || p.entries,
     }))
   }
-  if (head && !phrase)
+  if (exactMatches.length && !phrase)
     matches = [
-      head as Entry,
+      ...(exactMatches as Entry[]),
       ...matches.filter(
         (w) =>
-          w.hanzi !== head.hanzi ||
-          w.pinyin.toLowerCase().replaceAll(' ', '') !== head.pinyin.toLowerCase().replaceAll(' ', ''),
+          !exactMatches.some(
+            (head) =>
+              w.hanzi === head.hanzi &&
+              w.pinyin.toLowerCase().replaceAll(' ', '') ===
+                head.pinyin.toLowerCase().replaceAll(' ', ''),
+          ),
       ),
     ]
   if (!han && !phrase && from === 'zh' && matches.length) {
@@ -235,15 +244,16 @@ async function interpret(q: string, from: string): Promise<Result> {
 }
 function Definition({ entry }: { entry: Entry }) {
   const compatible = supportsReading(entry)
-  const w = compatible ? deck().find((w) => w.hanzi === entry.hanzi) : undefined
+  const key = readingKey(entry)
+  const w = compatible ? deck().find((w) => wordKey(w) === key) : undefined
   const h = entry.hanzi
-  const level = tags[h]
+  const level = tags[key]
   return (
     <div className="definition">
       <div className="grow">
         <div className="flex flex-wrap">
           {w ? (
-            <button className="zh" lang="zh-Hans" data-action={'details:' + encodeURIComponent(h)}>
+            <button className="zh" lang="zh-Hans" data-action={'details:' + encodeURIComponent(key)}>
               {h}
             </button>
           ) : (
@@ -260,13 +270,13 @@ function Definition({ entry }: { entry: Entry }) {
           {w && (
             <small>
               {level ? 'HSK ' + level + ' · ' : ''}
-              {learningStatus(h)}
+              {learningStatus(key)}
             </small>
           )}
         </div>
         <p>{entry.english}</p>
         {w?.example && (
-          <button className="example-link" data-action={'details:' + encodeURIComponent(h)}>
+          <button className="example-link" data-action={'details:' + encodeURIComponent(key)}>
             <span lang="zh-Hans">{w.example}</span> {w.translation}
           </button>
         )}
@@ -274,7 +284,7 @@ function Definition({ entry }: { entry: Entry }) {
       {compatible && (
         <button
           className="say"
-          data-action={'hear:' + encodeURIComponent(h)}
+          data-action={'hear:' + encodeURIComponent(key)}
           aria-label={'Listen to ' + h}
         >
           <Icon name="Volume2" size={17} />
@@ -313,14 +323,19 @@ function Breakdown({
   const { phrase, pieces, matches } = result
   const [pick, setPick] = useState(-1)
   const local = deck()
-  const parts = pieces.map(({ entries, text }) => {
-    const w = local.find((w) => w.hanzi === text || w.traditional === text)
-    if (!w) return { text, entries }
-    const distinct = entries.filter((e) => e.english !== w.english)
-    return { text, entries: [w as Entry, ...distinct] }
+  const keys = phraseWordKeys(pieces.map((piece) => piece.text))
+  const parts = pieces.map(({ entries, text }, i) => {
+    const senses = local.filter((w) => w.hanzi === text || w.traditional === text)
+    if (!senses.length) return { text, entries }
+    const first = senses.find((w) => wordKey(w) === keys[i]) ?? senses[0]
+    const other = senses.filter((w) => w !== first)
+    const distinct = entries.filter((e) => !senses.some((w) => e.english === w.english))
+    return { text, entries: [first as Entry, ...(other as Entry[]), ...distinct] }
   })
   const selected = pick >= 0 ? parts[pick] : parts.find((p) => p.entries.length)
-  const words = local.filter((w) => parts.some((p) => p.entries[0]?.hanzi === w.hanzi))
+  const words = local.filter((w) =>
+    parts.some((p) => p.entries[0] && wordKey(p.entries[0]) === wordKey(w)),
+  )
   const notes = grammarNotes(phrase?.hanzi || query)
   if (phrase?.note && !notes.some((n) => n.note === phrase.note))
     notes.unshift({ pattern: phrase.structure || 'Study tip', note: phrase.note })
@@ -571,7 +586,10 @@ export function Translate() {
                   ) : (
                     head &&
                     supportsReading(head) && (
-                      <button className="text" data-action={'hear:' + encodeURIComponent(head.hanzi)}>
+                      <button
+                        className="text"
+                        data-action={'hear:' + encodeURIComponent(readingKey(head))}
+                      >
                         <Icon name="Volume2" size={16} />
                         Listen
                       </button>

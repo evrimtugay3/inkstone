@@ -1,3 +1,4 @@
+import { wordKey } from '../public/levels.js'
 import React from 'react'
 import { icon } from '../public/ui.js'
 import { state as notebook } from '../public/study.js'
@@ -43,11 +44,11 @@ export function Tool({
   )
 }
 export function Save({ w }: { w: Word }) {
-  const on = notebook.saved.includes(w.hanzi)
+  const on = notebook.saved.includes(wordKey(w))
   return (
     <Tool
       name="Bookmark"
-      action={'star:' + encodeURIComponent(w.hanzi)}
+      action={'star:' + encodeURIComponent(wordKey(w))}
       label={on ? 'Remove bookmark' : 'Bookmark word'}
       pressed={on}
     />
@@ -57,7 +58,7 @@ export function Sound({ w }: { w: Word }) {
   return (
     <button
       className="say"
-      data-action={'hear:' + encodeURIComponent(w.hanzi)}
+      data-action={'hear:' + encodeURIComponent(wordKey(w))}
       title="Play pronunciation"
       aria-label={'Listen to ' + w.hanzi}
     >

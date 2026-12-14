@@ -1,3 +1,4 @@
+import { level2Headwords } from '../public/level2-list.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { headwords } from '../public/lexicon.js'
@@ -27,17 +28,17 @@ test('each reading has a grade, a genre, a short hook and a complete passage', (
     }
   }
   for (const { id, level, genre, title, topic, intro, lines } of readings) {
-    assert.ok(grades.includes(level) && genres.includes(genre), id)
+    assert.ok((grades.includes(level) || level === 'HSK 2') && genres.includes(genre), id)
     assert.ok(title.trim() && topic.trim(), id)
     assert.match(intro, /^[A-Z].{1,99}$/, id)
-    const minimum = originalIds.includes(id) ? 4 : 5
+    const minimum = level === 'HSK 2' ? 3 : originalIds.includes(id) ? 4 : 5
     const endings = lines.flatMap(({ tokens }) => tokens.filter((t) => /[。？！]/u.test(t)))
     assert.ok(lines.length >= minimum && endings.length >= minimum && endings.length <= 10, id)
   }
 })
 
 test('the pinyin in every line covers the linked vocabulary in order', () => {
-  const pronunciation = new Map(headwords)
+  const pronunciation = new Map([...level2Headwords, ...headwords])
   // Keep ü distinct from u, but allow connected speech to change tones and word spacing.
   const spelling = (s) =>
     s

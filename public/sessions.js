@@ -1,3 +1,4 @@
+import { wordKey } from './levels.js'
 import { skill as testSkill, questions } from './exams.js'
 let practiceTestQuestion
 export function registerTestReview(renderer) {
@@ -21,13 +22,13 @@ import {
 import { readings } from './readings.js'
 import { grammar } from './material.js'
 import { usageItems } from './usage.js'
-import { recognition, handwriting } from './chars.js'
+import { recognition, recognitionTwo, handwriting } from './chars.js'
 import { tones, play } from './audio.js'
 
 /** @returns {[string,string|number][]} */
 export function reviewSet() {
   const valid = {
-    Words: deck().map((w) => w.hanzi),
+    Words: deck().map(wordKey),
     Tones: tones.flatMap((s) => [1, 2, 3, 4].map((t) => s + t)),
     Sentences: [
       ...patterns.map((_, i) => i),
@@ -37,7 +38,7 @@ export function reviewSet() {
     ],
   }
   Object.assign(valid, {
-    Dictation: recordedWords().map((w) => w.hanzi),
+    Dictation: recordedWords().map(wordKey),
     Grammar: grammar.map((g) => g[0]),
     Reading: readings.flatMap(readingChecks),
     [testSkill]: [...questions.keys()],
@@ -116,7 +117,7 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
         count === plan.length,
       )
     } else if (kind === 'Words' || kind === 'Dictation') {
-      const word = deck().find((w) => w.hanzi === id)
+      const word = deck().find((w) => wordKey(w) === id)
       if (!word) {
         progress.index++
         save()
@@ -301,18 +302,21 @@ function writingWords() {
   const traditional = deck()
     .filter((w) => w.traditional && w.traditional !== w.hanzi)
     .map((w) => ({ ...w, hanzi: w.traditional }))
-  return [...deck(), ...basics, ...concepts, ...traditional].map(({ hanzi, pinyin, english }) => ({
-    hanzi,
-    pinyin,
-    english,
-    topic: '',
-    example: '',
-  }))
+  return [...deck(), ...basics, ...concepts, ...traditional].map(
+    ({ hanzi, pinyin, english, entryKey }) => ({
+      entryKey,
+      hanzi,
+      pinyin,
+      english,
+      topic: '',
+      example: '',
+    }),
+  )
 }
 function wordFor(character, words) {
   return words.find((w) => w.hanzi === character) || words.find((w) => w.hanzi.includes(character))
 }
-export function writing(c) {
+export function writing(c, initial = 0) {
   if (canWrite(c)) return start([['Writing', c]], 'Hanzi writing')
   const words = writingWords()
   const available = [...new Set([...chars(), ...words.flatMap((w) => [...w.hanzi])])].filter(canWrite)
@@ -336,11 +340,11 @@ export function writing(c) {
     'Hanzi writing',
     `<div><h2>Choose a character</h2><p>Watch the strokes, trace the outline or write from memory.</p></div>
     <label class="lookup">${icon('Search')}<input id="character-search" aria-label="Search characters" type="search" autocomplete="off" placeholder="Hanzi, pinyin or English"></label>
-    <div class="tabs center" id="sets">${['All', 'HSK 1 · Read', 'HSK 1–2 · Write'].map((t, i) => btn('set:' + i, t, i === 0 ? 'active' : '')).join('')}</div>
+    <div class="tabs center" id="sets">${['All', 'HSK 1 · Read', 'HSK 2 · Read', 'HSK 1–2 · Write'].map((t, i) => btn('set:' + i, t, i === 0 ? 'active' : '')).join('')}</div>
     <div class="center scroll-rows" id="characters"></div>`,
     {
       set: (i) => {
-        section = [available, recognition, handwriting][+i].filter(canWrite)
+        section = [available, recognition, recognitionTwo, handwriting][+i].filter(canWrite)
         dialog.querySelectorAll('#sets button').forEach((b, k) => {
           b.classList.toggle('active', k === +i)
           b.setAttribute('aria-pressed', String(k === +i))
@@ -351,7 +355,8 @@ export function writing(c) {
     },
   )
   $('#character-search').oninput = (e) => filter(e.target.value.trim())
-  filter('')
+  if (initial) dialog.querySelectorAll('#sets button')[initial].click()
+  else filter('')
 }
 function writeQuestion(id, screen, result, next, advance, markMiss, context) {
   let ink,
@@ -360,7 +365,7 @@ function writeQuestion(id, screen, result, next, advance, markMiss, context) {
   const word = context || wordFor(id, writingWords())
   const multi = word && word.hanzi !== id
   const cue = word
-    ? `<small>${esc(word.pinyin)} · ${esc(word.english)}</small>${sound(word.hanzi)}`
+    ? `<small>${esc(word.pinyin)} · ${esc(word.english)}</small>${sound(wordKey(word))}`
     : ''
   const skip = btn('skip', 'Review later', 'secondary')
   const switchMode = (mode) => {

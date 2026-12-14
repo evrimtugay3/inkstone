@@ -1,3 +1,4 @@
+import {patternsTwo} from './level2-grammar.js'
 import { lexicon } from './lexicon.js';
 import { nextWords, extraWords } from './levels.js';
 
@@ -24,6 +25,7 @@ export const patterns = [
   { en: 'The students learn Chinese characters.', tokens: ['学生', '学', '汉字'], end: '。', hint: 'Start with 学生 for the learners, then use 学 for the action.', course: 'SIN 107' },
   { en: 'How many people are in your family?', tokens: ['你家', '有', '几', '个', '人'], end: '？', hint: 'Begin with the family, then use 有 followed by 几, the measure word 个 and the noun.', course: 'SIN 113' },
   { en: 'We would like a cup of tea.', tokens: ['我们', '想', '喝', '一杯', '茶'], end: '。', hint: 'Put 想 before the verb and the quantity 一杯 before the drink.', course: 'SIN 107' },
+  ...patternsTwo,
 ];
 
 export const concepts = [

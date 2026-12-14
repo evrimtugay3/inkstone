@@ -1,4 +1,5 @@
 import { patterns, words } from './lessons.js'
+import { isSense, senseKeys, wordKey } from './levels.js'
 import { readings } from './readings.js'
 import { grammar } from './material.js'
 
@@ -25,9 +26,55 @@ function enKey(text) {
 }
 const initial = (s) => s.slice(0, 1).toUpperCase() + s.slice(1)
 
+// Keep the printed sentence and its stored tokens intact. Resolve only the
+// study keys used for cards, the word breakdown and local pronunciation.
+const examplesBySense = new Map(words.filter((w) => isSense(w.hanzi)).map((w) => [zhKey(w.example), w]))
+const experienceVerbs = new Set(
+  '吃 去 来 看 听 说 读 学 学习 喝 买 坐 见 见面 到 住 玩 做 用 写 穿 打 开 旅游 游泳 参加 试 唱 上 见到 看见 听说'.split(
+    ' ',
+  ),
+)
+/** @param {string[]} tokens @returns {string[]} */
+export function phraseWordKeys(tokens) {
+  const example = examplesBySense.get(zhKey(tokens.join('')))
+  return tokens.map((token, i) => {
+    const word = token === '過' ? '过' : token === '點' ? '点' : token
+    if (!isSense(word)) return token
+    if (example?.hanzi === word) return wordKey(example)
+    const prev = tokens[i - 1] ?? ''
+    const next = tokens[i + 1] ?? ''
+    if (
+      word === '过' &&
+      (experienceVerbs.has(prev) || (prev === '游' && next === '泳')) &&
+      !['生日', '年', '节'].includes(next)
+    )
+      return senseKeys[351]
+    if (
+      word === '点' &&
+      !/[几一二三四五六七八九十两0-9]$/u.test(prev) &&
+      ['菜', '咖啡', '茶', '饭', '了', '一', '两', '什么'].includes(next)
+    )
+      return senseKeys[336]
+    if (
+      word === '花' &&
+      (['的', '这', '那', '这些', '那些', '买', '卖', '送', '画', '看', '种', '朵', '束'].includes(
+        prev,
+      ) ||
+        ['漂亮', '好看', '开', '很', '真'].includes(next))
+    )
+      return senseKeys[358]
+    return word
+  })
+}
+
 // Additional readings needed by the course examples. Each phrase with a known
 // word boundary (e.g. a reader line) retains its author's own segmentation.
-const sounds = new Map(words.map((w) => [w.hanzi, w.pinyin]))
+const sounds = new Map(
+  words
+    .slice()
+    .reverse()
+    .map((w) => [w.hanzi, w.pinyin]),
+)
 for (const [word, py] of Object.entries({
   小林: 'Xiǎolín',
   小白: 'Xiǎobái',
@@ -122,18 +169,15 @@ function split(text) {
 const fourthTone = /^[^āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]*[àèìòùǜ]/i
 function pinyin(tokens, hanzi) {
   const endings = { '。': '.', '？': '?', '！': '!', '，': ',' }
+  const keys = phraseWordKeys(tokens)
   let offset = 0
   let capitalize = true
   return tokens
     .map((word, i) => {
       const next = tokens[i + 1]
+      if (keys[i] === senseKeys[351]) return 'guo'
       const beforeFourth = fourthTone.test(sounds.get(next) ?? '')
-      if (
-        word === '一' &&
-        next &&
-        tokens[i - 1] !== '第' &&
-        !['星期', '月'].includes(tokens[i - 1])
-      )
+      if (word === '一' && next && tokens[i - 1] !== '第' && !['星期', '月'].includes(tokens[i - 1]))
         return beforeFourth ? 'yí' : 'yì'
       if (word === '不' && next) {
         if (tokens[i - 1] === next || (tokens[i - 1] === '听' && next === '懂')) return 'bu'
@@ -278,7 +322,7 @@ function indexExamples() {
   }
   for (const { tokens, en: english, end, hint } of patterns)
     add(tokens.join('') + end, english, { note: hint })
-  for (const { example, translation } of words) add(example, translation)
+  for (const w of words) add(w.example, w.translation, { py: w.examplePy })
   for (const [h, e, ...aliases] of conversational) add(h, e, {}, aliases)
   for (const story of readings) {
     for (const { tokens, py, en: english } of story.lines) {
@@ -540,9 +584,7 @@ function buildFrames([cn, person]) {
       const name = unit + (digit === '一' ? '' : unit === 'glass' ? 'es' : 's') + ' of ' + noun
       const measures = digit === '一' ? ['a ' + name, 'one ' + name] : [count + ' ' + name]
       if (unit === 'glass')
-        measures.push(
-          ...measures.map((m) => m.replace('glasses ', 'cups ').replace('glass ', 'cup ')),
-        )
+        measures.push(...measures.map((m) => m.replace('glasses ', 'cups ').replace('glass ', 'cup ')))
       const object = digit + '杯' + c
       want(
         '喝' + object,
@@ -633,8 +675,7 @@ export function translatePhrase(text, from) {
     const start = key.replace(/^(?:do|does|is|are|am|would|can) /, '')
     for (const actor of actors) {
       const [cn, person] = actor
-      if (from === 'zh' ? !key.startsWith(cn) : !start.startsWith(person.toLowerCase() + ' '))
-        continue
+      if (from === 'zh' ? !key.startsWith(cn) : !start.startsWith(person.toLowerCase() + ' ')) continue
       if (!frames.has(cn)) frames.set(cn, buildFrames(actor))
       const compiled = frames.get(cn)
       const id = from === 'zh' ? key : compiled.en.get(key)
@@ -643,8 +684,7 @@ export function translatePhrase(text, from) {
       const { sentence, lesson } = frame
       const hanzi = id + (sentence.endsWith('?') ? '？' : '。')
       match =
-        examples.zh.get(id) ??
-        makeEntry(hanzi, sentence, { source: 'Pattern', ...rules.get(lesson) })
+        examples.zh.get(id) ?? makeEntry(hanzi, sentence, { source: 'Pattern', ...rules.get(lesson) })
       break
     }
   }
@@ -850,6 +890,7 @@ export function grammarNotes(text) {
     .match(/\p{Script=Han}+/gu) ?? []) {
     const t = split(clause)
     if (t.length < 2) continue
+    if (t.includes('过') && phraseWordKeys(t).includes(senseKeys[351])) lesson('l2-experience')
     const final = t.at(-1)
     const either =
       t.some((w, i) => w === '不' && i > 0 && t[i - 1] === t[i + 1] && predicate(t[i - 1])) ||

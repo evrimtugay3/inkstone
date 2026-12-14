@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import test from 'node:test'
 import {headwords, lexicon} from '../public/lexicon.js'
-import {legacy, levels, nextWords} from '../public/levels.js'
+import {legacy, levels, nextWords,wordKey} from '../public/levels.js'
 import {words, patterns} from '../public/lessons.js'
 
 const digest = data => createHash('sha256').update(JSON.stringify(data)).digest('hex')
-const byHanzi = new Map(words.map(word => [word.hanzi, word]))
+const byHanzi = new Map(words.map(word => [wordKey(word), word]))
 
 test('the 300 current entries match the 2025 syllabus in order and reading', () => {
   // SHA-256 of the UTF-8 JSON array of [headword, first reading] pairs
@@ -14,7 +14,7 @@ test('the 300 current entries match the 2025 syllabus in order and reading', () 
   assert.equal(digest(headwords), '30f30f951d7f9894c64dd3ff6bcb71ea80b31a3213842feb228af8768b602502')
   assert.equal(headwords.length, 300)
   assert.equal(lexicon.length, 300)
-  assert.deepEqual(words.filter(word => levels[word.hanzi] === 1), lexicon)
+  assert.deepEqual(words.filter(word => levels[wordKey(word)] === 1), lexicon)
   for (const [hanzi, reading] of headwords) {
     assert.equal(levels[hanzi], 1, hanzi)
     assert.equal(byHanzi.get(hanzi)?.pinyin, reading, hanzi)
@@ -27,14 +27,14 @@ test('the 2015 HSK 1 list resolves independently of current level tags', () => {
   assert.equal(new Set(legacy).size, 150)
   assert.ok(legacy.every(hanzi => byHanzi.has(hanzi)))
   assert.deepEqual(legacy.filter(hanzi => levels[hanzi] !== 1), ['北京', '后面', '前面', '小姐'])
-  assert.deepEqual(words.filter(word => levels[word.hanzi] === 2), nextWords)
+  assert.deepEqual(words.filter(word => levels[wordKey(word)] === 2), nextWords)
   assert.equal(levels['杯'], undefined)
   assert.equal(levels['杯子'], 1)
 })
 
 test('each card has a unique review key and a worked example', () => {
   assert.equal(byHanzi.size, words.length)
-  assert.equal(patterns.length, 20)
+  assert.equal(patterns.filter(p=>p.course!=='HSK 2').length, 20)
   for (const word of words) {
     const {hanzi, traditional, example} = word
     assert.match(hanzi, /^\p{Script=Han}+$/u)

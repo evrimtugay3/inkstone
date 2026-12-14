@@ -1,3 +1,4 @@
+import { PlanBar, Planner } from './planner'
 import { TestLink, PracticeTests } from './exams'
 import { Library, LibraryLink } from './library'
 import { Translate, SavedSentences } from './translate'
@@ -11,8 +12,8 @@ import { Icon, Heading, Tool, Glyph, Save, Sound } from './components'
 import { Learn, ExtraPractice, Progress, HskPath } from './sections'
 import { dialog } from '../public/ui.js'
 import { words } from '../public/lessons.js'
-import { levels } from '../public/levels.js'
-import { daily, state, search, deck } from '../public/study.js'
+import { wordKey, levels } from '../public/levels.js'
+import { daily, state, search, deck, preferences, day } from '../public/study.js'
 import { reviewSet } from '../public/sessions.js'
 import { initialize, flush, syncStatus, useServerCopy } from '../public/sync.js'
 
@@ -81,7 +82,7 @@ function WordOfDay() {
   const now = new Date()
   const dateIndex =
     (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 11, 14)) / 86400000
-  const pool = words.filter((w) => tags[w.hanzi] === 1)
+  const pool = words.filter((w) => tags[wordKey(w)] === preferences().level)
   const w = pool[((dateIndex % pool.length) + pool.length) % pool.length]
   return (
     <div className="panel feature">
@@ -89,7 +90,7 @@ function WordOfDay() {
         <Save w={w} />
         <div className="word-main">
           <button
-            data-action={'details:' + encodeURIComponent(w.hanzi)}
+            data-action={'details:' + encodeURIComponent(wordKey(w))}
             className="big"
             aria-label={'Study ' + w.hanzi}
           >
@@ -114,6 +115,19 @@ function WordOfDay() {
   )
 }
 function Today() {
+  const [, update] = useState(day)
+  useEffect(() => {
+    const check = () => {
+      if (!dialog.open) update(day())
+    }
+    const timer = window.setInterval(check, 30000)
+    window.addEventListener('focus', check)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+    }
+  }, [])
+  if (location.hash === '#today/plan') return <Planner />
   const now = new Date(),
     hour = now.getHours()
   const greeting =
@@ -127,7 +141,9 @@ function Today() {
     ? 'Daily study complete. Well done.'
     : s.index
       ? left + ' left in today’s session.'
-      : count + ' word' + (count !== 1 ? 's' : '') + ' and 3 exercises for today.'
+      : (count ? count + ' word' + (count !== 1 ? 's' : '') + ' and ' : '') +
+        (left - count) +
+        ' exercises for today.'
   return (
     <>
       <section className="hero">
@@ -151,11 +167,12 @@ function Today() {
           {left > 0 && (
             <span className="tag">
               <Icon name="Clock3" size={16} />
-              About {Math.max(1, Math.ceil(left * 0.6))} min
+              About {Math.max(1, Math.ceil((left * 5) / 8))} min
             </span>
           )}
         </div>
       </section>
+      <PlanBar />
       <div className="grid main-grid">
         <section className="group">
           <div className="split">
@@ -243,9 +260,9 @@ function WordNotebook() {
   const pool = mine
     ? notebook.extra.filter((w) => (!course || course === w.course) && (!week || week === w.week))
     : tab === 'Saved'
-      ? list.filter((w) => notebook.saved.includes(w.hanzi))
+      ? list.filter((w) => notebook.saved.includes(wordKey(w)))
       : tab.startsWith('HSK')
-        ? list.filter((w) => tags[w.hanzi] === Number(tab.at(-1)))
+        ? list.filter((w) => tags[wordKey(w)] === Number(tab.at(-1)))
         : list
   const results: Word[] = search(pool, q)
   useEffect(() => {
@@ -330,7 +347,7 @@ function WordNotebook() {
         <div className="split collection-info">
           <small aria-live="polite">
             {results.length} {results.length === 1 ? 'word' : 'words'}
-            {tab === 'HSK 1' ? ' · HSK 3.0' : tab === 'HSK 2' ? ' · Preview' : ''}
+            {tab.startsWith('HSK') ? ' · HSK 3.0' : ''}
           </small>
           <div className="flex">
             <button className="text" disabled={!results.length} onClick={() => createDeck(results)}>
@@ -357,8 +374,8 @@ function WordNotebook() {
       )}
       <div className="grid" id="results">
         {results.map((w) => (
-          <div className="result" key={w.hanzi}>
-            <button data-action={'details:' + encodeURIComponent(w.hanzi)} className="grow">
+          <div className="result" key={wordKey(w)}>
+            <button data-action={'details:' + encodeURIComponent(wordKey(w))} className="grow">
               <span className="zh break-words" lang="zh-Hans">
                 {w.hanzi}
               </span>

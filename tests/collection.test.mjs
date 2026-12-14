@@ -28,9 +28,10 @@ function clip({ tokens, py, en }) {
   return { hanzi: tokens.join(''), pinyin: py, english: en, tokens }
 }
 
-test('all 165 reader lines can be saved together and restored with their original text', () => {
+test('all 248 reader lines can be saved together and restored with their original text', () => {
   const lines = readings.flatMap((page) => page.lines.map(clip))
-  assert.equal(lines.length, 165)
+  assert.equal(readings.filter((r) => r.level !== 'HSK 2').flatMap((r) => r.lines).length, 165)
+  assert.equal(lines.length, 248)
   for (const line of lines) toggleSentence(line)
   const restored = JSON.parse(JSON.stringify(state))
   assert.ok(validCollection(restored))
@@ -104,7 +105,8 @@ test('numeric course patterns and saved sentences have separate exercise IDs', (
 
 test('the first check keeps its original review ID and later checks are independent', () => {
   const ids = readings.flatMap(readingChecks)
-  assert.equal(new Set(ids).size, 78)
+  assert.equal(new Set(readings.filter((r) => r.level !== 'HSK 2').flatMap(readingChecks)).size, 78)
+  assert.equal(new Set(ids).size, 129)
   for (const page of readings) {
     assert.deepEqual(readingChecks(page), [page.id, page.id + '~1', page.id + '~2'])
   }

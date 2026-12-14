@@ -3,8 +3,8 @@ import { usageItem } from './usage.js'
 import { grammar, pairs, tonePairs, tonesNames, contours } from './material.js'
 import { play, tones, hasRecording, stopAudio } from './audio.js'
 import { btn, esc, zh, $, dialog, modal, icon, sound, toast } from './ui.js'
-import { deck, state, shuffle, normalize } from './study.js'
-import { levels } from './levels.js'
+import { deck, state, shuffle, normalize, preferences } from './study.js'
+import { levels, wordKey, isSense } from './levels.js'
 import { createInk, canWrite } from './ink.js'
 import { comparePinyin } from './pinyin.js'
 
@@ -15,7 +15,7 @@ export const pairCards = pairs.flatMap(([a, ap, ae, b, bp, be, tip]) => [
   [b, bp, be, a, ap, ae, tip],
 ])
 export const recordedPairs = () => Object.keys(tonePairs).filter(hasRecording)
-export const recordedWords = () => deck().filter((w) => hasRecording(w.hanzi))
+export const recordedWords = () => deck().filter((w) => hasRecording(wordKey(w)))
 export const modes = {
   choose: 'Choose Hanzi',
   type: 'Type Hanzi',
@@ -27,8 +27,9 @@ export const modes = {
 export function chooseDictation(start) {
   const all = recordedWords()
   const groups = {
-    'HSK 1': all.filter((w) => levels[w.hanzi] === 1),
-    'Saved words': all.filter((w) => state.saved.includes(w.hanzi)),
+    'HSK 1': all.filter((w) => levels[wordKey(w)] === 1),
+    'HSK 2': all.filter((w) => levels[wordKey(w)] === 2),
+    'Saved words': all.filter((w) => state.saved.includes(wordKey(w))),
     'All recordings': all,
     ...Object.fromEntries(
       [...new Set(all.map((w) => w.topic))].map((t) => [
@@ -69,13 +70,16 @@ export function chooseDictation(start) {
           shuffle(pool)
             .slice(0, +$('#size').value)
             .map((w) =>
-              mode === 'pen' ? ['Writing', w.hanzi, { pen: true, ...w }] : ['Dictation', w.hanzi, mode],
+              mode === 'pen'
+                ? ['Writing', w.hanzi, { pen: true, ...w }]
+                : ['Dictation', wordKey(w), mode],
             ),
           'Dictation',
         )
       },
     },
   )
+  $('#set').value = 'HSK ' + preferences().level
   $('#mode').onchange = () => {
     dialog.querySelector('p').textContent =
       $('#mode').value === 'pen'
@@ -184,13 +188,13 @@ export function dictation(w, mode = 'choose', screen, result, next) {
   const form = `<form id="typing" class="stack entry"><label>${hint}<input aria-label="Your answer" autocomplete="off" autocapitalize="off" placeholder="${mode === 'type' ? 'Hanzi' : mode === 'english' ? 'English meaning' : 'Pinyin with tones'}" maxlength="60" spellcheck="false"></label>
     <div class="control">${btn('skip', 'Show answer', 'secondary', 'type="button"')}<button class="primary">Check answer</button></div></form>`
   screen(
-    listenPanel(modes[mode]) +
+    listenPanel(modes[mode] + (meaning && isSense(w.hanzi) && w.pos ? ' · ' + esc(w.pos) : '')) +
       '<div id="exercise" hidden>' +
       (typed ? form : options(labels, meaning ? esc : zh)) +
       '</div>' +
       resultArea,
     {
-      ...listening(w.hanzi, () => {
+      ...listening(wordKey(w), () => {
         locked = false
         $('#exercise').hidden = false
         $('#typing input')?.focus()
@@ -429,7 +433,7 @@ export function penQuestion(w, screen, result, next, markMiss) {
       '</div></div>' +
       resultArea,
     {
-      ...listening(w.hanzi, () => {
+      ...listening(wordKey(w), () => {
         $('#exercise').hidden = false
         writer = createInk(
           $('#sheet'),

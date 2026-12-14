@@ -1,3 +1,4 @@
+import {dialogues} from './level2-dialogues.js'
 // Spaces mark tappable vocabulary. Punctuation is its own token.
 // Evidence uses zero-based line indices. Existing review plans use each first question.
 const library = [
@@ -1222,7 +1223,7 @@ const library = [
   },
 ]
 
-export const readings = library.map(({ lines, questions, ...page }) => ({
+export const readings = [...library,...dialogues].map(({ lines, questions, ...page }) => ({
   ...page,
   ...questions[0],
   questions,

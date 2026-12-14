@@ -1,4 +1,7 @@
-import {headwords} from './lexicon.js'
+import { level2Headwords } from './level2-list.js'
+import { rowsA } from './level2-a.js'
+import { rowsB } from './level2-b.js'
+import { headwords } from './lexicon.js'
 
 // HSK 2.0, Level 1. Chinese Testing International, 2015 vocabulary list.
 // https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx
@@ -22,24 +25,23 @@ export const legacy = [
   '怎么样', '这', '中国', '中午', '住', '桌子', '字', '昨天', '坐', '做',
 ]
 
-// HSK 3.0, Level 2, selected entries on printed pp. 85–88.
-// See lexicon.js for the syllabus source and the full Level 1 vocabulary.
-export const nextWords = [
-  { hanzi: '教室', pinyin: 'jiàoshì', english: 'classroom', example: '老师在教室里。', translation: 'The teacher is in the classroom.', topic: 'HSK 2', traditional: '教室', pos: 'Noun', usage: '一间教室' },
-  { hanzi: '介绍', pinyin: 'jièshào', english: 'to introduce', example: '请介绍一下你的朋友。', translation: 'Please introduce your friend.', topic: 'HSK 2', traditional: '介紹', pos: 'Verb', usage: '介绍一下' },
-  { hanzi: '咖啡', pinyin: 'kāfēi', english: 'coffee', example: '你喝茶还是咖啡？', translation: 'Would you like tea or coffee?', topic: 'HSK 2', traditional: '咖啡', pos: 'Noun', usage: '一杯咖啡' },
-  { hanzi: '开始', pinyin: 'kāishǐ', english: 'to begin', example: '我们现在开始吧。', translation: 'Let’s begin now.', topic: 'HSK 2', traditional: '開始', pos: 'Verb', usage: '开始上课' },
-  { hanzi: '考试', pinyin: 'kǎoshì', english: 'exam', example: '明天有中文考试。', translation: 'There is a Chinese exam tomorrow.', topic: 'HSK 2', traditional: '考試', pos: 'Noun', usage: '一次考试' },
-  { hanzi: '可能', pinyin: 'kěnéng', english: 'might, may', example: '他今天可能不来。', translation: 'He might not come today.', topic: 'HSK 2', traditional: '可能', pos: 'Modal verb', usage: 'Place 可能 before a verb or its negative.' },
-  { hanzi: '快', pinyin: 'kuài', english: 'fast, quick', example: '你说得太快了。', translation: 'You are speaking too fast.', topic: 'HSK 2', traditional: '快', pos: 'Adjective / adverb', usage: '说得快 means “speak fast”.' },
-  { hanzi: '快乐', pinyin: 'kuàilè', english: 'happy', example: '祝你生日快乐！', translation: 'Happy birthday to you!', topic: 'HSK 2', traditional: '快樂', pos: 'Adjective', usage: '生日快乐' },
-  { hanzi: '累', pinyin: 'lèi', english: 'tired', example: '你今天累吗？', translation: 'Are you tired today?', topic: 'HSK 2', traditional: '累', pos: 'Adjective', usage: '有点儿累' },
-  { hanzi: '旁边', pinyin: 'pángbiān', english: 'beside, next to', example: '她坐在我旁边。', translation: 'She is sitting next to me.', topic: 'HSK 2', traditional: '旁邊', pos: 'Location', usage: '学校旁边 means “next to the school”.' },
-  { hanzi: '生日', pinyin: 'shēngrì', english: 'birthday', example: '你的生日是几月几号？', translation: 'When is your birthday?', topic: 'HSK 2', traditional: '生日', pos: 'Noun', usage: '我的生日' },
-  { hanzi: '题', pinyin: 'tí', english: 'question, problem', example: '这道题很难。', translation: 'This question is difficult.', topic: 'HSK 2', traditional: '題', pos: 'Noun', usage: '一道题' },
-  { hanzi: '后面', pinyin: 'hòumiàn', english: 'behind, at the back', example: '学校后面有一家书店。', translation: 'There is a bookshop behind the school.', topic: 'Position', traditional: '後面', pos: 'Location', usage: 'Place 后面 after the reference point.' },
-  { hanzi: '前面', pinyin: 'qiánmiàn', english: 'in front, ahead', example: '我在书店前面等你。', translation: 'I’ll wait for you in front of the bookshop.', topic: 'Position', traditional: '前面', pos: 'Location', usage: 'Place 前面 after the reference point.' },
-]
+// Existing cards keep their character keys. Homographs need independent
+// schedules, bookmarks and notes even though they look the same.
+export function wordKey(word) {
+  return word.entryKey || word.hanzi
+}
+export const senseKeys = { 336: '点~336', 351: '过~351', 358: '花~358' }
+export const isSense = (h) => ['点', '花', '过'].includes(h)
+const rows = [...rowsA, ...rowsB]
+export const nextWords = level2Headwords.map(([hanzi, pinyin], i) => {
+  const [word, traditional, pos, english, example, translation, usage, examplePy, topic] = rows[i]
+  if (word !== hanzi) throw Error('HSK 2 row mismatch at ' + (301 + i))
+  const entryKey = senseKeys[301 + i]
+  return {
+    hanzi, pinyin, traditional, pos, english, example, translation, usage, examplePy, topic,
+    ...(entryKey ? { entryKey } : {}),
+  }
+})
 
 // 杯 is a measure word in the grammar outline (p. 383). The vocabulary list
 // includes 杯子 separately. 北京 and 小姐 complete the legacy deck.
@@ -52,5 +54,5 @@ export const extraWords = [
 /** @type {Record<string, number>} */
 export const levels = Object.fromEntries([
   ...headwords.map(([hanzi]) => [hanzi, 1]),
-  ...nextWords.map(({hanzi}) => [hanzi, 2]),
+  ...nextWords.map((w) => [wordKey(w), 2]),
 ])

@@ -3,7 +3,7 @@ import {statSync} from 'node:fs'
 import {beforeEach, test} from 'node:test'
 import {play, tones} from '../public/audio.js'
 import {words, patterns} from '../public/lessons.js'
-import {levels, nextWords} from '../public/levels.js'
+import {levels, nextWords,wordKey} from '../public/levels.js'
 import {strokes} from '../public/strokes.js'
 import {chars, daily, day, dueWords, normalize, record, search, state} from '../public/study.js'
 
@@ -11,9 +11,9 @@ beforeEach(() => {
   Object.assign(state, {saved: [], extra: [], reviews: {}, log: [], daily: null})
 })
 
-test('317 unique cards include all 300 HSK 1 entries, 14 HSK 2 and three extras', () => {
-  assert.equal(words.length, 317)
-  assert.equal(new Set(words.map(word => word.hanzi)).size, words.length)
+test('503 distinct cards include all 300 HSK 1 entries, 200 HSK 2 and three extras', () => {
+  assert.equal(words.length, 503)
+  assert.equal(new Set(words.map(wordKey)).size, words.length)
   for (const word of words) {
     assert.match(word.hanzi, /^\p{Script=Han}+$/u)
     assert.ok(word.example.includes(word.hanzi), word.hanzi)
@@ -21,10 +21,10 @@ test('317 unique cards include all 300 HSK 1 entries, 14 HSK 2 and three extras'
       assert.ok(word[field].trim(), word.hanzi + ' ' + field)
     }
   }
-  assert.equal(words.filter(word => levels[word.hanzi] === 1).length, 300)
-  assert.equal(nextWords.length, 14)
-  assert.deepEqual(words.filter(word => levels[word.hanzi] === 2), nextWords)
-  assert.deepEqual(words.filter(word => !levels[word.hanzi]).map(word => word.hanzi), ['杯', '北京', '小姐'])
+  assert.equal(words.filter(word => levels[wordKey(word)] === 1).length, 300)
+  assert.equal(nextWords.length, 200)
+  assert.deepEqual(words.filter(word => levels[wordKey(word)] === 2), nextWords)
+  assert.deepEqual(words.filter(word => !levels[wordKey(word)]).map(word => word.hanzi), ['杯', '北京', '小姐'])
 })
 
 test('all words, extra pronunciations and tone exercises resolve to local MP3s', async t => {
@@ -107,7 +107,7 @@ test('daily study links five cards to a tone, a relevant sentence and a writable
   const [sentenceKind, index] = session.plan[6]
   assert.equal(sentenceKind, 'Sentences')
   const matches = pattern => pattern.tokens.filter(token => cards.includes(token)).length
-  assert.equal(matches(patterns[index]), Math.max(...patterns.map(matches)))
+  assert.equal(matches(patterns[index]), Math.max(...patterns.filter(p=>p.course!=='HSK 2').map(matches)))
   const [writingKind, character] = session.plan[7]
   assert.equal(writingKind, 'Writing')
   assert.ok(cards.some(card => card.includes(character)))

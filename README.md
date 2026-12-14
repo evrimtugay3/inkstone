@@ -1,25 +1,25 @@
 # Inkstone
 
-Inkstone is a private Mandarin study app with a separate notebook for each learner. Work through an HSK 1 topic, listen to native speakers, write characters and practice the words you miss. The interface is in English with simplified Chinese, traditional forms and Pinyin. There are no ads, trackers, AI services or external study APIs.
+Inkstone is a private Mandarin study app with a separate notebook for each learner. Work through an HSK 1 or HSK 2 topic, listen to native speakers, write characters and practice the words you miss. The interface is in English with simplified Chinese, traditional forms and Pinyin. There are no ads, trackers, AI services or external study APIs.
 
 ![Inkstone in dark mode with the daily session and practice tools](docs/inkstone.png)
 
-See the [practice tests](docs/tests.png), [listening exercise](docs/listening.png), [reading library](docs/library.png) and [sentence breakdown](docs/translate.png).
+See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/tests.png), [listening exercise](docs/listening.png), [reading library](docs/library.png) and [sentence breakdown](docs/translate.png).
 
 ## Studying
 
-- **Today** builds a short session around due cards and new words, with a tone question, a sentence and a character. Your place syncs across devices.
-- **Learn** includes 28 vocabulary topics, 34 grammar lessons and five introductory study guides. Hide Pinyin or meanings, play a list, bookmark words or save your selection as a deck.
-- **Library** contains 26 original stories and dialogues at three reading levels. Read the four bookshop episodes in sequence, tap a word, listen to each line, or reveal Pinyin and English. The reader remembers the last line you studied. Three comprehension questions per text link answers to the relevant sentence.
+- **Today** starts with a five-minute balanced HSK 1 session. Open **Edit plan** to choose HSK 1 or 2, set a goal of 5, 10, 15 or 20 minutes and focus on listening, grammar or vocabulary. The preview updates as you choose. Due reviews come first, followed by saved and unseen words at your level. Practice draws on recent mistakes and the session’s vocabulary. Your choices and place sync across devices. Once you answer the first question, plan changes take effect the following day.
+- **Learn** groups vocabulary into 28 HSK 1 topics and 16 HSK 2 topics. Explore 89 grammar lessons and five introductory study guides. The HSK 2 course links to 55 grammar lessons, 42 sentence-building exercises, dialogues and handwriting practice. Hide Pinyin or meanings, play a list, bookmark words or save your selection as a deck.
+- **Library** contains 26 original HSK 1 stories and dialogues plus 17 HSK 2 dialogues covering the communication tasks in the syllabus. Read the four bookshop episodes in sequence, tap a word, listen to each line, or reveal Pinyin and English. The reader remembers the last line you studied. Three comprehension questions per text link answers to the relevant sentence.
 - **Translate** matches Chinese and English course examples and beginner sentence patterns. For unfamiliar Chinese it segments the text and shows individual definitions. Look up simplified or traditional characters, English words, or Pinyin with or without tones. The dictionary loads locally when first used. Input stays in the browser. Saving a word or sentence adds it to the synced notebook.
 - **Practice** offers six flashcard directions, single and paired tones, dictation, stroke order and sentence building. Confusing words compares 15 pairs of similar characters and 10 pairs of words in context. Flashcards put the translation first. Use Space to reveal and 1–4 to rate. After revealing, swipe left for Again or right for Good. Again schedules a ten-minute retry. Hard, Good and Easy use the card’s review history.
 - **Mistake Notebook** groups unresolved misses by skill. A successful first try clears the item. Pen exercises, including handwritten dictation, count toward writing statistics only.
 - **Notebook** supports simplified and traditional characters, Pinyin and English search. Add examples and class notes or create a new deck from your results. Open Saved sentences to rebuild a line from its words.
 - **Progress** shows active study time, first tries by skill, difficult topics, HSK coverage and a year of activity. Skill details use the most recent 3,000 attempts. Daily totals persist independently. Active time starts with v2 and counts the time a completed question was visible, capped at five minutes per question.
 
-The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) and the [legacy HSK 2.0 list](https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx) share 146 headwords at Level 1. Inkstone includes all 300 current and 150 legacy entries. The collection has 317 distinct cards, including a Level 2 preview. The handwriting picker includes the 246 Level 1 recognition characters and 100 writing characters shared across the first two levels. Lessons are independent practice materials.
+The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) and the [legacy HSK 2.0 list](https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx) share 146 headwords at Level 1. Inkstone includes all 300 current Level 1 entries, 200 additional Level 2 entries and the full 150-word legacy Level 1 list. There are 503 cards including three supplementary words. Different senses of 点, 过 and 花 have independent bookmarks, notes and review schedules. The handwriting picker includes the 246 Level 1 and 125 Level 2 recognition characters and the 100 writing characters shared across both levels. Lessons are independent practice materials.
 
-All course vocabulary has bundled [recordings](AUDIO.md). Seven compound clips combine recordings by the same speaker. Personal additions may use a locally installed Mandarin voice. In Record and compare, microphone access begins only on request. Your recording stays in browser memory and is discarded on closing the panel.
+All course vocabulary has bundled [recordings](AUDIO.md). Twenty-five compound clips combine recordings by the same speaker. Personal additions may use a locally installed Mandarin voice. In Record and compare, microphone access begins only on request. Your recording stays in browser memory and is discarded on closing the panel.
 
 ## Practice tests
 

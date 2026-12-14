@@ -1,7 +1,7 @@
 import { words } from './lessons.js'
 
 // Each course word has a bundled clip. Traditional spellings use the same recording.
-// AUDIO.md lists the sources, including seven clips assembled from shorter recordings.
+// AUDIO.md lists the sources, including clips assembled from shorter recordings.
 export const tones = ['ma', 'ba', 'yi', 'shi', 'wen', 'xue', 'shui', 'shu', 'li', 'hao']
 const clips = new Map()
 for (const { hanzi, traditional } of words) {
@@ -9,6 +9,10 @@ for (const { hanzi, traditional } of words) {
   clips.set(hanzi, id)
   if (traditional) clips.set(traditional, id)
 }
+// Distinct senses may share a recording.
+clips.set('点~336', clips.get('点'))
+clips.set('花~358', clips.get('花'))
+clips.set('过~351', '8fc7-neutral')
 for (const text of ['中', '文', '生', '木', '汉学']) clips.set(text, fileId(text))
 clips.set('漢學', fileId('汉学'))
 for (const s of tones) {

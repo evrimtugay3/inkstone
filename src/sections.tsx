@@ -4,11 +4,12 @@ import { Reader, LibraryLink } from './library'
 import { practiceSentence } from '../public/collection.js'
 import React, { useEffect, useState } from 'react'
 import { Icon, Glyph, Heading, Save, Sound, type Word } from './components'
-import { levels, legacy } from '../public/levels.js'
-import { words } from '../public/lessons.js'
+import { wordKey, levels, legacy } from '../public/levels.js'
+import { words, patterns } from '../public/lessons.js'
 import { play, stopAudio, hasRecording } from '../public/audio.js'
 import {
   state,
+  preferences,
   day,
   activityTotals,
   deck,
@@ -27,12 +28,14 @@ import { cards } from '../public/app.js'
 import { toast } from '../public/ui.js'
 
 const tags: Record<string, number> = levels
-const levelOne = words.filter((w) => tags[w.hanzi] === 1)
+const levelOne = words.filter((w) => tags[wordKey(w)] === 1)
+const levelTwo = words.filter((w) => tags[wordKey(w)] === 2)
+const curriculum = (n: number) => (n === 2 ? levelTwo : levelOne)
 const links = [
   ['level', 'HSK 1', '300 words · Current syllabus', 'GraduationCap', ''],
+  ['level2', 'HSK 2', '200 words · 125 new characters', 'Layers', 'gold'],
   ['legacy', 'HSK 1 · Legacy', '150 words · Previous syllabus', 'BookOpen', 'blue'],
-  ['grammar', 'Grammar', '34 lessons with practice', 'BookOpenText', 'clay'],
-  ['level2', 'HSK 2 · Preview', '14 words · Next steps', 'Layers', 'gold'],
+  ['grammar', 'Grammar', grammar.length + ' lessons with practice', 'BookOpenText', 'clay'],
 ]
 const guides = [
   ['121', 'Chinese phonetics', 'Headphones', 'clay'],
@@ -41,9 +44,10 @@ const guides = [
   ['113', 'Sentence patterns', 'Languages', ''],
   ['115', 'Introduction to Sinology', 'ScrollText', 'clay'],
 ]
-const known = (w: Word) => state.reviews['Words|' + w.hanzi]
-const topicList = [...new Set(levelOne.map((w) => w.topic))]
-const topicLink = (name: string) => '#courses/topic/' + encodeURIComponent(name)
+const known = (w: Word) => state.reviews['Words|' + wordKey(w)]
+const topics = (n: number) => [...new Set(curriculum(n).map((w) => w.topic))]
+const topicLink = (name: string, level: number) =>
+  (level === 2 ? '#courses/topic2/' : '#courses/topic/') + encodeURIComponent(name)
 
 function Back({ practice = false }) {
   return (
@@ -78,33 +82,38 @@ function Filter({
   )
 }
 export function HskPath() {
-  const count = levelOne.filter(known).length
-  const next = levelOne.find((w) => !known(w))
-  const due = levelOne.filter((w) => known(w)?.due <= Date.now()).length
+  const level = preferences().level
+  const pool = curriculum(level)
+  const count = pool.filter(known).length
+  const next = pool.find((w) => !known(w))
+  const due = pool.filter((w) => known(w)?.due <= Date.now()).length
   return (
     <div className="panel path">
       <div className="grow stack">
         <div className="split">
           <strong>
-            HSK 1{' '}
+            HSK {level}{' '}
             <span className="small">
               {' '}
-              · {count} of {levelOne.length} studied
+              · {count} of {pool.length} studied
             </span>
           </strong>
-          <span className="py">{Math.round((100 * count) / levelOne.length)}%</span>
+          <span className="py">{Math.round((100 * count) / pool.length)}%</span>
         </div>
         <progress
-          aria-label="HSK 1 vocabulary studied"
+          aria-label={'HSK ' + level + ' vocabulary studied'}
           className="track"
-          max={levelOne.length}
+          max={pool.length}
           value={count}
         />
         <small>
           {next ? 'Next topic · ' + next.topic : 'All topics visited'} · {due} due for review
         </small>
       </div>
-      <a className="secondary" href={next ? topicLink(next.topic) : '#courses/level'}>
+      <a
+        className="secondary"
+        href={next ? topicLink(next.topic, level) : level === 2 ? '#courses/level2' : '#courses/level'}
+      >
         {next ? 'Explore topic' : 'Browse words'} <Icon name="ArrowRight" size={16} />
       </a>
     </div>
@@ -114,7 +123,8 @@ export function HskPath() {
 export function Learn() {
   const [, section, topic] = location.hash.split('/')
   if (section === 'read') return <Reader id={topic} />
-  if (section === 'grammar') return <Grammar />
+  if (section === 'grammar' || section === 'grammar2')
+    return <Grammar level={section === 'grammar2' ? 2 : 1} />
   if (section === 'level') return <Vocabulary title="HSK 1" sub="HSK 3.0" list={levelOne} />
   if (section === 'legacy')
     return (
@@ -124,18 +134,22 @@ export function Learn() {
         list={legacy.map((h) => words.find((w) => w.hanzi === h)!).filter(Boolean)}
       />
     )
-  if (section === 'level2')
+  if (section === 'level2') return <Vocabulary title="HSK 2" sub="HSK 3.0" list={levelTwo} />
+  const level =
+    section === 'topic2' || section === 'topics2'
+      ? 2
+      : section === 'topic' || section === 'topics'
+        ? 1
+        : preferences().level
+  const topicList = topics(level)
+  const name = topicList.find((t) => encodeURIComponent(t) === topic)
+  if ((section === 'topic' || section === 'topic2') && name)
     return (
       <Vocabulary
-        title="HSK 2"
-        sub="HSK 3.0 · Preview"
-        list={words.filter((w) => tags[w.hanzi] === 2)}
+        title={name}
+        sub={'HSK ' + level + ' · Vocabulary by topic'}
+        list={curriculum(level).filter((w) => w.topic === name)}
       />
-    )
-  const name = topicList.find((t) => encodeURIComponent(t) === topic)
-  if (section === 'topic' && name)
-    return (
-      <Vocabulary title={name} sub="Vocabulary by topic" list={words.filter((w) => w.topic === name)} />
     )
   return (
     <>
@@ -146,7 +160,11 @@ export function Learn() {
       />
       <div className="grid list">
         {links.map(([key, title, n, i, c]) => (
-          <a key={key} className="row" href={'#courses/' + key}>
+          <a
+            key={key}
+            className="row"
+            href={'#courses/' + (key === 'grammar' && level === 2 ? 'grammar2' : key)}
+          >
             <Glyph name={i} color={c} />
             <span className="grow">
               <strong>{title}</strong>
@@ -161,12 +179,19 @@ export function Learn() {
           <h2>Vocabulary by topic</h2>
           <small>{topicList.length} topics</small>
         </div>
+        <Filter
+          tabs={['HSK 1', 'HSK 2']}
+          value={'HSK ' + level}
+          onChange={(v) => {
+            location.hash = v === 'HSK 2' ? 'courses/topics2' : 'courses/topics'
+          }}
+        />
         <div className="topics">
           {topicList.map((t) => {
-            const list = words.filter((w) => w.topic === t)
+            const list = curriculum(level).filter((w) => w.topic === t)
             const n = list.filter(known).length
             return (
-              <a className="topic" key={t} href={topicLink(t)}>
+              <a className="topic" key={t} href={topicLink(t, level)}>
                 <span className="zh" lang="zh-Hans">
                   {list.find((w) => w.hanzi.length === 1)?.hanzi || list[0].hanzi.slice(0, 1)}
                 </span>
@@ -209,9 +234,9 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
   const [playing, setPlaying] = useState('')
   const [track] = useState(() => ({ id: 0 }))
   const entries: Word[] = deck()
-  const pool = list.map((w) => entries.find((item) => item.hanzi === w.hanzi) || w)
+  const pool = list.map((w) => entries.find((item) => wordKey(item) === wordKey(w)) || w)
   const results: Word[] = search(
-    pool.filter((w) => status === 'All' || learningStatus(w.hanzi) === status),
+    pool.filter((w) => status === 'All' || learningStatus(wordKey(w)) === status),
     q,
   )
   if (sort !== 'Default')
@@ -220,7 +245,7 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
         ? a.pinyin.localeCompare(b.pinyin, 'en')
         : a.english.localeCompare(b.english, 'en'),
     )
-  const batch = picks.length ? pool.filter((w) => picks.includes(w.hanzi)) : results
+  const batch = picks.length ? pool.filter((w) => picks.includes(wordKey(w))) : results
   function stop() {
     track.id++
     stopAudio()
@@ -242,12 +267,12 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
       return
     }
     const token = ++track.id
-    const items = batch.filter((w) => hasRecording(w.hanzi))
+    const items = batch.filter((w) => hasRecording(wordKey(w)))
     if (items.length !== batch.length) toast('Playing available recordings only.')
     for (const w of items) {
       if (token !== track.id) return
-      setPlaying(w.hanzi)
-      if (!(await play(w.hanzi))) break
+      setPlaying(wordKey(w))
+      if (!(await play(wordKey(w)))) break
       await new Promise((r) => setTimeout(r, 650))
     }
     if (token === track.id) setPlaying('')
@@ -273,6 +298,34 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
           {picks.length ? 'Practice selected' : 'Practice words'}
         </button>
       </Heading>
+      {list === levelTwo && (
+        <div role="group" className="level-tools" aria-label="HSK 2 practice">
+          <a href="#courses/grammar2">
+            <Icon name="BookOpenText" />
+            <span>
+              Grammar<small>{grammar.filter((row) => row[0].startsWith('l2-')).length} lessons</small>
+            </span>
+          </a>
+          <a href="#library/hsk2">
+            <Icon name="Library" />
+            <span>
+              Reading<small>{readings.filter((r) => r.level === 'HSK 2').length} dialogues</small>
+            </span>
+          </a>
+          <button data-action="sentence:2">
+            <Icon name="Rows3" />
+            <span>
+              Sentences<small>{patterns.filter((p) => p.course === 'HSK 2').length} exercises</small>
+            </span>
+          </button>
+          <button data-action="write2">
+            <Icon name="Brush" />
+            <span>
+              Hanzi<small>125 characters</small>
+            </span>
+          </button>
+        </div>
+      )}
       <section className="stack">
         <div className="v-controls">
           <label className="lookup">
@@ -349,17 +402,17 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
             </button>
           </div>
           {results.map((w) => (
-            <div className={'vocab-row' + (playing === w.hanzi ? ' speaking' : '')} key={w.hanzi}>
+            <div className={'vocab-row' + (playing === wordKey(w) ? ' speaking' : '')} key={wordKey(w)}>
               <input
                 type="checkbox"
-                aria-label={'Select ' + w.hanzi}
-                checked={picks.includes(w.hanzi)}
-                onChange={() => toggle(w.hanzi)}
+                aria-label={'Select ' + w.hanzi + ' · ' + w.english}
+                checked={picks.includes(wordKey(w))}
+                onChange={() => toggle(wordKey(w))}
               />
               <button
                 className="vocab-cell"
                 onClick={stop}
-                data-action={'details:' + encodeURIComponent(w.hanzi)}
+                data-action={'details:' + encodeURIComponent(wordKey(w))}
               >
                 <span className="zh" lang="zh-Hans">
                   {w.hanzi}
@@ -367,7 +420,9 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
                 {pinyin && <span className="py">{w.pinyin}</span>}
                 {english && <span>{w.english}</span>}
               </button>
-              <small className={'stage ' + learningStatus(w.hanzi)}>{learningStatus(w.hanzi)}</small>
+              <small className={'stage ' + learningStatus(wordKey(w))}>
+                {learningStatus(wordKey(w))}
+              </small>
               <Sound w={w} />
               <Save w={w} />
             </div>
@@ -402,14 +457,18 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
   )
 }
 
-function Grammar() {
+function Grammar({ level }: { level: number }) {
   const [q, setQ] = useState('')
-  const list = grammar.filter((g) => g.join(' ').toLowerCase().includes(q.toLowerCase().trim()))
+  const list = grammar.filter(
+    (g) =>
+      g[0].startsWith('l2-') === (level === 2) &&
+      g.join(' ').toLowerCase().includes(q.toLowerCase().trim()),
+  )
   return (
     <>
       <Back />
       <Heading
-        label="HSK 1"
+        label={'HSK ' + level}
         title="Grammar"
         text="Explore one pattern at a time, then try it in a new sentence."
       >
@@ -422,6 +481,13 @@ function Grammar() {
         </button>
       </Heading>
       <div className="stack">
+        <Filter
+          tabs={['HSK 1', 'HSK 2']}
+          value={'HSK ' + level}
+          onChange={(v) => {
+            location.hash = v === 'HSK 2' ? 'courses/grammar2' : 'courses/grammar'
+          }}
+        />
         <label className="lookup">
           <Icon name="Search" />
           <input
@@ -483,7 +549,7 @@ function reviewTitle(mode: string, id: string | number) {
       .find((p) => p[0] === id || p[3] === id)
       ?.filter((_, i) => i === 0 || i === 3)
       .join(' / ')
-  const w = deck().find((v) => v.hanzi === id)
+  const w = deck().find((v) => wordKey(v) === id)
   return w ? w.hanzi + ' · ' + w.english : id
 }
 function Mistakes() {
@@ -757,11 +823,8 @@ export function Progress() {
   const correct = all.reduce((v, row) => v + (row?.right || 0), 0)
   const seconds = all.reduce((v, row) => v + (row?.seconds || 0), 0)
   const recent = log.filter((row) => row.date >= day(days[0]))
-  const studied = levelOne.filter(known).length
-  const mastered = levelOne.filter((w) => learningStatus(w.hanzi) === 'Mastered').length
   const week = dates.slice(-7)
   const max = Math.max(1, ...week.map((d) => totals[day(d)]?.attempts || 0))
-  const due = levelOne.filter((w) => known(w)?.due <= Date.now()).length
   const missed = reviewSet()
   const mixups = recent.filter((r) => !r.right && r.kind === 'Tones' && r.answer)
   const swaps = new Map<string, number>()
@@ -769,13 +832,18 @@ export function Progress() {
     const label = 'Tone ' + String(m.id).at(-1) + ' heard as ' + m.answer
     swaps.set(label, (swaps.get(label) || 0) + 1)
   }
-  const difficult = topicList
-    .map((topic) => {
-      const vocab = new Set(words.filter((w) => w.topic === topic).map((w) => w.hanzi))
+  const difficult = [1, 2]
+    .flatMap((level) => topics(level).map((topic) => ({ level, topic })))
+    .map(({ level, topic }) => {
+      const vocab = new Set(
+        curriculum(level)
+          .filter((w) => w.topic === topic)
+          .map(wordKey),
+      )
       const rows = recent.filter(
         (a) => ['Words', 'Dictation'].includes(a.kind) && vocab.has(String(a.id)),
       )
-      return { topic, misses: rows.filter((a) => !a.right).length, total: rows.length }
+      return { level, topic, misses: rows.filter((a) => !a.right).length, total: rows.length }
     })
     .filter((row) => row.misses > 0)
     .sort((a, b) => b.misses - a.misses)
@@ -855,18 +923,32 @@ export function Progress() {
               </div>
             </article>
             <article className="panel stack">
-              <div className="split">
-                <h2>HSK 1</h2>
-                <a href="#courses/level" className="text">
-                  Word list <Icon name="ArrowRight" size={16} />
-                </a>
-              </div>
-              <p>
-                {studied} of 300 words studied · {mastered} mastered
-              </p>
-              <progress className="track" aria-label="HSK 1 words studied" value={studied} max={300} />
+              {[1, 2].map((n) => {
+                const list = curriculum(n)
+                const studied = list.filter(known).length
+                const mastered = list.filter((w) => learningStatus(wordKey(w)) === 'Mastered').length
+                const due = list.filter((w) => known(w)?.due <= Date.now()).length
+                return (
+                  <section key={n} className="stack">
+                    <div className="split">
+                      <h2>HSK {n}</h2>
+                      <a className="text" href={n === 2 ? '#courses/level2' : '#courses/level'}>
+                        Word list <Icon name="ArrowRight" size={16} />
+                      </a>
+                    </div>
+                    <p>
+                      {studied} of {list.length} words studied · {mastered} mastered · {due} due now
+                    </p>
+                    <progress
+                      className="track"
+                      aria-label={'HSK ' + n + ' words studied'}
+                      value={studied}
+                      max={list.length}
+                    />
+                  </section>
+                )
+              })}
               <small>
-                {due} due now ·{' '}
                 {new Set(log.filter((a) => a.kind === 'Writing' && a.right).map((a) => a.id)).size}{' '}
                 distinct characters written correctly in recent practice
               </small>
@@ -890,12 +972,12 @@ export function Progress() {
               vocabulary.
             </small>
             <div className="topics">
-              {difficult.map(({ topic, misses, total }) => (
-                <a key={topic} className="topic" href={topicLink(topic)}>
+              {difficult.map(({ level, topic, misses, total }) => (
+                <a key={level + topic} className="topic" href={topicLink(topic, level)}>
                   <span className="grow">
                     <strong>{topic}</strong>
                     <small>
-                      {misses} missed in {total} attempts
+                      HSK {level} · {misses} missed in {total} attempts
                     </small>
                   </span>
                   <Icon name="ChevronRight" size={16} />
