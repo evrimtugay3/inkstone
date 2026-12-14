@@ -1,0 +1,13 @@
+**
+!server.py
+!AUDIO.md
+!gate/
+!gate/**
+!public/
+!public/**
+!src/
+!src/**
+!package.json
+!package-lock.json
+!tsconfig.json
+!build.mjs

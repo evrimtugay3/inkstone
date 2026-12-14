@@ -1,0 +1,17 @@
+private/
+.env
+.env.*
+*.key
+*.dpapi
+*.pem
+dist/
+*.sqlite*
+*.sha256
+inkstone-*.json
+.local/
+node_modules/
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store
+public/river.png

@@ -1,0 +1,191 @@
+"""Run with python -B -m unittest test_server from the project root."""
+
+import hashlib
+import json
+import sqlite3
+import threading
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from server import InkstoneServer, MAX_STATE_BYTES, TTL
+
+
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        # Never run tests against a database configured by the caller.
+        self.enterContext(patch.dict("os.environ", INKSTONE_DB=":memory:"))
+        self.start_server()
+
+    def start_server(self):
+        digest = hashlib.sha256(b"x" * 43).hexdigest().encode()
+        self.app = InkstoneServer(("127.0.0.1", 0), digest, "https://study.example")
+        self.addCleanup(self.app.server_close)
+        threading.Thread(target=self.app.serve_forever, args=(0.02,), daemon=True).start()
+        self.addCleanup(self.app.shutdown)
+
+    def request(self, path, method="GET", body=None, **headers):
+        conn = HTTPConnection(*self.app.server_address, timeout=3)
+        try:
+            conn.request(method, path, body, {"Host": self.app.host, **headers})
+            response = conn.getresponse()
+            return response.status, response.headers, response.read()
+        finally:
+            conn.close()
+
+    def login(self, key="x" * 43, **headers):
+        defaults = {"Origin": self.app.origin, "Content-Type": "application/json"}
+        return self.request("/api/login", "POST", json.dumps({"key": key}), **{**defaults, **headers})
+
+    def cookie(self):
+        return self.login()[1]["Set-Cookie"].split(";")[0]
+
+    def save(self, cookie, version, data):
+        body = json.dumps({"version": version, "data": data}, ensure_ascii=False).encode()
+        return self.request("/api/state", "PUT", body, Origin=self.app.origin, Cookie=cookie,
+                            **{"Content-Type": "application/json; charset=utf-8"})
+
+    def load(self, cookie):
+        status, headers, body = self.request("/api/state", Cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertIn("no-store", headers["Cache-Control"])
+        return json.loads(body)
+
+    def test_state_access(self):
+        cookie = self.cookie()
+        for method in ("GET", "HEAD", "PUT"):
+            for changes, code in [
+                ({"Cookie": ""}, 401),
+                ({"Cookie": cookie + "; " + cookie}, 401),
+                ({"Origin": "https://other.example"}, 403),
+                ({"Host": "other.example"}, 403),
+                ({"Sec-Fetch-Site": "cross-site"}, 403),
+            ]:
+                with self.subTest(method=method, headers=list(changes)):
+                    headers = {"Origin": self.app.origin, "Cookie": cookie, **changes}
+                    self.assertEqual(self.request("/api/state", method, **headers)[0], code)
+        self.assertEqual(self.request("/api/state", "PUT", Cookie=cookie)[0], 403)
+        self.assertEqual(self.request("/api/state", "HEAD", Cookie=cookie)[2], b"")
+        self.assertEqual(self.request("/api/logout", "POST", Cookie=cookie, Origin=self.app.origin)[0], 200)
+        self.assertEqual(self.request("/api/state", Cookie=cookie)[0], 401)
+        self.assertEqual(self.save(cookie, 0, {})[0], 401)
+
+    def test_state_round_trip_and_conflict(self):
+        first, second = self.cookie(), self.cookie()
+        self.assertEqual(self.load(first), {"version": 0, "data": None})
+        data = {"notes": ["学生", "xuésheng", "it's a word"], "cards": {"1": [False, 3, None]}}
+        status, _, body = self.save(first, 0, data)
+        self.assertEqual((status, json.loads(body)), (200, {"version": 1}))
+        status, _, body = self.save(second, 0, {"notes": []})
+        self.assertEqual((status, json.loads(body)["version"]), (409, 1))
+        self.assertEqual(self.load(second), {"version": 1, "data": data})
+        self.assertEqual(self.save(second, 1, {})[0], 200)
+        self.assertEqual(self.load(first), {"version": 2, "data": {}})
+
+    def test_simultaneous_saves(self):
+        cookie = self.cookie()
+        barrier = threading.Barrier(2, timeout=3)
+
+        def save_from_device(device):
+            barrier.wait()
+            return self.save(cookie, 0, {"device": device})[0]
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(save_from_device, [0, 1]))
+        self.assertCountEqual(results, [200, 409])
+        self.assertEqual(self.load(cookie), {"version": 1, "data": {"device": results.index(200)}})
+
+    def test_state_survives_restart_but_cookie_does_not(self):
+        folder = self.enterContext(TemporaryDirectory())
+        with patch.dict("os.environ", INKSTONE_DB=str(Path(folder) / "state.sqlite3")):
+            self.start_server()
+            cookie = self.cookie()
+            self.assertEqual(self.save(cookie, 0, {"word": "老师"})[0], 200)
+            self.app.shutdown()
+            self.app.server_close()
+            self.start_server()
+            self.assertEqual(self.request("/api/state", Cookie=cookie)[0], 401)
+            self.assertEqual(self.load(self.cookie()), {"version": 1, "data": {"word": "老师"}})
+
+    def test_invalid_state(self):
+        cookie = self.cookie()
+        headers = {"Cookie": cookie, "Origin": self.app.origin, "Content-Type": "application/json"}
+        for body in [
+            b"", b"\xff", b"[]", b"null", b"{}", b'{"version":0,"data":null}',
+            b'{"version":false,"data":{}}', b'{"version":0.0,"data":{}}',
+            b'{"version":-1,"data":{}}', b'{"version":9223372036854775808,"data":{}}',
+            b'{"version":0,"data":[]}', b'{"version":0,"data":{},"extra":true}',
+            b'{"version":0,"data":{},"data":{}}', b'{"version":0,"data":{"value":NaN}}',
+            b'{"version":0,"data":{"value":1e999}}', b'{"version":0,"data":{"word":"\\ud800"}}',
+        ]:
+            with self.subTest(body=body):
+                self.assertEqual(self.request("/api/state", "PUT", body, **headers)[0], 400)
+        for changes, expected in [
+            ({"Content-Type": "text/plain"}, 415),
+            ({"Content-Type": "application/json; charset=iso-8859-1"}, 415),
+            ({"Content-Encoding": "gzip"}, 415),
+            ({"Transfer-Encoding": "chunked"}, 400),
+            ({"Content-Length": "-1"}, 400),
+            ({"Content-Length": str(MAX_STATE_BYTES + 1)}, 413),
+        ]:
+            with self.subTest(changes=changes):
+                result = self.request("/api/state", "PUT", b"", **{**headers, **changes})
+                self.assertEqual(result[0], expected)
+        self.assertEqual(self.load(cookie), {"version": 0, "data": None})
+        body = b'{"version":0,"data":{}}'.ljust(MAX_STATE_BYTES)
+        self.assertEqual(self.request("/api/state", "PUT", body, **headers)[0], 200)
+
+    def test_storage_failure(self):
+        cookie = self.cookie()
+        with patch.object(self.app.state, "save", side_effect=sqlite3.OperationalError("private details")):
+            status, _, body = self.save(cookie, 0, {})
+            self.assertEqual(status, 503)
+            self.assertNotIn(b"private details", body)
+        self.assertEqual(self.load(cookie), {"version": 0, "data": None})
+
+    def test_gate(self):
+        self.assertIn(b"Access key", self.request("/")[2])
+        for path in ["/gate/login.css", "/gate/login.js", "/seal.svg", "/vendor/dm-sans.woff2"]:
+            self.assertEqual(self.request(path)[0], 200)
+        for path in ["/lessons.js", "/AUDIO.md", "/audio/ma1.mp3"]:
+            self.assertEqual(self.request(path)[0], 401)
+        self.assertFalse(json.loads(self.request("/api/session")[2])["authenticated"])
+        self.assertEqual(self.login("wrong")[0], 401)
+        self.assertEqual(self.login(Origin="https://other.example")[0], 403)
+        self.assertEqual(self.login(Host="other.example")[0], 403)
+        self.assertEqual(self.request("/api/login", "POST")[0], 403)
+
+    def test_authenticated(self):
+        status, headers, _ = self.login()
+        self.assertEqual(status, 200)
+        cookie = headers["Set-Cookie"]
+        for option in ["HttpOnly", "Secure", "SameSite=Strict", "Path=/", f"Max-Age={TTL}"]:
+            self.assertIn(option, cookie)
+        session = {"Cookie": cookie.split(";")[0]}
+        self.assertTrue(json.loads(self.request("/api/session", **session)[2])["authenticated"])
+        self.assertIn(b"app.js", self.request("/", **session)[2])
+        self.assertEqual(self.request("/AUDIO.md", **session)[0], 200)
+        self.assertEqual(self.request("/lessons.js?version=1", **session)[0], 200)
+        status, headers, body = self.request("/audio/ma1.mp3", Range="bytes=0-1", **session)
+        self.assertEqual((status, len(body)), (206, 2))
+        self.assertIn("no-store", headers["Cache-Control"])
+        for path in ["/server.py", "/../server.py", "/%2e%2e/server.py", "/gate/index.html", "/ARTWORK.md"]:
+            self.assertEqual(self.request(path, **session)[0], 404)
+        self.assertEqual(self.request("/api/logout", "POST", **session)[0], 403)
+        status, headers, _ = self.request("/api/logout", "POST", Origin=self.app.origin, **session)
+        self.assertEqual(status, 200)
+        self.assertIn("Max-Age=0", headers["Set-Cookie"])
+        self.assertEqual(self.request("/lessons.js", **session)[0], 401)
+
+    def test_expiry(self):
+        with patch("server.time.monotonic", return_value=42):
+            cookie = self.app.sessions.login(b"x" * 43)
+        with patch("server.time.monotonic", return_value=42 + TTL):
+            self.assertFalse(self.app.sessions.verify("__Host-inkstone=" + cookie))
+
+
+if __name__ == "__main__":
+    unittest.main()

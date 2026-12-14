@@ -1,0 +1,28 @@
+services:
+  inkstone:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      INKSTONE_DB: /data/study.sqlite
+      INKSTONE_ORIGIN: ${INKSTONE_ORIGIN:?Set the public HTTPS origin, without a trailing slash}
+    volumes:
+      - study:/data
+      - type: bind
+        source: ./private/access.sha256
+        target: /run/secrets/inkstone_digest
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      proxy:
+        aliases: [inkstone-study]
+volumes:
+  study:
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?Choose the reverse proxy network}

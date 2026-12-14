@@ -1,0 +1,172 @@
+/* Loaded after style.css. The paper writing surface keeps its original ink colors. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --cream: #101916;
+  --paper: #192521;
+  --fg: #f1f3e9;
+  --muted: #b0bfb6;
+  --line: #33463e;
+  --leaf: #263f35;
+  --pine: #a1ddbc;
+  --rust: #ffad90;
+  --red: #ff997a;
+  --on-pine: #10291e;
+  --pine-hover: #bdebcf;
+  --raised: #21312b;
+  --field-border: #6b8779;
+  --hover: #23392f;
+  --hue: var(--pine);
+  --wash: var(--leaf);
+  --caution-bg: #382f20;
+  --caution-fg: #efd39b;
+  --error-bg: #422923;
+  --error-fg: #ffb99f;
+}
+
+html[data-theme='dark'] ::selection {
+  color: var(--on-pine);
+  background: var(--pine);
+}
+html[data-theme='dark'] :focus-visible {
+  outline-color: var(--pine);
+}
+html[data-theme='dark'] header {
+  background: #14201c;
+}
+html[data-theme='dark'] .seal {
+  background: #b74f38;
+  color: white;
+}
+html[data-theme='dark'] .tools .icon:last-child:hover {
+  background: #344e42;
+}
+html[data-theme='dark'] .clay {
+  --hue: #ffaf91;
+  --wash: #422d26;
+}
+html[data-theme='dark'] .blue {
+  --hue: #a8cce9;
+  --wash: #253844;
+}
+html[data-theme='dark'] .gold {
+  --hue: #eac37d;
+  --wash: #3d3422;
+}
+
+/* Keep the sun and boat visible while shading the area underneath the greeting. */
+html[data-theme='dark'] .hero {
+  background: #172824;
+  color: #fff8e9;
+}
+html[data-theme='dark'] .hero::before {
+  filter: brightness(0.78) saturate(0.86);
+}
+html[data-theme='dark'] .hero::after {
+  background: linear-gradient(
+    90deg,
+    #172824fa,
+    #172824de 25%,
+    #172824ba max(36%, 360px),
+    #17282420 max(65%, 505px),
+    #1728240d
+  );
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #f9edcc1c;
+}
+html[data-theme='dark'] .hero :is(p, .tag) {
+  color: #e4ebdf;
+}
+
+@media (max-width: 820px) {
+  html[data-theme='dark'] nav {
+    background: #14201cf2;
+  }
+}
+@media (max-width: 580px) {
+  html[data-theme='dark'] .hero::after {
+    background:
+      linear-gradient(#172824 30%, #172824c9 42%, #17282400 77%),
+      linear-gradient(96deg, #1728248c, #17282400 76%);
+  }
+}
+
+html[data-theme='dark'] :is(.primary, .speaker, .toast) {
+  background: var(--pine);
+  color: var(--on-pine);
+}
+html[data-theme='dark'] :is(.primary, .speaker):hover:not(:disabled) {
+  background: var(--pine-hover);
+  color: var(--on-pine);
+}
+html[data-theme='dark'] .speaker.playing {
+  box-shadow: 0 0 0 9px var(--leaf);
+}
+html[data-theme='dark'] .say {
+  background: var(--leaf);
+}
+html[data-theme='dark'] .row {
+  background: var(--paper);
+}
+html[data-theme='dark'] :is(.secondary, .choice, .chip) {
+  background: var(--raised);
+  border-color: var(--field-border);
+}
+html[data-theme='dark'] :is(.secondary, .tile, .row, .choice, .chip):hover:not(:disabled) {
+  background: var(--hover);
+  border-color: #79a88e;
+  color: var(--pine-hover);
+  box-shadow: 0 4px 14px #0002;
+}
+html[data-theme='dark'] :is(.chip.active, .choice.good) {
+  background: var(--leaf);
+  border-color: var(--pine);
+  color: var(--pine);
+}
+html[data-theme='dark'] .target {
+  border-color: var(--field-border);
+}
+html[data-theme='dark'] .inkbox {
+  color-scheme: light;
+  color: #25382f;
+}
+
+html[data-theme='dark'] dialog {
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 80px #0007;
+}
+html[data-theme='dark'] dialog::backdrop {
+  background: #040907a8;
+}
+html[data-theme='dark'] .modal-head {
+  background: var(--paper);
+}
+html[data-theme='dark'] :is(.lookup, .entry input, .entry textarea, .entry select) {
+  background: var(--cream);
+  border-color: var(--field-border);
+}
+html[data-theme='dark'] ::placeholder {
+  color: #9aada1;
+  opacity: 1;
+}
+html[data-theme='dark'] .lookup:focus-within {
+  border-color: var(--pine);
+  box-shadow: 0 0 0 2px var(--leaf);
+}
+html[data-theme='dark'] .help {
+  background: var(--caution-bg);
+  color: var(--caution-fg);
+}
+html[data-theme='dark'] .help.good {
+  background: var(--leaf);
+  color: var(--pine);
+}
+html[data-theme='dark'] :is(.bad, .choice.bad:disabled) {
+  background: var(--error-bg);
+  border-color: var(--red);
+  color: var(--error-fg);
+}
+html[data-theme='dark'] .choice.bad svg {
+  color: var(--red);
+}
