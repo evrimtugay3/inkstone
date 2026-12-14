@@ -171,6 +171,11 @@ class StateStore:
             if not row:
                 raise ValueError("Unknown profile.")
             snapshot = json.loads(row[0]) or {}
+            if "shelf" in snapshot:
+                snapshot["shelf"] = {
+                    key: dict(place=0, bookmarked=True, finished=False, recent=0)
+                    for key, item in snapshot["shelf"].items() if item.get("bookmarked")
+                }
             snapshot.update(log=[], reviews={}, daily=None, totals={})
             notebook = secrets.token_hex(16)
             self.db.execute(

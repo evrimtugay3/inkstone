@@ -4,22 +4,30 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 ![Inkstone in dark mode with the daily session and practice tools](docs/inkstone.png)
 
+See the [reading library](docs/library.png) and [sentence breakdown](docs/translate.png) in version 2.1.
+
 ## Studying
 
 - **Today** builds a short session around due cards and new words, with a tone question, a sentence and a character. Your place syncs across devices.
-- **Learn** includes 28 vocabulary topics, 34 grammar lessons, six original short readings with tappable words and comprehension checks, and five introductory study guides. Hide Pinyin or meanings, play a list, bookmark words or save your selection as a deck.
-- **Practice** offers six flashcard directions, single and paired tones, dictation, stroke order, sentence building and 15 pairs of similar characters. Flashcards put the translation first. Use Space to reveal and 1–4 to rate. After revealing, swipe left for Again or right for Good. Again schedules a ten-minute retry. Hard, Good and Easy use the card’s review history.
+- **Learn** includes 28 vocabulary topics, 34 grammar lessons and five introductory study guides. Hide Pinyin or meanings, play a list, bookmark words or save your selection as a deck.
+- **Library** contains 26 original stories and dialogues at three reading levels. Read the four bookshop episodes in sequence, tap a word, listen to each line, or reveal Pinyin and English. The reader remembers the last line you studied. Three comprehension questions per text link answers to the relevant sentence.
+- **Translate** matches Chinese and English course examples and beginner sentence patterns. For unfamiliar Chinese it segments the text and shows individual definitions. Look up simplified or traditional characters, English words, or Pinyin with or without tones. The dictionary loads locally when first used. Input stays in the browser. Saving a word or sentence adds it to the synced notebook.
+- **Practice** offers six flashcard directions, single and paired tones, dictation, stroke order and sentence building. Confusing words compares 15 pairs of similar characters and 10 pairs of words in context. Flashcards put the translation first. Use Space to reveal and 1–4 to rate. After revealing, swipe left for Again or right for Good. Again schedules a ten-minute retry. Hard, Good and Easy use the card’s review history.
 - **Mistake Notebook** groups unresolved misses by skill. A successful first try clears the item. Pen exercises, including handwritten dictation, count toward writing statistics only.
-- **Notebook** supports simplified and traditional characters, Pinyin and English search. Add examples and class notes or create a new deck from your results.
+- **Notebook** supports simplified and traditional characters, Pinyin and English search. Add examples and class notes or create a new deck from your results. Open Saved sentences to rebuild a line from its words.
 - **Progress** shows active study time, first tries by skill, difficult topics, HSK coverage and a year of activity. Skill details use the most recent 3,000 attempts. Daily totals persist independently. Active time starts with v2 and counts the time a completed question was visible, capped at five minutes per question.
 
 The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) and the [legacy HSK 2.0 list](https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx) share 146 headwords at Level 1. Inkstone includes all 300 current and 150 legacy entries. The collection has 317 distinct cards, including a Level 2 preview. The handwriting picker includes the 246 Level 1 recognition characters and 100 writing characters shared across the first two levels. Lessons are independent practice materials.
 
-All vocabulary has bundled [recordings](AUDIO.md). Seven compound clips combine recordings by the same speaker. Personal additions may use a locally installed Mandarin voice. In Record and compare, microphone access begins only on request. Your recording stays in browser memory and is discarded on closing the panel.
+All course vocabulary has bundled [recordings](AUDIO.md). Seven compound clips combine recordings by the same speaker. Personal additions may use a locally installed Mandarin voice. In Record and compare, microphone access begins only on request. Your recording stays in browser memory and is discarded on closing the panel.
+
+## Dictionary
+
+The [CC-CEDICT contributors](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) provide the Chinese–English dictionary through MDBG under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The bundled snapshot contains 125,576 entries. See the [dictionary notice](public/vendor/cedict-NOTICE.txt) for source, date and license details. The app formats Pinyin, ranks results and selects likely word boundaries in a background worker. A word can have several meanings and readings. Check the individual entries when the context is ambiguous.
 
 ## Offline study
 
-Sign in on a **private device**. Choose **Settings → Download for offline use** and wait for confirmation before disconnecting. The app caches lessons, fonts, recordings and a browser-local copy of the notebook. Anyone using this browser profile can access that copy during the session. Offline access expires with the login session. A disconnected device cannot learn about a server-side revocation until it reconnects.
+Sign in on a **private device**. Choose **Settings → Download for offline use** and wait for confirmation before disconnecting. The app caches lessons, the dictionary, fonts, recordings and a browser-local copy of the notebook. Anyone using this browser profile can access that copy during the session. Offline access expires with the login session. A disconnected device cannot learn about a server-side revocation until it reconnects.
 
 Changes sync when the app reconnects. If another device saved the same revision first, export your changes before loading the server copy. Settings also offers JSON export and import, including v1 backups. Signing out requires a connection and removes downloaded study data. Clearing browser storage manually can erase unsynced edits.
 

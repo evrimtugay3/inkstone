@@ -1,3 +1,6 @@
+import { Library, LibraryLink } from './library'
+import { Translate, SavedSentences } from './translate'
+import { sentences } from '../public/collection.js'
 import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { motion, MotionConfig } from 'motion/react'
@@ -32,6 +35,7 @@ const pages = [
   ['today', 'Today', 'Sun'],
   ['courses', 'Learn', 'BookOpen'],
   ['practice', 'Practice', 'Layers'],
+  ['library', 'Library', 'Library'],
   ['notebook', 'Notebook', 'NotebookPen'],
   ['progress', 'Progress', 'ChartNoAxesColumn'],
 ]
@@ -169,6 +173,7 @@ function Today() {
       <section className="group course-list">
         <h2>Your learning path</h2>
         <HskPath />
+        <LibraryLink />
       </section>
     </>
   )
@@ -221,6 +226,10 @@ document.addEventListener('personal-words', () => {
   personal = true
 })
 function Notebook() {
+  if (location.hash === '#notebook/sentences') return <SavedSentences />
+  return <WordNotebook />
+}
+function WordNotebook() {
   const [q, setQ] = useState(''),
     [tab, setTab] = useState('All words')
   const [course, setCourse] = useState(''),
@@ -251,10 +260,16 @@ function Notebook() {
         title="Notebook"
         text="Search vocabulary or add your own examples from class."
       >
-        <button data-action="add" className="primary">
-          <Icon name="Plus" />
-          Add word
-        </button>
+        <div className="flex flex-wrap">
+          <a className="secondary" href="#notebook/sentences">
+            <Icon name="Rows3" size={17} />
+            Sentences · {sentences().length}
+          </a>
+          <button data-action="add" className="primary">
+            <Icon name="Plus" />
+            Add word
+          </button>
+        </div>
       </Heading>
       <section className="stack">
         <label className="lookup">
@@ -402,11 +417,13 @@ function Sync() {
   )
 }
 const view = () => [
-  ...(pages.find((p) => location.hash.split('/')[0] === '#' + p[0]) ?? pages[0]),
+  ...(location.hash === '#translate'
+    ? ['translate', 'Translate', 'Languages']
+    : (pages.find((p) => location.hash.split('/')[0] === '#' + p[0]) ?? pages[0])),
   location.hash,
 ]
 function App() {
-  const [[section, name, route], setPage] = useState(view)
+  const [[section, name, , route], setPage] = useState(view)
   const [, repaint] = useState(0)
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme !== 'light')
   useEffect(() => {
@@ -443,6 +460,8 @@ function App() {
       practice: Practice,
       notebook: Notebook,
       progress: Progress,
+      library: Library,
+      translate: Translate,
     } as Record<string, () => React.ReactElement>
   )[section]
   return (
@@ -462,6 +481,16 @@ function App() {
             ))}
           </nav>
           <div className="tools">
+            <a
+              href="#translate"
+              className="open-translator"
+              aria-label="Translate"
+              title="Translate"
+              aria-current={section === 'translate' ? 'page' : undefined}
+            >
+              <Icon name="Languages" />
+              <span>Translate</span>
+            </a>
             <Tool action="search" name="Search" label="Search vocabulary" />
             <button
               className="icon"

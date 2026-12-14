@@ -4,3 +4,4 @@
 *.png binary
 *.woff2 binary
 public/vendor/ARPHICPL.TXT -text
+*.gz binary

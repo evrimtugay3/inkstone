@@ -225,16 +225,27 @@ test('all two-syllable tone prompts agree with the lexicon, including unstressed
   }
 })
 
-test('reading passages use only linked HSK 1 vocabulary and have a supporting sentence', async () => {
+test('all reading passages use linked HSK 1 vocabulary and support each answer', async () => {
   const { readings } = await import('../public/readings.js')
   const { levels } = await import('../public/levels.js')
-  assert.equal(new Set(readings.map((r) => r.id)).size, 6)
+  assert.equal(readings.length, 26)
+  assert.equal(new Set(readings.map((r) => r.id)).size, readings.length)
   for (const page of readings) {
     for (const { tokens, py, en } of page.lines) {
-      assert.ok(py && en)
-      for (const token of tokens)
-        if (/\p{Script=Han}/u.test(token)) assert.equal(levels[token], 1, token)
+      assert.ok(py.trim() && en.trim(), page.id)
+      for (const token of tokens) {
+        if (!/^\p{P}$/u.test(token)) assert.equal(levels[token], 1, page.id + ' ' + token)
+      }
     }
-    assert.ok(page.lines[page.evidence].tokens.join('').includes(page.answer))
+    assert.equal(page.questions.length, 3, page.id)
+    assert.equal(new Set(page.questions.map((q) => q.question)).size, 3, page.id)
+    for (const { question, answer, other, evidence } of page.questions) {
+      assert.match(question, /\?$/, page.id)
+      assert.match(answer, /^\p{Script=Han}+$/u, question)
+      assert.match(other, /^\p{Script=Han}+$/u, question)
+      assert.notEqual(answer, other, question)
+      assert.ok(Number.isInteger(evidence) && page.lines[evidence], question)
+      assert.ok(page.lines[evidence].tokens.join('').includes(answer), question)
+    }
   }
 })

@@ -1,7 +1,9 @@
+import { Reader, LibraryLink } from './library'
+import { practiceSentence } from '../public/collection.js'
 import React, { useEffect, useState } from 'react'
 import { Icon, Glyph, Heading, Save, Sound, type Word } from './components'
 import { levels, legacy } from '../public/levels.js'
-import { words, patterns } from '../public/lessons.js'
+import { words } from '../public/lessons.js'
 import { play, stopAudio, hasRecording } from '../public/audio.js'
 import {
   state,
@@ -16,6 +18,7 @@ import {
 import { readings } from '../public/readings.js'
 import { strokes } from '../public/strokes.js'
 import { grammar, pairs, tonePairs } from '../public/material.js'
+import { usagePairs, usageItem } from '../public/usage.js'
 import { reviewSet, start } from '../public/sessions.js'
 import { createDeck } from '../public/flash.js'
 import { cards } from '../public/app.js'
@@ -177,7 +180,7 @@ export function Learn() {
           })}
         </div>
       </section>
-      <ReadingList />
+      <LibraryLink />
       <section className="group course-list">
         <h2>Study guides</h2>
         <div className="grid list">
@@ -301,10 +304,10 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
             </label>
           </div>
         </div>
-        {(readings as Reading[])
+        {readings
           .filter((r) => r.topic === title)
           .map((r) => (
-            <a className="row" href={'#courses/read/' + r.id} key={r.id}>
+            <a className="row" href={'#library/' + r.id} key={r.id}>
               <Glyph name="BookOpenText" color="gold" />
               <span className="grow">
                 <strong>{r.title}</strong>
@@ -457,12 +460,16 @@ function Grammar() {
 }
 
 function reviewTitle(mode: string, id: string | number) {
-  if (mode === 'Sentences') return patterns[Number(id)]?.en
+  if (mode === 'Sentences') return practiceSentence(id)?.en
   if (mode === 'Tones') return String(id).slice(0, -1) + ' · Tone ' + String(id).slice(-1)
   if (mode === 'Tone pairs')
     return id + ' · ' + (tonePairs as Record<string, string>)[id]?.split('').join(' + ')
-  if (mode === 'Reading') return readings.find((r) => r.id === id)?.title
+  if (mode === 'Reading') return readings.find((r) => r.id === String(id).split('~')[0])?.title
   if (mode === 'Grammar') return grammar.find((g) => g[0] === id)?.[1]
+  if (mode === 'Confusing words' && String(id).startsWith('usage-')) {
+    const item = usageItem(id)
+    return item ? item.word + ' / ' + item.other + ' · ' + item.gap : 'Word usage'
+  }
   if (mode === 'Confusing words')
     return pairs
       .find((p) => p[0] === id || p[3] === id)
@@ -590,8 +597,11 @@ function Contrast({ h }: { h: string }) {
   )
 }
 export function ExtraPractice() {
+  const [tab, setTab] = useState('Characters')
   if (location.hash !== '#practice/pairs') return <Mistakes />
-  const exercises = pairs.flatMap((p) => [p[0], p[3]])
+  const usage = tab === 'Word usage'
+  const exercises = () =>
+    usage ? usagePairs.map(({ items }) => shuffle(items)[0].id) : pairs.flatMap((p) => [p[0], p[3]])
   const trouble = (p: string[]) =>
     state.log.filter(
       (r) => r.kind === 'Confusing words' && !r.right && (r.id === p[0] || r.id === p[3]),
@@ -600,63 +610,114 @@ export function ExtraPractice() {
     <>
       <Back practice />
       <Heading
-        label="Character contrasts"
+        label={usage ? 'Word choice' : 'Character contrasts'}
         title="Confusing words"
-        text="Compare the highlighted strokes. Tap a character to see how it’s written."
+        text={
+          usage
+            ? 'Compare the examples, then choose the word that fits a new sentence.'
+            : 'Compare the highlighted strokes. Tap a character to see how it’s written.'
+        }
       >
         <button
           className="primary"
           onClick={() =>
             start(
-              shuffle(exercises)
+              shuffle(exercises())
                 .slice(0, 10)
                 .map((h: string) => ['Confusing words', h]),
-              'Confusing words',
+              usage ? 'Word usage' : 'Confusing words',
             )
           }
         >
           Practice 10 <Icon name="ArrowRight" size={17} />
         </button>
       </Heading>
-      <div className="grid list">
-        {[...pairs]
-          .sort((a, b) => trouble(b) - trouble(a))
-          .map((pair) => (
-            <article key={pair[0]} className="panel stack comparison">
-              <div className="duo">
-                {[0, 3].map((i) => (
-                  <div key={i}>
-                    <Contrast h={pair[i]} />
-                    <div className="center">
-                      <span className="py">{pair[i + 1]}</span>
-                      {hasRecording(pair[i]) && (
-                        <button
-                          data-action={'hear:' + encodeURIComponent(pair[i])}
-                          className="say"
-                          aria-label={'Play ' + pair[i]}
-                        >
-                          <Icon name="Volume2" size={16} />
-                        </button>
-                      )}
+      <Filter tabs={['Characters', 'Word usage']} value={tab} onChange={setTab} />
+      <div className="grid list mt-4">
+        {usage
+          ? usagePairs.map(({ key, items, note }) => (
+              <article key={key} className="panel stack comparison">
+                <div className="duo">
+                  {items.map((item) => (
+                    <div key={item.id}>
+                      <span className="zh" lang="zh-Hans">
+                        {item.word}
+                      </span>
+                      <div className="center">
+                        <span className="py">{item.pinyin}</span>
+                        {hasRecording(item.word) && (
+                          <button
+                            data-action={'hear:' + encodeURIComponent(item.word)}
+                            className="say"
+                            aria-label={'Play ' + item.word}
+                          >
+                            <Icon name="Volume2" size={16} />
+                          </button>
+                        )}
+                      </div>
+                      <small>{item.meaning}</small>
                     </div>
-                    <small>{pair[i + 2]}</small>
+                  ))}
+                </div>
+                <div className="stack">
+                  <p>{note}</p>
+                  {items.map((item) => (
+                    <div key={item.id}>
+                      <div className="zh" lang="zh-Hans">
+                        {item.example}
+                      </div>
+                      <small>{item.translation}</small>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  className="text"
+                  onClick={() =>
+                    start(shuffle(items.map((item) => ['Confusing words', item.id])), 'Word usage')
+                  }
+                >
+                  Practice pair <Icon name="ArrowRight" size={16} />
+                </button>
+              </article>
+            ))
+          : [...pairs]
+              .sort((a, b) => trouble(b) - trouble(a))
+              .map((pair) => (
+                <article key={pair[0]} className="panel stack comparison">
+                  <div className="duo">
+                    {[0, 3].map((i) => (
+                      <div key={i}>
+                        <Contrast h={pair[i]} />
+                        <div className="center">
+                          <span className="py">{pair[i + 1]}</span>
+                          {hasRecording(pair[i]) && (
+                            <button
+                              data-action={'hear:' + encodeURIComponent(pair[i])}
+                              className="say"
+                              aria-label={'Play ' + pair[i]}
+                            >
+                              <Icon name="Volume2" size={16} />
+                            </button>
+                          )}
+                        </div>
+                        <small>{pair[i + 2]}</small>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <p>{pair[6]}</p>
-              <button
-                className="text"
-                onClick={() =>
-                  start(
-                    shuffle([pair[0], pair[3]]).map((h: string) => ['Confusing words', h]),
-                    'Confusing words',
-                  )
-                }
-              >
-                Practice pair <Icon name="ArrowRight" size={16} />
-              </button>
-            </article>
-          ))}
+                  <p>{pair[6]}</p>
+                  <button
+                    className="text"
+                    onClick={() =>
+                      start(
+                        shuffle([pair[0], pair[3]]).map((h: string) => ['Confusing words', h]),
+                        'Confusing words',
+                      )
+                    }
+                  >
+                    Practice pair <Icon name="ArrowRight" size={16} />
+                  </button>
+                </article>
+              ))}
       </div>
     </>
   )
@@ -871,111 +932,6 @@ export function Progress() {
           </div>
         </article>
       </div>
-    </>
-  )
-}
-
-type Reading = {
-  id: string
-  title: string
-  topic: string
-  question: string
-  answer: string
-  other: string
-  evidence: number
-  lines: { tokens: string[]; en: string; py: string }[]
-}
-function vocabulary(page: Reading) {
-  const tokens = [...new Set(page.lines.flatMap((row) => row.tokens))]
-  return levelOne.filter((w) => tokens.includes(w.hanzi))
-}
-function ReadingList() {
-  return (
-    <section className="group course-list">
-      <h2>Guided reading</h2>
-      <div className="grid list">
-        {(readings as Reading[]).map((r) => {
-          const list = vocabulary(r)
-          return (
-            <a key={r.id} className="row" href={'#courses/read/' + r.id}>
-              <Glyph name="BookOpenText" color="gold" />
-              <span className="grow">
-                <strong>{r.title}</strong>
-                <small>
-                  {r.topic} · {list.filter(known).length} / {list.length} words studied
-                </small>
-              </span>
-              <Icon
-                name={state.reviews['Reading|' + r.id]?.level ? 'CircleCheck' : 'ChevronRight'}
-                size={17}
-              />
-            </a>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-function Reader({ id }: { id: string }) {
-  const [py, setPy] = useState(true),
-    [en, setEn] = useState(false)
-  const r = (readings as Reading[]).find((page) => page.id === id) || (readings[0] as Reading)
-  const list = vocabulary(r)
-  const fresh = list.filter((w) => !known(w))
-  return (
-    <>
-      <Back />
-      <Heading
-        label={'Guided reading · ' + r.topic}
-        title={r.title}
-        text="Tap a word to hear it, see its meaning or save it."
-      >
-        <button className="secondary" onClick={() => cards(fresh.length ? fresh : list)}>
-          {fresh.length ? 'Study ' + fresh.length + ' new words' : 'Review words'}
-        </button>
-      </Heading>
-      <article className="panel reader">
-        <div className="split wrap-tools">
-          <span className="small">
-            {list.length - fresh.length} of {list.length} words studied
-          </span>
-          <div className="flex switches">
-            <label>
-              <input type="checkbox" checked={py} onChange={() => setPy(!py)} /> Pinyin
-            </label>
-            <label>
-              <input type="checkbox" checked={en} onChange={() => setEn(!en)} /> Translation
-            </label>
-          </div>
-        </div>
-        {r.lines.map(({ tokens, py: reading, en: translation }, i) => (
-          <div className="reader-line" key={i}>
-            <div className="zh" lang="zh-Hans">
-              {tokens.map((t, j) =>
-                list.some((w) => w.hanzi === t) ? (
-                  <button
-                    key={j}
-                    data-action={'details:' + encodeURIComponent(t)}
-                    className={fresh.some((w) => w.hanzi === t) ? 'fresh' : ''}
-                  >
-                    {t}
-                  </button>
-                ) : (
-                  t
-                ),
-              )}
-            </div>
-            {py && <p className="py">{reading}</p>}
-            {en && <p>{translation}</p>}
-          </div>
-        ))}
-        <div className="split wrap-tools">
-          <small>Dotted words are new.</small>
-          <button className="primary" onClick={() => start([['Reading', r.id]], 'Reading check')}>
-            Check understanding <Icon name="ArrowRight" size={16} />
-          </button>
-        </div>
-      </article>
     </>
   )
 }

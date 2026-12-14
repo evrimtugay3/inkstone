@@ -1,4 +1,5 @@
 import { readings } from './readings.js'
+import { usageItem } from './usage.js'
 import { grammar, pairs, tonePairs, tonesNames, contours } from './material.js'
 import { play, tones, hasRecording, stopAudio } from './audio.js'
 import { btn, esc, zh, $, dialog, modal, icon, sound, toast } from './ui.js'
@@ -217,16 +218,18 @@ export function dictation(w, mode = 'choose', screen, result, next) {
 export function shortExercise(kind, id, screen, result, next) {
   let question, choices, tip, answer
   if (kind === 'Reading') {
-    const page = readings.find((r) => r.id === id)
+    const [story, index = '0'] = String(id).split('~')
+    const page = readings.find((r) => r.id === story)
+    const check = page.questions[Number(index)]
     question =
       '<div class="passage">' +
       page.lines.map((line) => zh(line.tokens.join(''))).join('') +
       '</div><h2>' +
-      esc(page.question) +
+      esc(check.question) +
       '</h2>'
-    answer = page.answer
-    choices = shuffle([answer, page.other])
-    const line = page.lines[page.evidence]
+    answer = check.answer
+    choices = shuffle([answer, check.other])
+    const line = page.lines[check.evidence]
     tip = zh(line.tokens.join('')) + '<br>' + esc(line.en)
   } else if (kind === 'Grammar') {
     const [, title, , note, , , , prompt, a, b] = grammar.find((g) => g[0] === id)
@@ -234,6 +237,20 @@ export function shortExercise(kind, id, screen, result, next) {
     choices = shuffle([a, b])
     answer = a
     tip = esc(note)
+  } else if (String(id).startsWith('usage-')) {
+    const item = usageItem(id)
+    question =
+      '<small>Complete the sentence</small><h2>' + zh(item.gap) + '</h2><p>' + esc(item.prompt) + '</p>'
+    answer = item.word
+    choices = shuffle([answer, item.other])
+    tip =
+      zh(item.sentence) +
+      '<br>' +
+      esc(item.pinyin) +
+      ' · ' +
+      esc(item.meaning) +
+      '<br>' +
+      esc(item.note)
   } else {
     const [a, ap, ae, b, bp, be, note] = pairCards.find((p) => p[0] === id)
     question = '<small>Choose the matching character</small><h2>' + esc(ae) + '</h2>'

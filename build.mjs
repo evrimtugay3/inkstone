@@ -17,6 +17,9 @@ const assets = [
   'river.webp',
   'icon-192.png',
   'icon-512.png',
+  'vendor/cedict.txt.gz',
+  'vendor/cedict-NOTICE.txt',
+  'vendor/cedict-worker.js',
   'vendor/dm-sans.woff2',
   'vendor/newsreader.woff2',
   'vendor/ARPHICPL.TXT',
@@ -41,9 +44,15 @@ execFileSync(
   { stdio: 'inherit' },
 )
 const css = await Promise.all(
-  ['dist/style.css', 'public/style.css', 'src/styles.css', 'public/dark.css', 'public/v2.css'].map(
-    (f) => readFile(f, 'utf8'),
-  ),
+  [
+    'dist/style.css',
+    'public/style.css',
+    'src/styles.css',
+    'public/dark.css',
+    'public/v2.css',
+    'public/library.css',
+    'public/translate.css',
+  ].map((f) => readFile(f, 'utf8')),
 )
 await writeFile('dist/style.css', css.join('\n'))
 await build({

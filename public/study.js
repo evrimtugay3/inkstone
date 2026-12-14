@@ -7,7 +7,7 @@ export function day(date = new Date()) {
     .join('-')
 }
 /** @typedef {{date:string,index:number,plan:[string,string|number][],score:number}} StudyPlan */
-/** @type {{saved:string[],extra:typeof words,reviews:Record<string,{level:number,due:number}>,log:{kind:string,id:string|number,date:string,right:boolean,answer?:string|number,seconds?:number}[],daily:StudyPlan|null,decks?:Record<string,string[]>,totals?:Record<string,{attempts:number,seconds:number,right:number}>}} */
+/** @type {{saved:string[],extra:typeof words,reviews:Record<string,{level:number,due:number}>,log:{kind:string,id:string|number,date:string,right:boolean,answer?:string|number,seconds?:number}[],daily:StudyPlan|null,shelf?:Record<string,{place:number,bookmarked:boolean,finished:boolean,recent:number}>,clips?:{id:string,hanzi:string,pinyin:string,english:string,tokens:string[]}[],decks?:Record<string,string[]>,totals?:Record<string,{attempts:number,seconds:number,right:number}>}} */
 export const state = { saved: [], extra: [], reviews: {}, log: [], daily: null }
 export function save() {
   enqueue(state)

@@ -3,3 +3,5 @@
 @source "./main.tsx";
 @source "./sections.tsx";
 @source "./components.tsx";
+@source "./library.tsx";
+@source "./translate.tsx";

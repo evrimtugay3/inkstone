@@ -1,3 +1,4 @@
+import { readingChecks, practiceSentence, sentences } from './collection.js'
 import { concepts, patterns } from './lessons.js'
 import { deck, state, save, shuffle, record, chars, search, missesFor } from './study.js'
 import { icon, btn, modal, dialog, esc, zh, sound, $ } from './ui.js'
@@ -14,6 +15,7 @@ import {
 } from './drills.js'
 import { readings } from './readings.js'
 import { grammar } from './material.js'
+import { usageItems } from './usage.js'
 import { recognition, handwriting } from './chars.js'
 import { tones, play } from './audio.js'
 
@@ -22,13 +24,18 @@ export function reviewSet() {
   const valid = {
     Words: deck().map((w) => w.hanzi),
     Tones: tones.flatMap((s) => [1, 2, 3, 4].map((t) => s + t)),
-    Sentences: patterns.map((_, i) => i),
+    Sentences: [
+      ...patterns.map((_, i) => i),
+      ...sentences()
+        .filter((c) => practiceSentence(c.id))
+        .map((c) => c.id),
+    ],
   }
   Object.assign(valid, {
     Dictation: recordedWords().map((w) => w.hanzi),
     Grammar: grammar.map((g) => g[0]),
-    Reading: readings.map((r) => r.id),
-    'Confusing words': pairCards.map((p) => p[0]),
+    Reading: readings.flatMap(readingChecks),
+    'Confusing words': [...pairCards.map((p) => p[0]), ...usageItems.map((item) => item.id)],
     'Tone pairs': recordedPairs(),
   })
   return missesFor(state.log).filter(([kind, id]) => valid[kind]?.includes(id))
@@ -107,7 +114,7 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
       shortExercise(kind, id, screen, result, next)
     } else if (kind === 'Tone pairs') {
       pairQuestion(id, screen, result, next)
-    } else if (kind === 'Sentences') sentence(patterns[id], screen, result, next, markMiss)
+    } else if (kind === 'Sentences') sentence(practiceSentence(id), screen, result, next, markMiss)
     else if (kind === 'Tones') tone(id, screen, result, next)
     else if (kind === 'Writing' && context?.pen) penQuestion(context, screen, result, next, markMiss)
     else if (kind === 'Writing') writeQuestion(id, screen, result, next, show, markMiss, context)

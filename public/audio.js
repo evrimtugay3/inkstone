@@ -24,6 +24,12 @@ export function hasRecording(text) {
   return clips.has(String(text ?? '').trim())
 }
 
+export function localVoice() {
+  return globalThis.speechSynthesis
+    ?.getVoices()
+    .find((v) => v.localService && /^(zh[-_]CN|cmn(?:[-_]Hans)?[-_]CN)$/i.test(v.lang))
+}
+
 let cancel = null
 
 export function stopAudio() {
@@ -64,9 +70,7 @@ export async function play(text, speed = 1) {
 
       // Never send custom study text to a remote speech service.
       const synth = globalThis.speechSynthesis
-      const voice = synth
-        ?.getVoices()
-        .find((v) => v.localService && /^(zh[-_]CN|cmn(?:[-_]Hans)?[-_]CN)$/i.test(v.lang))
+      const voice = localVoice()
       if (!voice || !/[\u3400-\u9fff]/u.test(text)) return finish(false)
       const speech = new SpeechSynthesisUtterance(text)
       speech.lang = voice.lang

@@ -1,0 +1,51 @@
+CC-CEDICT in Inkstone
+
+The Chinese–English dictionary is CC-CEDICT, compiled by the CC-CEDICT
+contributors and editors and published by MDBG.
+
+  https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+  https://cc-cedict.org/wiki/
+  https://cc-cedict.org/editor/editor.php
+
+The dictionary is available under the Creative Commons Attribution-ShareAlike
+4.0 International License (CC BY-SA 4.0).
+
+  https://creativecommons.org/licenses/by-sa/4.0/
+  https://creativecommons.org/licenses/by-sa/4.0/legalcode.en
+
+The original header credits the following referenced work.
+CEDICT — Copyright (C) 1997, 1998 Paul Andrew Denisowski
+
+Release and verification
+
+The file cedict.txt.gz is the unchanged MDBG gzip archive, renamed for
+distribution with Inkstone. The credits and license in its header are intact.
+The download address below tracks the latest release and may change over time.
+
+  https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz
+
+  Published 2026-12-12T23:31:50Z
+  Version 1.0, traditional and simplified Chinese, UTF-8
+  125,576 entries
+  Archive size 3,990,911 bytes
+  Archive SHA-256
+  a33399e4e1055e69b71a60f5ae73790ef05917230c5406e7e3edf232cf4a66cb
+  Decompressed SHA-256
+  0a8af72a162a8f7a602a300651014b9e32e35c9142006362699d53ad952635fa
+
+Presentation and reuse
+
+Inkstone indexes the dictionary locally, ranks results, converts numbered
+pinyin to tone marks and reformats sense separators and cross-references.
+The dictionary material and any adaptations of that material are shared under
+CC BY-SA 4.0. When sharing it, retain the attribution, identify changes and
+apply the same license to adaptations. The application code and a reader's
+own notes are separate from the dictionary.
+
+The reader uses word boundaries estimated from dictionary entries. A selected
+reading may depend on context. Pronunciations are dictionary forms and may
+differ from speech. English glosses describe individual senses and do not
+supply a complete translation of an arbitrary sentence.
+
+CC-CEDICT and MDBG do not endorse this application. The material is supplied
+without warranties.

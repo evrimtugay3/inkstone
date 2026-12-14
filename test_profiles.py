@@ -199,7 +199,8 @@ class ProfileTests(unittest.TestCase):
 
     def test_offline_reset_keeps_notes_and_rejects_the_previous_progress_snapshot(self):
         notes = {"saved": ["学"], "extra": [{"hanzi": "山", "note": "mountain"}],
-                 "decks": [{"name": "Lesson one", "words": ["学", "山"]}]}
+                 "decks": [{"name": "Lesson one", "words": ["学", "山"]}],
+                 "clips": [{"hanzi": "我在家。"}]}
         progress = {**notes, "log": [{"kind": "Words", "id": "学", "right": True}],
                     "reviews": {"Words|学": {"level": 1}}, "daily": {"index": 2},
                     "totals": {"2026-01-01": {"attempts": 1, "right": 1, "seconds": 10}}}
@@ -207,6 +208,11 @@ class ProfileTests(unittest.TestCase):
                  "reviews": {"Words|水": {"level": 0}}, "daily": {"index": 1},
                  "totals": {"2026-01-01": {"attempts": 1, "right": 0, "seconds": 5}}}
         cleared = {**notes, "log": [], "reviews": {}, "daily": None, "totals": {}}
+        progress["shelf"] = {
+            "morning": dict(place=2, bookmarked=True, finished=False, recent=27),
+            "cat": dict(place=3, bookmarked=False, finished=True, recent=42),
+        }
+        cleared["shelf"] = {"morning": dict(place=0, bookmarked=True, finished=False, recent=0)}
         # Exercise maintenance only on this test's temporary database with no live server.
         with closing(StateStore(str(self.database), profiles=(1, 2))) as store:
             self.assertEqual(store.save(1, 0, json.dumps(progress)), (True, 1))

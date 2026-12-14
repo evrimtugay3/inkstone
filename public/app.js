@@ -1,3 +1,4 @@
+import { validCollection } from './collection.js'
 import { words, patterns, concepts } from './lessons.js'
 import { day, state, save, deck, daily, search, shuffle, skills, activityTotals } from './study.js'
 import {
@@ -201,7 +202,7 @@ function activity() {
     `<div class="summary"><div><strong>${today.length}</strong><small>Attempts today</small></div><div><strong>${Object.keys(activityTotals()).length}</strong><small>Study days</small></div><div><strong>${reviewSet().length}</strong><small>To revisit</small></div></div>
     <section class="left stack offline-settings">
       <h3>Offline study</h3>
-      <p class="small">Keep lessons, recordings and progress on this device. Only use this on a private device. Anyone using this browser can open the saved notebook offline.</p>
+      <p class="small">Keep lessons, the dictionary, recordings and progress on this device. Only use this on a private device. Anyone using this browser can open the saved notebook offline.</p>
       ${btn('offline', offlineEnabled() ? 'Remove offline copy' : icon('Download', 16) + ' Download for offline use', 'secondary', 'id="offline"')}
       <small id="offline-note" role="status">${offlineEnabled() ? 'Available offline until your session expires. Changes sync when you reconnect.' : ''}</small>
     </section>
@@ -219,6 +220,7 @@ function activity() {
       const obj = JSON.parse(await file.text())
       if (
         obj.format !== 'inkstone.v1' ||
+        !validCollection(obj) ||
         !Array.isArray(obj.saved) ||
         !obj.saved.every((h) => typeof h === 'string') ||
         !Array.isArray(obj.extra) ||
@@ -298,6 +300,8 @@ function activity() {
           confirm: () => {
             for (const key of ['extra', 'reviews', 'saved', 'log']) state[key] = obj[key]
             state.decks = obj.decks || {}
+            state.shelf = obj.shelf || {}
+            state.clips = obj.clips || []
             state.totals = obj.totals || undefined
             state.daily = null
             save()
@@ -313,7 +317,8 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone</h2>
+    `<div class="stack left about"><h2>Inkstone 2.1</h2>
+    <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
     <p>Independent Mandarin study. Lessons and exercises are original. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 list and a selection from Level 2. The legacy list uses HSK 2.0.</p>
     <p>Flashcard intervals depend on your rating and history. Missed words return in 10 minutes. Find unresolved items in the Mistake Notebook. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>
     <p>Pronunciation recordings from <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noreferrer">Audio-CMN</a> (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. The 你好 recording is by <a href="https://commons.wikimedia.org/wiki/File:Zh_n%C7%90_h%C7%8Eo.ogg" target="_blank" rel="noreferrer">Sjors Provoost</a> (CC BY-SA 3.0).</p>
