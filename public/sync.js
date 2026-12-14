@@ -321,6 +321,9 @@ export async function initialize(state) {
     indexedDB.deleteDatabase('inkstone-device')
   } catch {}
   const previous = browserOwner()
+  // If the very first request is denied, lock the existing download before
+  // navigating. The connection may drop again before the gate page arrives.
+  if (validId(previous)) notebook = previous
   let saved, pending, remote
   try {
     remote = await read(true)
@@ -386,7 +389,9 @@ export async function initialize(state) {
   window.addEventListener('focus', reconnect)
   document.addEventListener('visibilitychange', checkExpiry)
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) location.reload()
+    if (!e.persisted) return
+    if (!current()) return closeStaleTab()
+    location.reload()
   })
   window.addEventListener('storage', (e) => {
     if (e.key === profileKey && e.newValue !== notebook) return closeStaleTab()
