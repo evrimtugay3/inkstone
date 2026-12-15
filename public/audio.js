@@ -51,7 +51,7 @@ export async function playNarration(path, speed = 1) {
   if (!/^\/(books|daily)\/[a-z0-9/_-]+\.mp3$/i.test(path)) return false
   return startAudio(path, speed, path)
 }
-function startAudio(text, speed, path = undefined) {
+function startAudio(text, speed, path = undefined, onStart = undefined) {
   stopAudio()
   text = String(text ?? '').trim()
   if (!text) return false
@@ -75,6 +75,10 @@ function startAudio(text, speed, path = undefined) {
       if (path || id) {
         const audio = new Audio(path || new URL('./audio/' + id + '.mp3', import.meta.url).href)
         audio.playbackRate = rate
+        if (onStart) audio.onplaying = () => {
+          audio.onplaying = null
+          if (!finished) onStart()
+        }
         audio.onended = () => finish(true)
         audio.onerror = cancel
         stop = () => audio.pause()
@@ -134,8 +138,10 @@ async function sample(ctx, text) {
 export async function playPrompt(lines, ready) {
   stopAudio()
   if (!globalThis.AudioContext) {
-    ready(0)
-    for (const token of lines.flat()) if (!(await play(token))) return false
+    for (const [i, token] of lines.flat().entries()) {
+      const started = i === 0 ? () => ready(0) : undefined
+      if (!(await startAudio(token, 1, undefined, started))) return false
+    }
     return true
   }
   const sources = []

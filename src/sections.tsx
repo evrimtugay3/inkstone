@@ -1,5 +1,5 @@
 import { TestStats } from './exams'
-import { questions, skill as testSkill, parts as testParts } from '../public/exams.js'
+import { questions, skill as testSkill, partFor, paperNumber, formatFor } from '../public/exams.js'
 import { Reader, LibraryLink } from './library'
 import { practiceSentence } from '../public/collection.js'
 import React, { useEffect, useState } from 'react'
@@ -324,6 +324,12 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
               Hanzi<small>125 characters</small>
             </span>
           </button>
+          <a href="#practice/tests/hsk2">
+            <Icon name="ScrollText" />
+            <span>
+              Practice tests<small>5 papers</small>
+            </span>
+          </a>
         </div>
       )}
       <section className="stack">
@@ -531,7 +537,14 @@ function reviewTitle(mode: string, id: string | number) {
   if (mode === testSkill) {
     const q = questions.get(String(id))
     return q
-      ? 'Test ' + (q.paper + 1) + ' · Q' + (q.index + 1) + ' · ' + testParts[q.part][0]
+      ? 'HSK ' +
+          formatFor(q.paper).level +
+          ' · Test ' +
+          paperNumber(q.paper) +
+          ' · Q' +
+          (q.index + 1) +
+          ' · ' +
+          partFor(q).title
       : 'Practice test'
   }
   if (mode === 'Sentences') return practiceSentence(id)?.en

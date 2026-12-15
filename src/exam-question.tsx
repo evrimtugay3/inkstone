@@ -2,13 +2,15 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Icon } from './components'
 import { ExamArt, pictureNames } from './exam-art'
-import { parts, type Question } from '../public/exams.js'
+import { CharacterTask, ComponentPrompt } from './exam-writing'
+import { partFor, isCorrect, logAnswer, type Answer, type Question } from '../public/exams.js'
 import { playPrompt, stopAudio } from '../public/audio.js'
 import { registerTestReview } from '../public/sessions.js'
 
 export const letter = (n: number) => String.fromCharCode(65 + n)
-export function choiceText(question: Question, n: number | null) {
+export function choiceText(question: Question, n: Answer) {
   if (n === null) return 'Skipped'
+  if (typeof n === 'string') return logAnswer(n)
   const text = question.choices[n].text
   return letter(n) + ' · ' + (question.pictures ? pictureNames[text] : text)
 }
@@ -55,16 +57,16 @@ function AudioPrompt({
       if (mark !== statusRef.current) return
       setDuration(length)
       setStatus('playing')
+      onPlayed?.()
     })
     if (mark !== statusRef.current) return
     setStatus(ok ? 'idle' : 'error')
-    if (ok) onPlayed?.()
   }
   return (
     <div className="exam-sound">
       <button
         type="button"
-        disabled={left === 0}
+        disabled={left === 0 && !active}
         aria-label={active ? 'Stop audio' : 'Play audio'}
         onClick={() => void play()}
       >
@@ -107,8 +109,9 @@ function AudioPrompt({
 }
 type ItemProps = {
   question: Question
-  selected: number | null
-  choose?: (index: number) => void
+  selected: Answer
+  transfer?: boolean
+  choose?: (index: Answer) => void
   pinyin?: boolean
   review?: boolean
   plays?: number
@@ -121,76 +124,98 @@ export function Item({
   review = false,
   pinyin = true,
   plays,
+  transfer,
   onPlayed,
 }: ItemProps) {
   return (
     <div className="exam-item">
-      {!review && <h2>{parts[q.part][1]}</h2>}
-      {q.audio && <AudioPrompt lines={q.audio} plays={plays} onPlayed={onPlayed} />}
-      {(!q.audio || review) && (
-        <div className="test-stem">
-          {q.prompt.split('\n').map((line, i) => (
-            <div key={i}>
-              {pinyin && <div className="py">{q.py.split('\n')[i]}</div>}
-              <div className="zh" lang="zh-Hans">
-                {line}
-              </div>
+      {!review && <h2>{transfer ? 'Check your listening answers.' : partFor(q).instruction}</h2>}
+      {transfer ? (
+        <p className="exam-transfer">
+          Audio is closed. You can change your answers until reading starts.
+        </p>
+      ) : q.clue ? (
+        <CharacterTask q={q} pinyin={pinyin} review={review} selected={selected} choose={choose} />
+      ) : q.missingStrokes ? (
+        <ComponentPrompt q={q} pinyin={pinyin} review={review} />
+      ) : (
+        <>
+          {q.audio && <AudioPrompt lines={q.audio} plays={plays} onPlayed={onPlayed} />}
+          {(!q.audio || review) && (
+            <div className="test-stem">
+              {q.prompt.split('\n').map((line, i) => (
+                <div key={i}>
+                  {pinyin && <div className="py">{q.py.split('\n')[i]}</div>}
+                  <div className="zh" lang="zh-Hans">
+                    {line}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+        </>
+      )}
+      {!q.clue && (
+        <div
+          className={
+            'exam-choices ' +
+            (q.missingStrokes
+              ? 'components'
+              : q.pictures
+                ? 'illustrated'
+                : q.choices.length === 6
+                  ? 'paired'
+                  : '')
+          }
+          role="group"
+          aria-label="Answers"
+        >
+          {q.choices.map(({ text, py }, i) => {
+            const checked = i === selected
+            const state = review
+              ? i === q.answer
+                ? 'correct'
+                : checked
+                  ? 'wrong'
+                  : ''
+              : checked
+                ? 'chosen'
+                : ''
+            return (
+              <button
+                type="button"
+                key={i}
+                className={'test-option ' + state}
+                disabled={review}
+                aria-pressed={checked}
+                onClick={() => choose?.(i)}
+              >
+                <span className="letter">{letter(i)}</span>
+                {q.pictures ? (
+                  <ExamArt name={text} />
+                ) : (
+                  <span className="test-phrase">
+                    {pinyin && <span className="py">{py}</span>}
+                    <span lang="zh-Hans" className="zh">
+                      {text}
+                    </span>
+                  </span>
+                )}
+                {state && (
+                  <span className="option-status">
+                    <Icon name={state === 'wrong' ? 'X' : 'Check'} size={16} />
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </div>
       )}
-      <div
-        className={
-          'exam-choices ' + (q.pictures ? 'illustrated' : q.choices.length === 6 ? 'paired' : '')
-        }
-        role="group"
-        aria-label="Answers"
-      >
-        {q.choices.map(({ text, py }, i) => {
-          const checked = i === selected
-          const state = review
-            ? i === q.answer
-              ? 'correct'
-              : checked
-                ? 'wrong'
-                : ''
-            : checked
-              ? 'chosen'
-              : ''
-          return (
-            <button
-              type="button"
-              key={i}
-              className={'test-option ' + state}
-              disabled={review}
-              aria-pressed={checked}
-              onClick={() => choose?.(i)}
-            >
-              <span className="letter">{letter(i)}</span>
-              {q.pictures ? (
-                <ExamArt name={text} />
-              ) : (
-                <span className="test-phrase">
-                  {pinyin && <span className="py">{py}</span>}
-                  <span lang="zh-Hans" className="zh">
-                    {text}
-                  </span>
-                </span>
-              )}
-              {state && (
-                <span className="option-status">
-                  <Icon name={state === 'wrong' ? 'X' : 'Check'} size={16} />
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </div>
       {review && (
         <div className="test-reason">
           <strong>
-            {selected === q.answer ? 'Correct' : selected === null ? 'Skipped' : 'Incorrect'} ·{' '}
-            {choiceText(q, q.answer)}
+            {isCorrect(q, selected) ? 'Correct' : selected === null ? 'Skipped' : 'Incorrect'} ·{' '}
+            {q.clue ? q.choices[0].text + ' · ' + q.clue : choiceText(q, q.answer)}
           </strong>
           <p>{q.english}</p>
           <p>{q.explanation}</p>
@@ -211,12 +236,12 @@ function ReviewItem({
   proceed: () => void
   last: boolean
 }) {
-  const [answer, setAnswer] = useState<number | null>(null)
+  const [answer, setAnswer] = useState<Answer>(null)
   const [checked, setChecked] = useState(false)
   function check() {
     if (checked || answer === null) return
     stopAudio()
-    result(answer === question.answer, letter(answer))
+    result(isCorrect(question, answer), logAnswer(answer))
     setChecked(true)
   }
   return (
@@ -228,6 +253,11 @@ function ReviewItem({
         choose={setAnswer}
         review={checked}
       />
+      {!checked && question.clue && answer !== null && (
+        <button className="text" onClick={() => setAnswer(null)}>
+          Clear answer
+        </button>
+      )}
       <div className="control">
         {checked ? (
           <button className="primary" onClick={proceed}>

@@ -32,14 +32,26 @@ All course vocabulary has bundled [recordings](AUDIO.md). Twenty-five compound c
 - **[Chinese culture](docs/culture.png)** includes 12 original readings with [background notes and sources](CULTURE.md). Follow three festivals in *A year at Grandma’s*, explore traditional tales and idioms, or read about Confucius, Li Bai and Su Shi. *The bookshop* is a four-part series from the original collection.
 - **Graded readers** keeps the original 26 HSK 1 texts and 17 HSK 2 dialogues. Starter, Core and Stretch are editorial reading bands. Estimated reading time uses 70 Han characters per minute. Each of the 225 questions points back to a line in the reading.
 
-## Practice tests
+## Practice tests in Inkstone 2.5
 
-Choose **Practice → Practice tests** to open three original HSK 1 papers. Each has 20 listening questions and 20 reading questions across eight parts. Select a full paper, a single skill or a five-question part. The structure follows the [HSK 3.0 sample materials](https://www.chinesetest.cn/hsk). The illustrations, questions and practice scores are independent of the official exam.
+Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a full paper, practice one skill or focus on a single part. The questions and illustrations are original. The structure follows the [HSK 3.0 samples](https://www.chinesetest.cn/hsk) and the [HSK 2 test outline](https://www.chinesetest.cn/HSK/2).
 
-- **Timed** gives you 12 minutes for listening and 20 for reading, excluding administrative time. You can play each prompt twice. Listening answers lock when you move on to reading. The timer keeps running outside the page. If a deadline passes while the app is closed, reopen the attempt to see the next section or the final result.
-- **Self-paced** lets you leave, resume, go back between sections and replay without a limit. Listening prompts combine individual course recordings. Rhythm and voices can differ from continuous conversation.
-- **Navigation** supports flagging questions, jumping with the answer sheet and hiding pinyin. On a keyboard, use A–F or 1–6 to select a choice and the left and right arrows to navigate.
-- **Results** count each correct answer once. Unanswered items count as misses. Check the breakdown, open any explanation or create a deck of focus words. Retrying a missed item can clear it from the Mistake Notebook while the original result stays intact. Each learner keeps one active test and up to 30 completed reports.
+| Level | Papers | Listening | Reading | Writing | Timed full test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HSK 1 | 3 | 20 | 20 | — | 32 min |
+| HSK 2 | 5 | 25 | 25 | 10 | 55 min |
+
+![HSK 2 practice test setup with five papers and a section timeline](docs/hsk2-tests.png)
+
+**Timed practice** gives HSK 2 learners 17 minutes for listening, 3 minutes to review listening answers without audio, 25 minutes for reading and 10 minutes for writing. HSK 1 keeps 12 minutes for listening and 20 for reading. Moving to the next skill locks previous answers. Timers keep running when you leave. If a deadline passes, reopen the attempt to continue or see the result. Each audio prompt can start twice.
+
+**Self-paced practice** allows unlimited playback and navigation between skills. Both modes support flags, an answer sheet and optional pinyin. Use A–F or 1–6 to choose answers and the arrow keys to navigate. Prompts combine individual course word recordings, so the rhythm can differ from natural conversation.
+
+**HSK 2 writing** begins with five [missing components](docs/hsk2-components.png). Then use a pinyin clue to complete five sentences with a single simplified character. [Draw with a finger or pen](docs/hsk2-writing.png) or use a Chinese keyboard. Inkstone compares stroke shape, direction and order on the device. This check is approximate. Review your drawing alongside the model after submission. The notebook saves a compact set of stroke coordinates with each drawn answer and syncs it like other answers.
+
+**Results** show accuracy, explanations and a breakdown by skill and part. Unanswered questions count as misses. Full HSK 2 results also show an estimated score out of 300, with each skill worth 100 points. Official scoring may differ. Retry mistakes or create a deck from focus words. Writing mistakes stay in the report and do not enter the Mistake Notebook.
+
+Each learner keeps one active attempt and up to 30 completed reports across both levels. Enable offline study before disconnecting to keep working with the bundled recordings. Reconnect to sync saved answers and reports.
 
 ## Dictionary
 

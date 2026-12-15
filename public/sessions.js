@@ -1,5 +1,5 @@
 import { wordKey } from './levels.js'
-import { skill as testSkill, questions } from './exams.js'
+import { skill as testSkill, questions, partFor } from './exams.js'
 let practiceTestQuestion
 export function registerTestReview(renderer) {
   practiceTestQuestion = renderer
@@ -41,7 +41,9 @@ export function reviewSet() {
     Dictation: recordedWords().map(wordKey),
     Grammar: grammar.map((g) => g[0]),
     Reading: readings.flatMap(readingChecks),
-    [testSkill]: [...questions.keys()],
+    [testSkill]: [...questions.values()]
+      .filter((q) => partFor(q).section !== 'writing')
+      .map((q) => q.id),
     'Confusing words': [...pairCards.map((p) => p[0]), ...usageItems.map((item) => item.id)],
     'Tone pairs': recordedPairs(),
   })

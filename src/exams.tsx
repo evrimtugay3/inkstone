@@ -6,9 +6,13 @@ import {
   available,
   indices,
   minutes,
-  inListening,
+  formatFor,
+  finalDeadline,
+  nextPhase,
+  partFor,
+  paperNumber,
+  type Answer,
   papers,
-  parts,
   scopeTitle,
   score,
   skill,
@@ -17,7 +21,7 @@ import {
 import { testBook, beginTest, updateTest } from '../public/test-book.js'
 import { stopAudio } from '../public/audio.js'
 import { dialog } from '../public/ui.js'
-import { deck } from '../public/study.js'
+import { deck, preferences } from '../public/study.js'
 import { createDeck } from '../public/flash.js'
 import { start } from '../public/sessions.js'
 
@@ -26,14 +30,16 @@ const taking = hub + '/run'
 const resultUrl = (id: string) => hub + '/results/' + id
 const refresh = () => document.dispatchEvent(new Event('refresh'))
 const number = (i: number) => String(i + 1).padStart(2, '0')
-const paperName = (id: number) => 'Test ' + number(id)
+const paperName = (id: number) =>
+  'HSK ' + formatFor(id).level + ' · Test ' + number(paperNumber(id) - 1)
+const levelUrl = (paper: number) => hub + '/hsk' + formatFor(paper).level
 const dateLabel = (at: number) =>
   new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 function clock(ms: number) {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return [Math.floor(s / 60), s % 60].map((v) => String(v).padStart(2, '0')).join(':')
 }
-function answered(run: Run, list = indices(run.scope)) {
+function answered(run: Run, list = indices(run.scope, run.paper)) {
   return list.filter((i) => run.answers[i] !== null).length
 }
 function PaperPrint() {
@@ -92,11 +98,11 @@ export function TestLink({ featured = false }: { featured?: boolean }) {
       ' · ' +
       answered(current) +
       ' of ' +
-      indices(current.scope).length +
+      indices(current.scope, current.paper).length +
       ' answered'
     : history.length
       ? 'Latest result · ' + score(history[0]).percent + '%'
-      : '3 original HSK 1 tests · Listening & reading'
+      : '8 papers · Listening, reading and writing'
   if (!featured)
     return (
       <a href={hub} className="row library-link">
@@ -111,7 +117,7 @@ export function TestLink({ featured = false }: { featured?: boolean }) {
   return (
     <a className="test-link" href={hub}>
       <div className="grow">
-        <div className="eyebrow">HSK 1 · Exam prep</div>
+        <div className="eyebrow">HSK 1 & 2 · Exam prep</div>
         <h2>Practice tests</h2>
         <p>{text}</p>
       </div>
@@ -128,6 +134,7 @@ export function TestStats() {
   const full = history.filter((r) => r.scope === 'full')
   const run = full[0] || history[0]
   const marks = score(run)
+  const same = full.filter((r) => formatFor(r.paper) === formatFor(run.paper) && r.timed === run.timed)
   return (
     <a href={resultUrl(run.id)} className="row exam-progress">
       <Glyph name="ScrollText" color="clay" />
@@ -136,8 +143,8 @@ export function TestStats() {
           {full.length ? 'Latest full test' : 'Latest practice test'} · {marks.percent}%
         </strong>
         <small>
-          {paperName(run.paper)} · {scopeTitle(run.scope)} · {dateLabel(run.ended)}
-          {full.length > 1 ? ' · Best ' + Math.max(...full.map((r) => score(r).percent)) + '%' : ''}
+          {paperName(run.paper)} · {scopeTitle(run.scope, run.paper)} · {dateLabel(run.ended)}
+          {same.length > 1 ? ' · Best ' + Math.max(...same.map((r) => score(r).percent)) + '%' : ''}
         </small>
       </span>
       <Icon name="ChevronRight" />
@@ -158,21 +165,30 @@ export function PracticeTests() {
   const result = history.find((r) => r.id === routeId)
   if (route === 'results' && result) return <Results run={result} />
   if (route === 'run' && current) return <Runner run={current} key={current.id} />
-  return <Lobby />
+  const level =
+    route === 'hsk2'
+      ? 2
+      : route === 'hsk1'
+        ? 1
+        : current
+          ? formatFor(current.paper).level
+          : preferences().level
+  return <Lobby level={level} key={level} />
 }
-function Lobby() {
+function Lobby({ level }: { level: number }) {
   const { current, history } = testBook()
+  const options = papers.flatMap((_, i) => (formatFor(i).level === level ? [i] : []))
   const [paper, setPaper] = useState(
-    () => [0, 1, 2].find((p) => !history.some((r) => r.scope === 'full' && r.paper === p)) ?? 0,
+    () => options.find((p) => !history.some((r) => r.scope === 'full' && r.paper === p)) ?? options[0],
   )
   const [scope, setScope] = useState('full')
   const [timed, setTimed] = useState(true)
   const [discard, setDiscard] = useState(false)
   const [all, setAll] = useState(false)
   const timedFull = timed && scope === 'full'
-  const size = indices(scope).length
-  const expired =
-    current?.timed && Date.now() >= current.deadline + (inListening(current) ? 1200000 : 0)
+  const fmt = formatFor(paper)
+  const size = indices(scope, paper).length
+  const expired = current?.timed && Date.now() >= finalDeadline(current)
   const finished = history.filter((r) => r.scope === 'full')
   const launch = () => {
     beginTest(paper, scope, timed)
@@ -182,7 +198,7 @@ function Lobby() {
     <div className="exam-lobby">
       <Back to="#practice" text="Practice" />
       <Heading
-        label="HSK 1 · 3.0 format"
+        label="HSK 3.0 · Exam prep"
         title="Practice tests"
         text="Take a full paper or focus on one skill. Review every answer when you finish."
       />
@@ -191,10 +207,10 @@ function Lobby() {
           <div className="grow">
             <div className="eyebrow">In progress</div>
             <h2>
-              {paperName(current.paper)} · {scopeTitle(current.scope)}
+              {paperName(current.paper)} · {scopeTitle(current.scope, current.paper)}
             </h2>
             <p>
-              {answered(current)} of {indices(current.scope).length} answered ·{' '}
+              {answered(current)} of {indices(current.scope, current.paper).length} answered ·{' '}
               {expired
                 ? 'Time is up. Open your result to review your answers.'
                 : current.timed
@@ -239,9 +255,25 @@ function Lobby() {
       ) : (
         <section className="test-layout">
           <div className="setup-left">
+            <div className="exam-levels" role="group" aria-label="Exam level">
+              {[1, 2].map((n) => (
+                <a key={n} href={hub + '/hsk' + n} aria-current={level === n ? 'page' : undefined}>
+                  <span className="exam-seal" lang="zh-Hans">
+                    {n === 1 ? '一' : '二'}
+                  </span>
+                  <span>
+                    <strong>HSK {n}</strong>
+                    <small>
+                      {n === 1 ? '3 papers' : '5 papers'} · {n === 1 ? '40' : '60'} questions
+                    </small>
+                  </span>
+                  <Icon name={level === n ? 'CircleCheck' : 'ChevronRight'} size={18} />
+                </a>
+              ))}
+            </div>
             <h2>Choose a paper</h2>
-            <div className="paper-options">
-              {papers.map((_, i) => {
+            <div className={'paper-options' + (level === 2 ? ' five-papers' : '')}>
+              {options.map((i) => {
                 const attempts = finished.filter((r) => r.paper === i)
                 return (
                   <button
@@ -251,36 +283,50 @@ function Lobby() {
                     onClick={() => setPaper(i)}
                   >
                     <span className="split">
-                      <Icon name="ScrollText" size={23} />
+                      <Icon name="ScrollText" size={21} />
                       <span className="test-radio">
-                        {paper === i && <Icon name="Check" size={15} />}
+                        {paper === i && <Icon name="Check" size={14} />}
                       </span>
                     </span>
-                    <strong>{paperName(i)}</strong>
+                    <strong>Test {number(paperNumber(i) - 1)}</strong>
                     <small>
                       {attempts.length
                         ? 'Best · ' + Math.max(...attempts.map((r) => score(r).percent)) + '%'
-                        : '40 questions'}
+                        : 'Not taken'}
                     </small>
                   </button>
                 )
               })}
             </div>
-            <h2>What would you like to practice?</h2>
+            <h2>Choose a focus</h2>
             <div className="test-scopes">
-              {['full', 'listening', 'reading', 'part'].map((s, i) => {
+              {['full', ...fmt.sections.map((s) => s.id), 'part'].map((s) => {
                 const chosen = scope.startsWith(s)
+                const title = s === 'part' ? 'One part' : scopeTitle(s, paper)
+                const desc =
+                  s === 'part'
+                    ? fmt.groups.length + ' parts available'
+                    : indices(s, paper).length + ' questions'
+                const icon: Record<string, string> = {
+                  full: 'Layers',
+                  listening: 'Headphones',
+                  reading: 'BookOpen',
+                  writing: 'Brush',
+                  part: 'Rows3',
+                }
                 return (
                   <button
                     key={s}
+                    className={s === 'part' && level === 2 ? 'single-part' : ''}
                     aria-pressed={chosen}
                     onClick={() => setScope(s === 'part' ? 'part0' : s)}
                   >
-                    <Icon name={['Layers', 'Headphones', 'BookOpen', 'Clock3'][i]} size={19} />
+                    <Icon name={icon[s]} size={19} />
                     <span className="grow">
-                      <strong>{['Full test', 'Listening', 'Reading', 'One part'][i]}</strong>
-                      <small>{[40, 20, 20, 5][i]} questions</small>
+                      <strong>{title}</strong>
+                      <small>{desc}</small>
                     </span>
+                    {s === 'part' && level === 2 && <Icon name="ChevronRight" size={16} />}
                   </button>
                 )
               })}
@@ -289,9 +335,9 @@ function Lobby() {
               <label className="entry test-select">
                 Choose a part
                 <select value={scope} onChange={(e) => setScope(e.currentTarget.value)}>
-                  {parts.map(([name], i) => (
-                    <option key={i} value={'part' + i}>
-                      {i < 4 ? 'Listening' : 'Reading'} {(i % 4) + 1} · {name}
+                  {fmt.groups.map((g) => (
+                    <option key={g.part} value={'part' + g.part}>
+                      {g.label} {g.position} · {g.title} ({g.count})
                     </option>
                   ))}
                 </select>
@@ -304,43 +350,64 @@ function Lobby() {
                   <Icon name={v ? 'Clock3' : 'Feather'} />
                   <span className="grow">
                     <strong>{v ? 'Timed' : 'Self-paced'}</strong>
-                    <small>{v ? minutes(scope) + ' min' : 'No time limit'}</small>
+                    <small>{v ? minutes(scope, paper) + ' min' : 'No time limit'}</small>
                   </span>
                 </button>
               ))}
             </div>
           </div>
           <aside className="test-overview">
-            <div className="paper-scene">
+            <div className={'paper-scene' + (level === 2 ? ' scene-two' : '')}>
               <PaperPrint />
+              {level === 2 && (
+                <span className="writing-seal" aria-hidden="true" lang="zh-Hans">
+                  二
+                </span>
+              )}
             </div>
-            <div className="overview-copy">
+            <div className="overview-copy" aria-live="polite">
               <div className="eyebrow">
                 {paperName(paper)} · {size} questions
               </div>
-              <h2>{scopeTitle(scope)}</h2>
-              {['Listening', 'Reading'].map((label, k) => {
-                const count = indices(scope).filter((i) => Math.floor(i / 20) === k).length
+              <h2>{scopeTitle(scope, paper)}</h2>
+              {fmt.sections.map((section) => {
+                const count = indices(scope, paper).filter(
+                  (i) => i >= section.first && i < section.first + section.count,
+                ).length
                 return (
                   count > 0 && (
-                    <div className="split test-line" key={label}>
-                      <span>{label}</span>
-                      <strong>
-                        {count} questions{timed ? ' · ' + count * (k ? 1 : 0.6) + ' min' : ''}
-                      </strong>
-                    </div>
+                    <React.Fragment key={section.id}>
+                      <div className="split test-line">
+                        <span>{section.label}</span>
+                        <strong>
+                          {count} questions
+                          {timed
+                            ? ' · ' +
+                              (scope === 'full' ? section.minutes : minutes(scope, paper)) +
+                              ' min'
+                            : ''}
+                        </strong>
+                      </div>
+                      {timedFull && fmt.transfer > 0 && section.id === 'listening' && (
+                        <div className="split test-line">
+                          <span>Listening review</span>
+                          <strong>{fmt.transfer} min</strong>
+                        </div>
+                      )}
+                    </React.Fragment>
                   )
                 )
               })}
               <p>
-                {timedFull
-                  ? 'Each section has its own timer. Once you start reading, listening answers are locked. '
-                  : ''}
+                {timedFull ? 'Each section has its own timer. Submitted answers lock. ' : ''}
                 {timed
                   ? 'The timer keeps running if you leave.'
                   : 'Save your place and return at any time.'}{' '}
-                {indices(scope)[0] < 20 &&
+                {indices(scope, paper)[0] < fmt.sections[0].count &&
                   (timed ? 'Two plays per question.' : 'Replay as often as you like.')}
+                {level === 2 &&
+                  ['full', 'writing', 'part8'].includes(scope) &&
+                  ' Draw characters or use a Chinese keyboard.'}
               </p>
               <button className="primary" onClick={launch}>
                 Start test <Icon name="ArrowRight" size={18} />
@@ -356,8 +423,8 @@ function Lobby() {
           <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">
             HSK 3.0 sample format
           </a>
-          . Timings cover answering time. Listening uses individual word recordings. Scores are for
-          practice only.
+          . HSK 2 includes a 3-minute listening review in timed full tests. Listening uses individual
+          word recordings. Scores are for practice only.
         </span>
       </div>
       <section className="test-history">
@@ -377,7 +444,7 @@ function Lobby() {
                 <span className="score-small">{marks.percent}%</span>
                 <span className="grow">
                   <strong>
-                    {paperName(r.paper)} · {scopeTitle(r.scope)}
+                    {paperName(r.paper)} · {scopeTitle(r.scope, r.paper)}
                   </strong>
                   <small>
                     {dateLabel(r.ended)} · {r.timed ? 'Timed' : 'Self-paced'}
@@ -409,17 +476,30 @@ function Runner({ run }: { run: Run }) {
   const position = list.indexOf(index)
   const first = position === 0
   const last = position === list.length - 1
-  const section = inListening(run)
-  const title = section ? 'Finish listening' : 'Finish test'
+  const fmt = formatFor(run.paper)
   const question = papers[run.paper][index]
+  const part = partFor(question)
+  const nextStep = nextPhase(run)
+  const stepName = run.transfer ? 'Listening review' : part.label
+  const title = nextStep
+    ? nextStep.transfer
+      ? 'Review listening'
+      : 'Finish ' + stepName.toLowerCase()
+    : 'Finish test'
   const remaining = run.deadline - now
   const count = answered(run, list)
   const blanks = list.length - count
   const flags = list.filter((i) => run.flagged.includes(i)).length
   const mark = useRef(document.hidden ? 0 : Date.now())
-  const saveAction = (action: string, value: number | null = null) => {
+  const saveAction = (action: string, value: Answer = null) => {
     const current = testBook().current
-    if (!current || current.id !== run.id || current.index !== index) return
+    if (
+      !current ||
+      current.id !== run.id ||
+      current.index !== index ||
+      current.transfer !== run.transfer
+    )
+      return
     const at = Date.now()
     const elapsed = mark.current ? Math.max(0, at - mark.current) : 0
     mark.current = document.hidden ? 0 : at
@@ -429,20 +509,26 @@ function Runner({ run }: { run: Run }) {
       location.replace(resultUrl(next.id))
       return
     }
-    if (next && next.deadline !== run.deadline) {
-      setConfirm(false)
-      setMap(false)
-    }
-    if (next && index !== next.index) {
-      setMap(false)
-      setNotice(
-        next.deadline === run.deadline
-          ? ''
-          : at >= run.deadline
-            ? 'Listening time is up. Reading has started.'
-            : 'Listening answers saved. Reading has started.',
-      )
-      window.scrollTo(0, 0)
+    if (next) {
+      const newPhase =
+        next.transfer !== run.transfer ||
+        (partFor(papers[run.paper][next.index]).section !== part.section && run.timed)
+      if (newPhase || index !== next.index) {
+        stopAudio()
+        setConfirm(false)
+        setMap(false)
+        setNotice(
+          newPhase
+            ? next.transfer
+              ? 'You have 3 minutes to check listening answers. Audio is closed.'
+              : stepName +
+                ' is complete. ' +
+                partFor(papers[run.paper][next.index]).label +
+                ' has started.'
+            : '',
+        )
+        window.scrollTo(0, 0)
+      }
     }
     setNow(at)
     refresh()
@@ -478,6 +564,8 @@ function Runner({ run }: { run: Run }) {
     const onKey = (e: KeyboardEvent) => {
       if (
         dialog.open ||
+        e.isComposing ||
+        e.target instanceof HTMLInputElement ||
         confirm ||
         map ||
         e.defaultPrevented ||
@@ -493,7 +581,7 @@ function Runner({ run }: { run: Run }) {
         : /^[1-6]$/.test(key)
           ? Number(key) - 1
           : -1
-      if (v >= 0 && v < question.choices.length) actionRef.current('answer', v)
+      if (!question.clue && v >= 0 && v < question.choices.length) actionRef.current('answer', v)
       else if (key === 'arrowleft' && !first) actionRef.current('jump', index - 1)
       else if (key === 'arrowright' && !last) actionRef.current('jump', index + 1)
       else return
@@ -516,7 +604,7 @@ function Runner({ run }: { run: Run }) {
             className="text"
             onClick={() => {
               saveAction('save')
-              if (testBook().current) location.hash = hub
+              if (testBook().current) location.hash = levelUrl(run.paper)
             }}
           >
             <Icon name="ChevronLeft" size={16} />
@@ -557,8 +645,16 @@ function Runner({ run }: { run: Run }) {
                   : 'All answers selected.'}
               </p>
               <p>
-                {section
-                  ? 'You will have 20 minutes for reading. Listening answers will be locked.'
+                {nextStep
+                  ? nextStep.transfer
+                    ? 'You can still change listening answers for 3 minutes. Audio will be closed.'
+                    : 'You will have ' +
+                      nextStep.minutes +
+                      ' minutes for ' +
+                      nextStep.id +
+                      '. ' +
+                      part.label +
+                      ' answers will be locked.'
                   : 'Your score will be saved to your test history.'}
               </p>
               <div className="flex flex-wrap">
@@ -566,7 +662,11 @@ function Runner({ run }: { run: Run }) {
                   Go back
                 </button>
                 <button className="primary" onClick={() => saveAction('submit')}>
-                  {section ? 'Start reading' : 'Submit test'}
+                  {nextStep
+                    ? nextStep.transfer
+                      ? 'Start review'
+                      : 'Start ' + nextStep.id
+                    : 'Submit test'}
                   <Icon name="ArrowRight" size={17} />
                 </button>
               </div>
@@ -576,10 +676,10 @@ function Runner({ run }: { run: Run }) {
               <div className="split test-label">
                 <div>
                   <div className="eyebrow">
-                    {index < 20 ? 'Listening' : 'Reading'} · Part {(question.part % 4) + 1}
+                    {stepName} · Part {part.position}
                   </div>
                   <div className="test-number" aria-live="polite">
-                    Question {index + 1} · {parts[question.part][0]}
+                    Question {index + 1} · {part.title}
                   </div>
                 </div>
                 <button
@@ -593,7 +693,8 @@ function Runner({ run }: { run: Run }) {
                 </button>
               </div>
               <Item
-                key={question.id}
+                key={question.id + (run.transfer ? 'review' : '')}
+                transfer={run.transfer}
                 question={question}
                 selected={run.answers[index]}
                 choose={(v) => saveAction('answer', v)}
@@ -662,8 +763,8 @@ function Runner({ run }: { run: Run }) {
                 {count} / {list.length}
               </small>
             </div>
-            {['Listening', 'Reading'].map((label, n) => {
-              const set = list.filter((i) => Math.floor(i / 20) === n)
+            {fmt.sections.map(({ label, first, count }, n) => {
+              const set = list.filter((i) => i >= first && i < first + count)
               return (
                 set.length > 0 && (
                   <div key={n}>
@@ -715,19 +816,28 @@ function Runner({ run }: { run: Run }) {
         {run.timed
           ? 'The clock continues if you leave this page.'
           : 'Your answers are saved as you go.'}{' '}
-        <span>Use A–F to answer and ← → to move.</span>
+        <span>
+          {question.clue
+            ? 'Use a pen, a finger or a Chinese keyboard.'
+            : 'Use A–F to answer and ← → to move.'}
+        </span>
       </p>
     </div>
   )
 }
 function Results({ run }: { run: Run }) {
-  const { rows, correct, total, percent, groups, skipped } = score(run)
+  const fmt = formatFor(run.paper)
+  const { rows, correct, total, percent, groups, skipped, sections, points } = score(run)
   const missed = rows.filter((row) => !row.right)
   const wrongWords = deck().filter((w) => missed.some((r) => r.question.focus === wordKey(w)))
   const [filter, setFilter] = useState(missed.length ? 'Missed' : 'All')
   const [opened, setOpened] = useState(-1)
   const prior = testBook().history.find(
-    (t) => t.ended < run.ended && run.scope === t.scope && run.timed === t.timed,
+    (t) =>
+      formatFor(t.paper) === fmt &&
+      t.ended < run.ended &&
+      run.scope === t.scope &&
+      run.timed === t.timed,
   )
   const delta = prior ? percent - score(prior).percent : 0
   const items = rows.filter(
@@ -740,12 +850,12 @@ function Results({ run }: { run: Run }) {
       'Practice tests',
     )
   const time = run.activeMs.reduce((sum, v) => sum + v, 0)
-  const weakest = [...groups].sort((a, b) => a.correct - b.correct)[0]
+  const weakest = [...groups].sort((a, b) => a.correct / a.total - b.correct / b.total)[0]
   return (
     <div className="test-report">
-      <Back />
+      <Back to={levelUrl(run.paper)} />
       <Heading
-        label={paperName(run.paper) + ' · ' + scopeTitle(run.scope)}
+        label={paperName(run.paper) + ' · ' + scopeTitle(run.scope, run.paper)}
         title="Test results"
         text={
           dateLabel(run.ended) +
@@ -772,6 +882,9 @@ function Results({ run }: { run: Run }) {
             <p>
               {total - correct - skipped} incorrect · {skipped} unanswered
             </p>
+            {run.answers.some((v) => typeof v === 'string' && v.startsWith('ink:')) && (
+              <p>Handwriting is estimated from stroke shape and order.</p>
+            )}
             {prior && (
               <small>
                 {delta === 0
@@ -779,17 +892,13 @@ function Results({ run }: { run: Run }) {
                   : (delta > 0 ? '+' : '') +
                     delta +
                     ' percentage points vs. previous ' +
-                    scopeTitle(run.scope).toLowerCase()}
+                    scopeTitle(run.scope, run.paper).toLowerCase()}
               </small>
             )}
           </div>
         </div>
         <div className="report-bars">
-          {['Listening', 'Reading'].map((section, i) => {
-            const set = groups.filter((g) => Math.floor(g.part / 4) === i)
-            if (!set.length) return null
-            const right = set.reduce((n, g) => n + g.correct, 0)
-            const count = set.length * 5
+          {sections.map(({ label: section, correct: right, total: count }) => {
             return (
               <div key={section}>
                 <div className="split">
@@ -804,6 +913,18 @@ function Results({ run }: { run: Run }) {
           })}
         </div>
       </section>
+      {fmt.level === 2 && run.scope === 'full' && (
+        <div className="practice-points">
+          <div>
+            <strong>{points} / 300</strong>
+            <span>Estimated score</span>
+          </div>
+          <p>
+            Each section contributes up to 100 points based on accuracy. The practice target is 180.
+            Official scoring may differ.
+          </p>
+        </div>
+      )}
       <div className="report-actions">
         <div className="grow">
           <strong>
@@ -811,7 +932,10 @@ function Results({ run }: { run: Run }) {
           </strong>
           <p>
             {missed.length
-              ? 'Missed questions go to your Mistake Notebook. A correct retry clears the item without changing this result.'
+              ? 'Retry missed questions without changing this result.' +
+                (sections.some((s) => s.label === 'Writing')
+                  ? ' Writing stays in this report and out of the Mistake Notebook.'
+                  : '')
               : 'Try another paper or review your flagged questions.'}
           </p>
         </div>
@@ -827,7 +951,7 @@ function Results({ run }: { run: Run }) {
             </button>
           </div>
         ) : (
-          <a className="primary" href={hub}>
+          <a className="primary" href={levelUrl(run.paper)}>
             More tests
             <Icon name="ArrowRight" size={16} />
           </a>
@@ -840,7 +964,7 @@ function Results({ run }: { run: Run }) {
             {groups.map((g) => (
               <div className="split" key={g.part}>
                 <span>
-                  {g.part < 4 ? 'Listening' : 'Reading'} {(g.part % 4) + 1} · {g.title}
+                  {fmt.groups[g.part].label} {fmt.groups[g.part].position} · {g.title}
                 </span>
                 <strong>
                   {g.correct} / {g.total}
@@ -887,7 +1011,7 @@ function Results({ run }: { run: Run }) {
                 </span>
                 <span className="grow">
                   <small>
-                    Question {q.index + 1} · {parts[q.part][0]} {flagged ? ' · Flagged' : ''}
+                    Question {q.index + 1} · {partFor(q).title} {flagged ? ' · Flagged' : ''}
                   </small>
                   <strong>{q.prompt.replaceAll('\n', ' ')}</strong>
                   {!right && <small>Your answer · {choiceText(q, answer)}</small>}
@@ -903,7 +1027,7 @@ function Results({ run }: { run: Run }) {
                       data-action={'details:' + encodeURIComponent(q.focus)}
                     >
                       <Icon name="BookOpen" size={17} />
-                      Study {q.focus}
+                      Study {q.focus.split('~')[0]}
                     </button>
                     <button className="text" onClick={() => playAgain([q.id])}>
                       Try again

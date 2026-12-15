@@ -7,5 +7,6 @@
 @source "./translate.tsx";
 @source "./exams.tsx";
 @source "./exam-question.tsx";
+@source "./exam-writing.tsx";
 @source "./planner.tsx";
 @source "./books.tsx";

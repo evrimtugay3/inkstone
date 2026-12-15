@@ -1,4 +1,14 @@
-import { advance, available, newRun, score, skill, papers } from './exams.js'
+import {
+  advance,
+  finalDeadline,
+  available,
+  newRun,
+  score,
+  skill,
+  papers,
+  validAnswer,
+  logAnswer,
+} from './exams.js'
 import { state, record, save, day } from './study.js'
 
 /** @typedef {import('./exams.js').Run} Run */
@@ -24,7 +34,7 @@ export function beginTest(paper, scope, timed, now = Date.now()) {
 export function updateTest(draft, action, value, elapsed = 0, now = Date.now()) {
   const book = testBook()
   if (!book.current || book.current !== draft) return book.current
-  if (action === 'discard') {
+  if (action === 'discard' && (!draft.timed || now < finalDeadline(draft))) {
     store({ ...book, current: null })
     return null
   }
@@ -39,7 +49,7 @@ export function updateTest(draft, action, value, elapsed = 0, now = Date.now()) 
         skill,
         question.id,
         right,
-        answer === null ? 'Skipped' : String.fromCharCode(65 + answer),
+        logAnswer(answer),
         next.activeMs[question.index] / 1000,
         'Standard',
         false,
@@ -53,15 +63,11 @@ export function updateTest(draft, action, value, elapsed = 0, now = Date.now()) 
     if (action === 'jump' && available(run).includes(value)) run.index = value
     if (action === 'flag')
       run.flagged = run.flagged.includes(i) ? run.flagged.filter((f) => f !== i) : [...run.flagged, i]
-    if (
-      action === 'answer' &&
-      (value === null ||
-        (Number.isInteger(value) && value >= 0 && value < papers[run.paper][i].choices.length))
-    ) {
+    if (action === 'answer' && validAnswer(papers[run.paper][i], value)) {
       run.answers = run.answers.slice()
       run.answers[i] = value
     }
-    if (action === 'played' && run.timed && i < 20) {
+    if (action === 'played' && run.timed && !run.transfer && i < run.plays.length) {
       run.plays = run.plays.slice()
       run.plays[i] = Math.min(2, run.plays[i] + 1)
     }
