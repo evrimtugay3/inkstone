@@ -1,6 +1,7 @@
 import { wordKey } from '../public/levels.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, Heading, Glyph } from './components'
+import { OfficialResources, ReadinessPage, PrepLinks, prepRoute, themes } from './exam-prep'
 import { choiceText, Item } from './exam-question'
 import {
   available,
@@ -12,7 +13,8 @@ import {
   partFor,
   paperNumber,
   type Answer,
-  papers,
+  paperIds,
+  questionAt,
   scopeTitle,
   score,
   skill,
@@ -32,6 +34,7 @@ const refresh = () => document.dispatchEvent(new Event('refresh'))
 const number = (i: number) => String(i + 1).padStart(2, '0')
 const paperName = (id: number) =>
   'HSK ' + formatFor(id).level + ' · Test ' + number(paperNumber(id) - 1)
+const runName = (run: Run) => (run.mix ? 'HSK 1 · Random mock' : paperName(run.paper))
 const levelUrl = (paper: number) => hub + '/hsk' + formatFor(paper).level
 const dateLabel = (at: number) =>
   new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -94,7 +97,7 @@ function PaperPrint() {
 export function TestLink({ featured = false }: { featured?: boolean }) {
   const { current, history } = testBook()
   const text = current
-    ? paperName(current.paper) +
+    ? runName(current) +
       ' · ' +
       answered(current) +
       ' of ' +
@@ -102,7 +105,7 @@ export function TestLink({ featured = false }: { featured?: boolean }) {
       ' answered'
     : history.length
       ? 'Latest result · ' + score(history[0]).percent + '%'
-      : '8 papers · Listening, reading and writing'
+      : '15 papers · Listening, reading and writing'
   if (!featured)
     return (
       <a href={hub} className="row library-link">
@@ -136,19 +139,29 @@ export function TestStats() {
   const marks = score(run)
   const same = full.filter((r) => formatFor(r.paper) === formatFor(run.paper) && r.timed === run.timed)
   return (
-    <a href={resultUrl(run.id)} className="row exam-progress">
-      <Glyph name="ScrollText" color="clay" />
-      <span className="grow">
-        <strong>
-          {full.length ? 'Latest full test' : 'Latest practice test'} · {marks.percent}%
-        </strong>
-        <small>
-          {paperName(run.paper)} · {scopeTitle(run.scope, run.paper)} · {dateLabel(run.ended)}
-          {same.length > 1 ? ' · Best ' + Math.max(...same.map((r) => score(r).percent)) + '%' : ''}
-        </small>
-      </span>
-      <Icon name="ChevronRight" />
-    </a>
+    <>
+      <a href={resultUrl(run.id)} className="row exam-progress">
+        <Glyph name="ScrollText" color="clay" />
+        <span className="grow">
+          <strong>
+            {full.length ? 'Latest full test' : 'Latest practice test'} · {marks.percent}%
+          </strong>
+          <small>
+            {runName(run)} · {scopeTitle(run.scope, run.paper)} · {dateLabel(run.ended)}
+            {same.length > 1 ? ' · Best ' + Math.max(...same.map((r) => score(r).percent)) + '%' : ''}
+          </small>
+        </span>
+        <Icon name="ChevronRight" />
+      </a>
+      <a href={prepRoute} className="row exam-progress">
+        <Glyph name="ChartNoAxesColumn" />
+        <span className="grow">
+          <strong>HSK 1 exam readiness</strong>
+          <small>Estimated score, word coverage and practice suggestions</small>
+        </span>
+        <Icon name="ChevronRight" />
+      </a>
+    </>
   )
 }
 function Back({ to = hub, text = 'Practice tests' }: { to?: string; text?: string }) {
@@ -160,7 +173,7 @@ function Back({ to = hub, text = 'Practice tests' }: { to?: string; text?: strin
   )
 }
 export function PracticeTests() {
-  const [, , route, routeId] = location.hash.split('/')
+  const [, , route, routeId, part] = location.hash.split('/')
   const { current, history } = testBook()
   const result = history.find((r) => r.id === routeId)
   if (route === 'results' && result) return <Results run={result} />
@@ -173,15 +186,31 @@ export function PracticeTests() {
         : current
           ? formatFor(current.paper).level
           : preferences().level
-  return <Lobby level={level} key={level} />
-}
-function Lobby({ level }: { level: number }) {
-  const { current, history } = testBook()
-  const options = papers.flatMap((_, i) => (formatFor(i).level === level ? [i] : []))
-  const [paper, setPaper] = useState(
-    () => options.find((p) => !history.some((r) => r.scope === 'full' && r.paper === p)) ?? options[0],
+  if (route === 'hsk1' && routeId === 'readiness')
+    return <ReadinessPage history={history} current={current} />
+  if (route === 'hsk1' && routeId === 'resources') return <OfficialResources />
+  const preset = route === 'hsk1' ? routeId : ''
+  return (
+    <Lobby
+      level={level}
+      preset={preset}
+      part={route === 'hsk1' ? part : undefined}
+      key={level + '-' + preset + '-' + part}
+    />
   )
-  const [scope, setScope] = useState('full')
+}
+function Lobby({ level, preset, part }: { level: number; preset?: string; part?: string }) {
+  const { current, history } = testBook()
+  const options = paperIds(level)
+  const [random, setRandom] = useState(preset === 'random')
+  const [paper, setPaper] = useState(
+    () =>
+      options.find((i) => preset === 'test' + paperNumber(i)) ??
+      options.find((i) => !history.some((r) => !r.mix && r.scope === 'full' && r.paper === i)) ??
+      options[0],
+  )
+  const focus = preset?.startsWith('test') ? part : preset
+  const [scope, setScope] = useState(focus && /^part[0-7]$/.test(focus) ? focus : 'full')
   const [timed, setTimed] = useState(true)
   const [discard, setDiscard] = useState(false)
   const [all, setAll] = useState(false)
@@ -189,9 +218,9 @@ function Lobby({ level }: { level: number }) {
   const fmt = formatFor(paper)
   const size = indices(scope, paper).length
   const expired = current?.timed && Date.now() >= finalDeadline(current)
-  const finished = history.filter((r) => r.scope === 'full')
+  const finished = history.filter((r) => !r.mix && r.scope === 'full')
   const launch = () => {
-    beginTest(paper, scope, timed)
+    beginTest(random ? 'random' : paper, scope, timed)
     location.hash = taking
   }
   return (
@@ -201,13 +230,15 @@ function Lobby({ level }: { level: number }) {
         label="HSK 3.0 · Exam prep"
         title="Practice tests"
         text="Take a full paper or focus on one skill. Review every answer when you finish."
-      />
+      >
+        {level === 1 && <PrepLinks />}
+      </Heading>
       {current ? (
         <section className="test-link resume-test">
           <div className="grow">
             <div className="eyebrow">In progress</div>
             <h2>
-              {paperName(current.paper)} · {scopeTitle(current.scope, current.paper)}
+              {runName(current)} · {scopeTitle(current.scope, current.paper)}
             </h2>
             <p>
               {answered(current)} of {indices(current.scope, current.paper).length} answered ·{' '}
@@ -264,84 +295,134 @@ function Lobby({ level }: { level: number }) {
                   <span>
                     <strong>HSK {n}</strong>
                     <small>
-                      {n === 1 ? '3 papers' : '5 papers'} · {n === 1 ? '40' : '60'} questions
+                      {paperIds(n).length} papers · {n === 1 ? '40' : '60'} questions
                     </small>
                   </span>
                   <Icon name={level === n ? 'CircleCheck' : 'ChevronRight'} size={18} />
                 </a>
               ))}
             </div>
-            <h2>Choose a paper</h2>
-            <div className={'paper-options' + (level === 2 ? ' five-papers' : '')}>
-              {options.map((i) => {
-                const attempts = finished.filter((r) => r.paper === i)
-                return (
-                  <button
-                    key={i}
-                    aria-pressed={paper === i}
-                    className="paper-choice"
-                    onClick={() => setPaper(i)}
-                  >
-                    <span className="split">
-                      <Icon name="ScrollText" size={21} />
-                      <span className="test-radio">
-                        {paper === i && <Icon name="Check" size={14} />}
-                      </span>
+            {level === 1 && (
+              <div role="group" aria-label="Test type" className="exam-mode">
+                <button aria-pressed={!random} onClick={() => setRandom(false)}>
+                  <Icon name="ScrollText" size={17} />
+                  Test papers
+                </button>
+                <button
+                  aria-pressed={random}
+                  onClick={() => {
+                    setScope('full')
+                    setRandom(true)
+                  }}
+                >
+                  <Icon name="Repeat2" size={18} />
+                  Random mock exam
+                </button>
+              </div>
+            )}
+            {random ? (
+              <div className="mix-info">
+                <div className="mix-art" aria-hidden="true">
+                  {['听', '读', '一'].map((ch) => (
+                    <span key={ch} lang="zh-Hans">
+                      {ch}
                     </span>
-                    <strong>Test {number(paperNumber(i) - 1)}</strong>
-                    <small>
-                      {attempts.length
-                        ? 'Best · ' + Math.max(...attempts.map((r) => score(r).percent)) + '%'
-                        : 'Not taken'}
-                    </small>
-                  </button>
-                )
-              })}
-            </div>
-            <h2>Choose a focus</h2>
-            <div className="test-scopes">
-              {['full', ...fmt.sections.map((s) => s.id), 'part'].map((s) => {
-                const chosen = scope.startsWith(s)
-                const title = s === 'part' ? 'One part' : scopeTitle(s, paper)
-                const desc =
-                  s === 'part'
-                    ? fmt.groups.length + ' parts available'
-                    : indices(s, paper).length + ' questions'
-                const icon: Record<string, string> = {
-                  full: 'Layers',
-                  listening: 'Headphones',
-                  reading: 'BookOpen',
-                  writing: 'Brush',
-                  part: 'Rows3',
-                }
-                return (
-                  <button
-                    key={s}
-                    className={s === 'part' && level === 2 ? 'single-part' : ''}
-                    aria-pressed={chosen}
-                    onClick={() => setScope(s === 'part' ? 'part0' : s)}
-                  >
-                    <Icon name={icon[s]} size={19} />
-                    <span className="grow">
-                      <strong>{title}</strong>
-                      <small>{desc}</small>
-                    </span>
-                    {s === 'part' && level === 2 && <Icon name="ChevronRight" size={16} />}
-                  </button>
-                )
-              })}
-            </div>
-            {scope.startsWith('part') && (
-              <label className="entry test-select">
-                Choose a part
-                <select value={scope} onChange={(e) => setScope(e.currentTarget.value)}>
-                  {fmt.groups.map((g) => (
-                    <option key={g.part} value={'part' + g.part}>
-                      {g.label} {g.position} · {g.title} ({g.count})
-                    </option>
                   ))}
-                </select>
-              </label>
+                </div>
+                <div>
+                  <div className="eyebrow">400-question pool</div>
+                  <h2>A fresh mix</h2>
+                  <p>
+                    Get five questions from each of the eight parts. Recent questions are less likely to
+                    return, and matching sets stay together.
+                  </p>
+                  <small>Your mix stays the same when you resume.</small>
+                </div>
+              </div>
+            ) : (
+              <>
+                <h2>Choose a paper</h2>
+                <div className={'paper-options five-papers' + (level === 1 ? ' ten-papers' : '')}>
+                  {options.map((i) => {
+                    const attempts = finished.filter((r) => r.paper === i)
+                    return (
+                      <button
+                        key={i}
+                        title={level === 1 ? themes[paperNumber(i) - 1] : undefined}
+                        aria-pressed={paper === i}
+                        className="paper-choice"
+                        onClick={() => setPaper(i)}
+                      >
+                        <span className="split">
+                          <Icon name="ScrollText" size={21} />
+                          <span className="test-radio">
+                            {paper === i && <Icon name="Check" size={14} />}
+                          </span>
+                        </span>
+                        <strong>Test {number(paperNumber(i) - 1)}</strong>
+                        <small>
+                          {attempts.length
+                            ? 'Best · ' + Math.max(...attempts.map((r) => score(r).percent)) + '%'
+                            : 'Not taken'}
+                        </small>
+                      </button>
+                    )
+                  })}
+                </div>
+                {level === 1 && (
+                  <div className="chosen-theme" aria-live="polite">
+                    <Icon name="BookOpen" size={16} />
+                    <span>
+                      Test {number(paperNumber(paper) - 1)} · {themes[paperNumber(paper) - 1]}
+                    </span>
+                  </div>
+                )}
+                <h2>Choose a focus</h2>
+                <div className="test-scopes">
+                  {['full', ...fmt.sections.map((s) => s.id), 'part'].map((s) => {
+                    const chosen = scope.startsWith(s)
+                    const title = s === 'part' ? 'One part' : scopeTitle(s, paper)
+                    const desc =
+                      s === 'part'
+                        ? fmt.groups.length + ' parts available'
+                        : indices(s, paper).length + ' questions'
+                    const icon: Record<string, string> = {
+                      full: 'Layers',
+                      listening: 'Headphones',
+                      reading: 'BookOpen',
+                      writing: 'Brush',
+                      part: 'Rows3',
+                    }
+                    return (
+                      <button
+                        key={s}
+                        className={s === 'part' && level === 2 ? 'single-part' : ''}
+                        aria-pressed={chosen}
+                        onClick={() => setScope(s === 'part' ? 'part0' : s)}
+                      >
+                        <Icon name={icon[s]} size={19} />
+                        <span className="grow">
+                          <strong>{title}</strong>
+                          <small>{desc}</small>
+                        </span>
+                        {s === 'part' && level === 2 && <Icon name="ChevronRight" size={16} />}
+                      </button>
+                    )
+                  })}
+                </div>
+                {scope.startsWith('part') && (
+                  <label className="entry test-select">
+                    Choose a part
+                    <select value={scope} onChange={(e) => setScope(e.currentTarget.value)}>
+                      {fmt.groups.map((g) => (
+                        <option key={g.part} value={'part' + g.part}>
+                          {g.label} {g.position} · {g.title} ({g.count})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </>
             )}
             <h2>Set your pace</h2>
             <div className="test-scopes pace">
@@ -367,9 +448,9 @@ function Lobby({ level }: { level: number }) {
             </div>
             <div className="overview-copy" aria-live="polite">
               <div className="eyebrow">
-                {paperName(paper)} · {size} questions
+                {random ? 'HSK 1 · Mixed paper' : paperName(paper)} · {size} questions
               </div>
-              <h2>{scopeTitle(scope, paper)}</h2>
+              <h2>{random ? 'Random mock exam' : scopeTitle(scope, paper)}</h2>
               {fmt.sections.map((section) => {
                 const count = indices(scope, paper).filter(
                   (i) => i >= section.first && i < section.first + section.count,
@@ -423,8 +504,8 @@ function Lobby({ level }: { level: number }) {
           <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">
             HSK 3.0 sample format
           </a>
-          . HSK 2 includes a 3-minute listening review in timed full tests. Listening uses individual
-          word recordings. Scores are for practice only.
+          . Timed full tests include a 3-minute listening review. Listening uses individual word
+          recordings. Scores are for practice only.
         </span>
       </div>
       <section className="test-history">
@@ -444,7 +525,7 @@ function Lobby({ level }: { level: number }) {
                 <span className="score-small">{marks.percent}%</span>
                 <span className="grow">
                   <strong>
-                    {paperName(r.paper)} · {scopeTitle(r.scope, r.paper)}
+                    {runName(r)} · {scopeTitle(r.scope, r.paper)}
                   </strong>
                   <small>
                     {dateLabel(r.ended)} · {r.timed ? 'Timed' : 'Self-paced'}
@@ -477,7 +558,7 @@ function Runner({ run }: { run: Run }) {
   const first = position === 0
   const last = position === list.length - 1
   const fmt = formatFor(run.paper)
-  const question = papers[run.paper][index]
+  const question = questionAt(run, index)
   const part = partFor(question)
   const nextStep = nextPhase(run)
   const stepName = run.transfer ? 'Listening review' : part.label
@@ -512,7 +593,7 @@ function Runner({ run }: { run: Run }) {
     if (next) {
       const newPhase =
         next.transfer !== run.transfer ||
-        (partFor(papers[run.paper][next.index]).section !== part.section && run.timed)
+        (partFor(questionAt(next, next.index)).section !== part.section && run.timed)
       if (newPhase || index !== next.index) {
         stopAudio()
         setConfirm(false)
@@ -523,7 +604,7 @@ function Runner({ run }: { run: Run }) {
               ? 'You have 3 minutes to check listening answers. Audio is closed.'
               : stepName +
                 ' is complete. ' +
-                partFor(papers[run.paper][next.index]).label +
+                partFor(questionAt(next, next.index)).label +
                 ' has started.'
             : '',
         )
@@ -610,7 +691,7 @@ function Runner({ run }: { run: Run }) {
             <Icon name="ChevronLeft" size={16} />
             Save &amp; exit
           </button>
-          <strong>{paperName(run.paper)}</strong>
+          <strong>{run.mix ? 'HSK 1 · Random' : runName(run)}</strong>
           {run.timed ? (
             <time className={remaining < 60000 ? 'low' : ''} aria-label="Time remaining">
               <Icon name="Clock3" size={17} />
@@ -855,7 +936,7 @@ function Results({ run }: { run: Run }) {
     <div className="test-report">
       <Back to={levelUrl(run.paper)} />
       <Heading
-        label={paperName(run.paper) + ' · ' + scopeTitle(run.scope, run.paper)}
+        label={runName(run) + ' · ' + scopeTitle(run.scope, run.paper)}
         title="Test results"
         text={
           dateLabel(run.ended) +
@@ -913,16 +994,30 @@ function Results({ run }: { run: Run }) {
           })}
         </div>
       </section>
-      {fmt.level === 2 && run.scope === 'full' && (
+      {run.scope === 'full' && (
         <div className="practice-points">
           <div>
-            <strong>{points} / 300</strong>
+            <strong>
+              {points} / {fmt.level === 1 ? 200 : 300}
+            </strong>
             <span>Estimated score</span>
           </div>
           <p>
-            Each section contributes up to 100 points based on accuracy. The practice target is 180.
-            Official scoring may differ.
+            {fmt.level === 1 ? (
+              <>
+                {sections.map((s) => s.label + ' ' + s.points + '/100').join(' · ')}
+                <br />
+                Passing score · 120 / 200. Official scoring may differ.
+              </>
+            ) : (
+              'Each section contributes up to 100 points based on accuracy. The practice target is 180. Official scoring may differ.'
+            )}
           </p>
+          {fmt.level === 1 && (
+            <a className="exam-next" href={prepRoute}>
+              Exam readiness <Icon name="ArrowRight" size={16} />
+            </a>
+          )}
         </div>
       )}
       <div className="report-actions">

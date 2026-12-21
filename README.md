@@ -4,7 +4,7 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 ![Inkstone in dark mode with the daily session and practice tools](docs/inkstone.png)
 
-See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/tests.png), [listening exercise](docs/listening.png), [reading library](docs/library.png) and [sentence breakdown](docs/translate.png).
+See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library.png) and [sentence breakdown](docs/translate.png).
 
 ## Studying
 
@@ -32,24 +32,32 @@ All course vocabulary has bundled [recordings](AUDIO.md). Twenty-five compound c
 - **[Chinese culture](docs/culture.png)** includes 12 original readings with [background notes and sources](CULTURE.md). Follow three festivals in *A year at Grandma’s*, explore traditional tales and idioms, or read about Confucius, Li Bai and Su Shi. *The bookshop* is a four-part series from the original collection.
 - **Graded readers** keeps the original 26 HSK 1 texts and 17 HSK 2 dialogues. Starter, Core and Stretch are editorial reading bands. Estimated reading time uses 70 Han characters per minute. Each of the 225 questions points back to a line in the reading.
 
-## Practice tests in Inkstone 2.5
+## Practice tests in Inkstone 2.6
 
-Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a full paper, practice one skill or focus on a single part. The questions and illustrations are original. The structure follows the [HSK 3.0 samples](https://www.chinesetest.cn/hsk) and the [HSK 2 test outline](https://www.chinesetest.cn/HSK/2).
+Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a full paper, practice one skill or focus on a single part. The 15 papers contain 700 original questions based on the [HSK 1](https://www.chinesetest.cn/HSK/1) and [HSK 2](https://www.chinesetest.cn/HSK/2) test outlines.
 
 | Level | Papers | Listening | Reading | Writing | Timed full test |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| HSK 1 | 3 | 20 | 20 | — | 32 min |
+| HSK 1 | 10 | 20 | 20 | — | 35 min |
 | HSK 2 | 5 | 25 | 25 | 10 | 55 min |
 
-![HSK 2 practice test setup with five papers and a section timeline](docs/hsk2-tests.png)
+![HSK 1 test selection with ten papers and a section timeline](docs/hsk1-tests.png)
 
-**Timed practice** gives HSK 2 learners 17 minutes for listening, 3 minutes to review listening answers without audio, 25 minutes for reading and 10 minutes for writing. HSK 1 keeps 12 minutes for listening and 20 for reading. Moving to the next skill locks previous answers. Timers keep running when you leave. If a deadline passes, reopen the attempt to continue or see the result. Each audio prompt can start twice.
+**HSK 1** covers all 300 syllabus entries as focus words across 400 questions. Papers 04–08 emphasize family and everyday life, times and dates, food and shopping, school and university, and travel and directions. Papers 09 and 10 combine topics.
+
+**[Random mock exam](docs/hsk1-random.png)** draws 40 questions from the same 400, five per part. It keeps shared choice banks together, favors topics and words that are underrepresented in that mix, and gives recent questions lower priority. The notebook saves the exact selection and order. Answer review and retries use the original question IDs. A random attempt does not mark any numbered paper as completed.
+
+**[Exam readiness](docs/hsk1-readiness.png)** estimates a score out of 200 from up to five recent full HSK 1 exams. It includes timed, self-paced and random exams. Only the first encounter with each question in that sample counts. Skipped answers count as misses, and each of the four parts in a skill carries equal weight. Choose a weaker part to practice it. The vocabulary and completed paper counters use the last 30 reports across both levels. Coverage measures which focus words you have answered questions about, regardless of accuracy. Search **Words to cover** by character or pinyin to open a word card or find a five-question exercise.
+
+**[Official resources](docs/hsk1-resources.png)** links to the [Chinese Tests Service Website](https://www.chinesetest.cn/HSK/1?type=3) for the official HSK 1 sample paper, answer key, listening track, simulation and syllabus. These materials require a connection and open on the provider's site. External scores stay there.
+
+**Timed practice** gives HSK 1 learners 12 minutes for listening, 3 minutes to review answers without audio and 20 minutes for reading. Earlier attempts keep their original clock. [HSK 2](docs/hsk2-tests.png) allows 17 minutes for listening, 3 for review, 25 for reading and 10 for writing. Moving to the next skill locks previous answers. Timers keep running when you leave. If a deadline passes, reopen the attempt to continue or see the result. Each audio prompt can start twice.
 
 **Self-paced practice** allows unlimited playback and navigation between skills. Both modes support flags, an answer sheet and optional pinyin. Use A–F or 1–6 to choose answers and the arrow keys to navigate. Prompts combine individual course word recordings, so the rhythm can differ from natural conversation.
 
 **HSK 2 writing** begins with five [missing components](docs/hsk2-components.png). Then use a pinyin clue to complete five sentences with a single simplified character. [Draw with a finger or pen](docs/hsk2-writing.png) or use a Chinese keyboard. Inkstone compares stroke shape, direction and order on the device. This check is approximate. Review your drawing alongside the model after submission. The notebook saves a compact set of stroke coordinates with each drawn answer and syncs it like other answers.
 
-**Results** show accuracy, explanations and a breakdown by skill and part. Unanswered questions count as misses. Full HSK 2 results also show an estimated score out of 300, with each skill worth 100 points. Official scoring may differ. Retry mistakes or create a deck from focus words. Writing mistakes stay in the report and do not enter the Mistake Notebook.
+**Results** show accuracy, explanations and a breakdown by skill and part. Unanswered questions count as misses. Full results show an estimated score with each skill worth 100 points. The practice targets are 120 out of 200 for HSK 1 and 180 out of 300 for HSK 2. Official scoring may differ. Retry mistakes or create a deck from focus words. Writing mistakes stay in the report and do not enter the Mistake Notebook.
 
 Each learner keeps one active attempt and up to 30 completed reports across both levels. Enable offline study before disconnecting to keep working with the bundled recordings. Reconnect to sync saved answers and reports.
 

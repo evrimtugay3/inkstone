@@ -49,13 +49,13 @@ beforeEach(() => {
 })
 
 test('the papers share a stable 40-question layout, section boundaries and part timers', () => {
-  assert.equal(papers.length, 8)
-  assert.equal(questions.size, 420)
+  assert.equal(papers.length, 15)
+  assert.equal(questions.size, 700)
   assert.equal(parts.length, 8)
   assert.equal(skill, 'Practice tests')
   assert.ok(skills.includes(skill))
   for (const [scope, first, length, limit] of [
-    ['full', 0, 40, 32],
+    ['full', 0, 40, 35],
     ['listening', 0, 20, 12],
     ['reading', 20, 20, 20],
     ...parts.map((_, i) => ['part' + i, i * 5, 5, i < 4 ? 3 : 5]),
@@ -82,7 +82,7 @@ test('the papers share a stable 40-question layout, section boundaries and part 
   )
   for (const [paper, scope] of [
     [-1, 'full'],
-    [8, 'listening'],
+    [15, 'listening'],
     [1.5, 'full'],
     [0, 'part8'],
   ]) {
@@ -123,14 +123,19 @@ test('start and resume preserve answers, flags, replay counts and the original c
   assert.ok(validTests(testBook()))
 })
 
-test('submitting listening early starts a fresh 20-minute reading clock and locks the listening answers', () => {
+test('submitting listening early opens silent review before locking answers for reading', () => {
   const original = beginTest(0, 'full', true, start)
   assert.ok(inListening(original))
   assert.deepEqual(available(original), range(0, 20))
   let run = updateTest(original, 'jump', 20, 0, start)
   assert.equal(run.index, 0)
   run = updateTest(run, 'answer', 1, 500, start + 500)
-  const reading = updateTest(run, 'submit', null, 500, start + 4 * minute)
+  const review = updateTest(run, 'submit', null, 500, start + 3 * minute)
+  assert.ok(review.transfer)
+  assert.equal(review.deadline, start + 6 * minute)
+  assert.deepEqual(available(review), range(0, 20))
+  assert.ok(validTests(testBook()))
+  const reading = updateTest(review, 'submit', null, 500, start + 4 * minute)
   assert.equal(reading.id, original.id)
   assert.equal(reading.index, 20)
   assert.equal(reading.ended, 0)
@@ -154,23 +159,27 @@ test('an answer at the deadline cannot leak into the next section or extend the 
   const boundary = run.deadline
   run = updateTest(run, 'answer', 0, 2000, boundary - 1)
   run = updateTest(run, 'answer', 1, 1, boundary)
+  assert.ok(run.transfer)
+  assert.equal(run.answers[0], 0)
+  assert.equal(run.deadline, start + 15 * minute)
+  run = updateTest(run, 'answer', 1, 1, run.deadline)
   assert.equal(run.index, 20)
   assert.equal(run.answers[0], 0)
   assert.equal(run.answers[20], null)
-  assert.equal(run.deadline, start + 32 * minute)
+  assert.equal(run.deadline, start + 35 * minute)
   run = updateTest(run, 'answer', 1, 7500, run.deadline + 5000)
   assert.equal(run.activeMs[20], 2500)
   assert.equal(run.answers[20], null)
-  assert.equal(run.ended, start + 32 * minute)
+  assert.equal(run.ended, start + 35 * minute)
   assert.equal(testBook().current, null)
   assert.equal(advance(run, run.ended + minute, true), run)
 })
 
-test('reopening after both deadlines finalizes the full paper once at the original end time', () => {
+test('reopening after all deadlines finalizes the full paper once at the original end time', () => {
   const draft = beginTest(2, 'full', true, start)
   const late = start + 90 * minute
   const result = updateTest(draft, 'answer', 2, 10_000, late)
-  assert.equal(result.ended, start + 32 * minute)
+  assert.equal(result.ended, start + 35 * minute)
   assert.equal(result.deadline, result.ended)
   assert.equal(result.activeMs[0], 0)
   assert.equal(result.index, 20)
@@ -406,21 +415,23 @@ test('imports accept older notebooks and reject malformed, duplicate or cross-se
 
 test('imported clocks must describe a possible sequence of listening and reading phases', () => {
   const listening = newRun(0, 'full', true, start)
-  const reading = advance(listening, start + 3 * minute, true)
+  const review = advance(listening, start + 2 * minute, true)
+  const reading = advance(review, start + 3 * minute, true)
   const done = advance(reading, start + 4 * minute, true)
   const untimed = newRun(0, 'full', false, start)
   const section = newRun(1, 'listening', true, start)
   const draftOK = (current) => validTests({ current, history: [] })
   const finishedOK = (result) => validTests({ current: null, history: [result] })
   assert.ok(draftOK(listening))
+  assert.ok(draftOK(review))
   assert.ok(draftOK(reading))
   assert.ok(finishedOK(done))
-  assert.ok(finishedOK(advance(listening, start + 32 * minute)))
+  assert.ok(finishedOK(advance(listening, start + 35 * minute)))
   assert.ok(finishedOK(advance(untimed, start + 80 * minute, true)))
-  assert.equal(draftOK({ ...listening, deadline: start + 32 * minute }), false)
+  assert.equal(draftOK({ ...listening, deadline: start + 35 * minute }), false)
   assert.equal(draftOK({ ...listening, deadline: start + 11 * minute }), false)
   assert.equal(draftOK({ ...reading, deadline: start + 19 * minute }), false)
-  assert.equal(draftOK({ ...reading, deadline: start + 33 * minute }), false)
+  assert.equal(draftOK({ ...reading, deadline: start + 36 * minute }), false)
   assert.equal(draftOK({ ...section, deadline: section.deadline - 1 }), false)
   assert.equal(draftOK({ ...untimed, deadline: start + minute }), false)
   assert.equal(draftOK({ ...untimed, plays: [1, ...untimed.plays.slice(1)] }), false)

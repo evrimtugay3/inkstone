@@ -5,10 +5,11 @@ import {
   newRun,
   score,
   skill,
-  papers,
+  questionAt,
   validAnswer,
   logAnswer,
 } from './exams.js'
+import { buildMix } from './exam-mix.js'
 import { state, record, save, day } from './study.js'
 
 /** @typedef {import('./exams.js').Run} Run */
@@ -23,7 +24,10 @@ function store(book) {
 export function beginTest(paper, scope, timed, now = Date.now()) {
   const book = testBook()
   if (book.current) return book.current
-  const run = newRun(paper, scope, timed, now)
+  const random = paper === 'random'
+  if (random && scope !== 'full') throw Error('Random exams require a full test')
+  const run = newRun(random ? 0 : paper, scope, timed, now)
+  if (random) run.mix = buildMix(book.history)
   store({ ...book, current: run })
   return run
 }
@@ -63,7 +67,7 @@ export function updateTest(draft, action, value, elapsed = 0, now = Date.now()) 
     if (action === 'jump' && available(run).includes(value)) run.index = value
     if (action === 'flag')
       run.flagged = run.flagged.includes(i) ? run.flagged.filter((f) => f !== i) : [...run.flagged, i]
-    if (action === 'answer' && validAnswer(papers[run.paper][i], value)) {
+    if (action === 'answer' && validAnswer(questionAt(run, i), value)) {
       run.answers = run.answers.slice()
       run.answers[i] = value
     }

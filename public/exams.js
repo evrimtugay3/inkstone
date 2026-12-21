@@ -1,6 +1,8 @@
 import { listeningPapers } from './exam-listening.js'
 import { readingPapers } from './exam-reading.js'
 
+import { listeningExtra } from './exam1-listening-extra.js'
+import { readingExtra } from './exam1-reading-extra.js'
 import { listeningTwo } from './exam2-listening.js'
 import { readingTwo } from './exam2-reading.js'
 import { writingTwo } from './exam2-writing.js'
@@ -10,7 +12,7 @@ import { matchesInk, validInk } from './exam-ink.js'
  * @typedef {{text:string,py:string}} Option
  * @typedef {number|string|null} Answer
  * @typedef {{id:string,prompt:string,py:string,english:string,choices:Option[],answer:number,explanation:string,focus:string,audio?:string[][],index:number,part:number,paper:number,pictures:boolean,clue?:string,missingStrokes?:number[],targetIndex?:number}} Question
- * @typedef {{id:string,paper:number,scope:string,timed:boolean,started:number,ended:number,deadline:number,index:number,answers:Answer[],flagged:number[],plays:number[],activeMs:number[],transfer?:boolean}} Run
+ * @typedef {{id:string,paper:number,scope:string,timed:boolean,started:number,ended:number,deadline:number,index:number,answers:Answer[],flagged:number[],plays:number[],activeMs:number[],transfer?:boolean,reviewClock?:true,mix?:string[]}} Run
  * @typedef {{current:Run|null,history:Run[]}} TestBook
  */
 export const skill = 'Practice tests'
@@ -81,12 +83,12 @@ function format(level, titles, lengths, times) {
     sections,
     groups,
     count: first,
-    transfer: level === 2 ? 3 : 0,
+    transfer: 3,
     scopes: ['full', ...sections.map((s) => s.id), ...groups.map((g) => 'part' + g.part)],
   }
 }
 // Section and part lengths follow the HSK 3.0 samples. Short practice budgets
-// divide each section's time. Level 1 keeps the original two-phase clock.
+// divide each section's time. Only full timed papers include listening review.
 const one = format(
   1,
   parts,
@@ -113,9 +115,28 @@ const two = format(
     [5, 5],
   ],
 )
-export const formatFor = (paper) => (paper < listeningPapers.length ? one : two)
-export const paperNumber = (paper) =>
-  paper - (formatFor(paper) === one ? 0 : listeningPapers.length) + 1
+// Notebook paper IDs are append-only. In particular IDs 3–7 always refer to
+// HSK 2, even as more HSK 1 papers become available.
+const catalog = [
+  ...listeningPapers.map((items, i) => ({
+    fmt: one,
+    number: i + 1,
+    items: [...items, ...readingPapers[i]],
+  })),
+  ...listeningTwo.map((items, i) => ({
+    fmt: two,
+    number: i + 1,
+    items: [...items, ...readingTwo[i], ...writingTwo[i]],
+  })),
+  ...listeningExtra.map((items, i) => ({
+    fmt: one,
+    number: i + 1 + listeningPapers.length,
+    items: [...items, ...readingExtra[i]],
+  })),
+]
+export const formatFor = (paper) => catalog[paper].fmt
+export const paperNumber = (paper) => catalog[paper].number
+export const paperIds = (level) => catalog.flatMap((entry, i) => (entry.fmt.level === level ? [i] : []))
 export const partFor = (q) => formatFor(q.paper).groups[q.part]
 function buildPaper(items, paper) {
   const fmt = formatFor(paper)
@@ -134,13 +155,39 @@ function buildPaper(items, paper) {
   })
 }
 /** @type {Question[][]} */
-export const papers = [
-  ...listeningPapers.map((items, i) => buildPaper([...items, ...readingPapers[i]], i)),
-  ...listeningTwo.map((items, i) =>
-    buildPaper([...items, ...readingTwo[i], ...writingTwo[i]], i + listeningPapers.length),
-  ),
-]
+export const papers = catalog.map(({ items }, i) => buildPaper(items, i))
 export const questions = new Map(papers.flat().map((q) => [q.id, q]))
+// The position belongs to the attempt. The ID stays attached to the original
+// item for scoring, vocabulary coverage, retries and the Mistake Notebook.
+/** @param {Run} run @param {number} i @returns {Question} */
+export function questionAt(run, i) {
+  if (!run.mix) return papers[run.paper][i]
+  return { ...questions.get(run.mix[i]), index: i }
+}
+export const sharedBanks = new Set([2, 4, 5, 6])
+function validMix(run) {
+  const ids = run.mix
+  if (
+    run.scope !== 'full' ||
+    run.paper !== 0 ||
+    !Array.isArray(ids) ||
+    ids.length !== one.count ||
+    new Set(ids).size !== one.count
+  )
+    return false
+  for (const group of one.groups) {
+    let source
+    for (let i = group.first; i < group.first + group.count; i++) {
+      const q = questions.get(ids[i])
+      if (!q || formatFor(q.paper) !== one || q.part !== group.part) return false
+      if (sharedBanks.has(group.part)) {
+        if (source === undefined) source = q.paper
+        if (q.paper !== source || q.index !== i) return false
+      }
+    }
+  }
+  return true
+}
 export const scopes = one.scopes
 function area(scope, paper) {
   const fmt = formatFor(paper)
@@ -164,14 +211,15 @@ export const minutes = (scope, paper = 0) => area(scope, paper).minutes
 
 /** @returns {Run} */
 export function newRun(paper, scope, timed, now = Date.now()) {
+  if (!Number.isInteger(paper) || !papers[paper]) throw Error('Invalid paper')
   const fmt = formatFor(paper)
-  if (!Number.isInteger(paper) || !papers[paper] || !fmt.scopes.includes(scope))
-    throw Error('Invalid paper')
+  if (!fmt.scopes.includes(scope)) throw Error('Invalid paper')
   return {
     id: crypto.randomUUID(),
     paper,
     scope,
     timed,
+    ...(fmt === one && timed && scope === 'full' ? { reviewClock: true } : {}),
     started: now,
     ended: 0,
     deadline: timed ? now + 60000 * minutes(scope === 'full' ? 'listening' : scope, paper) : 0,
@@ -182,18 +230,18 @@ export function newRun(paper, scope, timed, now = Date.now()) {
     activeMs: Array(fmt.count).fill(0),
   }
 }
-function phases(paper, scope) {
+function phases(paper, scope, reviewClock) {
   const fmt = formatFor(paper)
   if (scope !== 'full') return [{ ...area(scope, paper), id: scope, transfer: false }]
+  // In-progress 2.5 HSK 1 attempts have a 32-minute clock and no review.
+  const review = fmt === two || reviewClock
   return fmt.sections.flatMap((s, i) => {
     const regular = { ...s, transfer: false }
-    return i === 0 && fmt.transfer
-      ? [regular, { ...s, transfer: true, minutes: fmt.transfer }]
-      : [regular]
+    return i === 0 && review ? [regular, { ...s, transfer: true, minutes: fmt.transfer }] : [regular]
   })
 }
 function timeline(run) {
-  const steps = phases(run.paper, run.scope)
+  const steps = phases(run.paper, run.scope, run.reviewClock)
   const index = steps.findIndex(
     (s) => s.transfer === !!run.transfer && run.index >= s.first && run.index < s.first + s.count,
   )
@@ -215,7 +263,7 @@ export function inListening(run) {
 /** @param {Run} run */
 export function available(run) {
   const scope =
-    run.timed && run.scope === 'full' ? partFor(papers[run.paper][run.index]).section : run.scope
+    run.timed && run.scope === 'full' ? partFor(questionAt(run, run.index)).section : run.scope
   return indices(scope, run.paper)
 }
 /** A restored exam may cross several deadlines. Never give extra time on reload.
@@ -254,7 +302,7 @@ export function logAnswer(value) {
 export function score(run) {
   const fmt = formatFor(run.paper)
   const rows = indices(run.scope, run.paper).map((i) => {
-    const question = papers[run.paper][i],
+    const question = questionAt(run, i),
       answer = run.answers[i]
     return { question, answer, right: isCorrect(question, answer), flagged: run.flagged.includes(i) }
   })
@@ -302,6 +350,10 @@ function validRun(r, done) {
   )
     return false
   const fmt = formatFor(r.paper)
+  if (r.mix !== undefined && !validMix(r)) return false
+  const newClock = fmt === one && r.timed && r.scope === 'full'
+  if (r.reviewClock !== undefined && !(r.reviewClock === true && newClock)) return false
+  if (newClock && (r.mix || r.paper >= listeningPapers.length) && !r.reviewClock) return false
   if (
     !fmt.scopes.includes(r.scope) ||
     !integer(r.started, 8640000000000000) ||
@@ -327,7 +379,7 @@ function validRun(r, done) {
   const ok = new Set(allowed)
   return (
     array(r.answers, fmt.count) &&
-    r.answers.every((v, i) => v === null || (ok.has(i) && validAnswer(papers[r.paper][i], v))) &&
+    r.answers.every((v, i) => v === null || (ok.has(i) && validAnswer(questionAt(r, i), v))) &&
     Array.isArray(r.flagged) &&
     new Set(r.flagged).size === r.flagged.length &&
     r.flagged.every((i) => ok.has(i)) &&

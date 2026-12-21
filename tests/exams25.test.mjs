@@ -27,12 +27,12 @@ const time = (n) => start + minute * n
 const valid = (run) =>
   validTests(run.ended ? { history: [run], current: null } : { current: run, history: [] })
 const answer = (q) => (q.clue ? q.choices[0].text : q.answer)
-const two = papers.slice(3).flat()
+const two = papers.slice(3, 8).flat()
 
 test('HSK 2 adds 300 distinct questions and leaves existing paper and question keys intact', () => {
   assert.equal(two.length, 300)
   assert.equal(new Set(two.map((q) => q.prompt)).size, 300)
-  assert.equal(questions.size, 420)
+  assert.equal(questions.size, 700)
   const old = new Set(
     papers
       .slice(0, 3)
