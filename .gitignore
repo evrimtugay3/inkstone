@@ -5,6 +5,7 @@ private/
 *.dpapi
 *.pem
 dist/
+studio-catalog.json
 *.sqlite*
 *.sha256
 inkstone-*.json

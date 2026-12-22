@@ -32,6 +32,19 @@ All course vocabulary has bundled [recordings](AUDIO.md). Twenty-five compound c
 - **[Chinese culture](docs/culture.png)** includes 12 original readings with [background notes and sources](CULTURE.md). Follow three festivals in *A year at Grandma’s*, explore traditional tales and idioms, or read about Confucius, Li Bai and Su Shi. *The bookshop* is a four-part series from the original collection.
 - **Graded readers** keeps the original 26 HSK 1 texts and 17 HSK 2 dialogues. Starter, Core and Stretch are editorial reading bands. Estimated reading time uses 70 Han characters per minute. Each of the 225 questions points back to a line in the reading.
 
+## Recording Studio in Inkstone 2.8
+
+Open **Practice → [Recording Studio](docs/recording-studio.png)** with the studio owner profile. Other learners see **Exam audio coverage** and can practice questions with full or partial recordings. The 15 papers have 325 listening questions and 622 spoken lines. The [seven bundled excerpts](VOICES.md) cover four whole questions and part of three others. Remaining lines play the existing course word clips. Recording progress is independent of study progress.
+
+1. In **Speakers**, start with the [bilingual audition request](public/mandarin-demo.txt). It covers all seven listening formats. The pilot combines Test 1 from both levels, with 45 questions and 89 lines. Export a CSV with roles, IDs and context or a Chinese reading script for one speaker. By default the export skips lines already in review or released.
+2. Agree on permission for private listening and offline copies before recording. Invite a speaker with a revocable seven-day link for one role and assignment. Share it privately. The guest can use the recording page without a study key. Studio invitations, uploads and reviews require a connection.
+3. In **Record**, check the mic, record one line or import an audio file. For a batch, name files by line ID or read a sequence in order with two seconds of silence between lines. Check the split before uploading. A mismatched count needs correction.
+4. In **Review**, listen to drafts and approve or reject each take. Withdrawing a release restores bundled playback. Re-download offline study materials to pick up new releases. Disconnected devices can retain earlier copies until they reconnect.
+
+Self-paced listening offers 0.75×, 0.9×, 1× and 1.15× playback. Timed papers keep their two-play limit and normal speed. In answer review, replay each turn with Pinyin and English. **Shadow** lets you hear your voice alongside the prompt. These practice recordings stay in browser memory. **Mistake Notebook → Listening mistakes** brings together missed exam and listening set questions.
+
+For a private deployment, set `INKSTONE_STUDIO_ADMIN` in the app container environment to a single existing numeric profile ID using a private Compose override. Management is disabled when the setting is absent. Back up `study.studio.sqlite` separately alongside `study.sqlite` in the data volume. Keep both outside the web root and source control. Only approved takes are eligible for offline study. Studio drafts, invitation credentials and speaker submissions stay out of the repository.
+
 ## Listening sets in Inkstone 2.7
 
 Open **Practice → [Listening sets](docs/listening-sets.png)** or follow the link from Practice tests. Ten sets contain eight questions each. The 80 questions have their own records in Progress. They do not change scores, readiness estimates or active attempts on the 15 exam papers.
@@ -47,7 +60,7 @@ Open **Practice → [Listening sets](docs/listening-sets.png)** or follow the li
 
 **Start quiz** unlocks three choices after the first full play. Check the correct answer, read the Chinese, pinyin and English, or replay a particular speaker. Each answer saves independently. The set card shows your latest answers and lets you continue with unanswered questions. Review misses in the Mistake Notebook.
 
-The [recording credits](VOICES.md) cover the 51 AISHELL-3 speakers and the University of Texas at Austin dialogues. The new files add about 5 MB to the offline download. The original exam prompts keep their existing word audio.
+The [recording credits](VOICES.md) cover the 51 AISHELL-3 speakers and the University of Texas at Austin dialogues. The new files add about 5 MB to the offline download. These listening sets are separate from the recordings on the practice papers.
 
 ## Practice tests in Inkstone 2.6
 
@@ -70,7 +83,7 @@ Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a f
 
 **Timed practice** gives HSK 1 learners 12 minutes for listening, 3 minutes to review answers without audio and 20 minutes for reading. Earlier attempts keep their original clock. [HSK 2](docs/hsk2-tests.png) allows 17 minutes for listening, 3 for review, 25 for reading and 10 for writing. Moving to the next skill locks previous answers. Timers keep running when you leave. If a deadline passes, reopen the attempt to continue or see the result. Each audio prompt can start twice.
 
-**Self-paced practice** allows unlimited playback and navigation between skills. Both modes support flags, an answer sheet and optional pinyin. Use A–F or 1–6 to choose answers and the arrow keys to navigate. Prompts combine individual course word recordings, so the rhythm can differ from natural conversation.
+**Self-paced practice** allows unlimited playback and navigation between skills. Both modes support flags, an answer sheet and optional pinyin. Use A–F or 1–6 to choose answers and the arrow keys to navigate. The player identifies full recordings, mixed audio and word audio.
 
 **HSK 2 writing** begins with five [missing components](docs/hsk2-components.png). Then use a pinyin clue to complete five sentences with a single simplified character. [Draw with a finger or pen](docs/hsk2-writing.png) or use a Chinese keyboard. Inkstone compares stroke shape, direction and order on the device. This check is approximate. Review your drawing alongside the model after submission. The notebook saves a compact set of stroke coordinates with each drawn answer and syncs it like other answers.
 
@@ -113,7 +126,7 @@ Install the dependencies and build the client from the repository root.
 npm ci --ignore-scripts
 npm run build
 npm test
-python -B -m unittest -v test_server test_profiles
+python -B -m unittest -v test_server test_profiles test_studio
 python create_key.py
 python preview.py
 ```

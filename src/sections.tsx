@@ -567,12 +567,16 @@ function reviewTitle(mode: string, id: string | number) {
   const w = deck().find((v) => wordKey(v) === id)
   return w ? w.hanzi + ' · ' + w.english : id
 }
+function isListeningMistake(kind: string, id: string | number) {
+  return kind === 'Listening' || (kind === testSkill && !!questions.get(String(id))?.audio)
+}
 function Mistakes() {
   const items = reviewSet()
-  const [filter, setFilter] = useState('All')
-  const categories = ['All', ...new Set(items.map(([k]) => k))]
+  const audio = 'Listening mistakes'
+  const [filter, setFilter] = useState(location.hash.endsWith('/listening') ? audio : 'All')
+  const categories = ['All', ...(items.some(([k,id]) => isListeningMistake(k,id)) ? [audio] : []), ...new Set(items.map(([k]) => k))]
   const active = categories.includes(filter) ? filter : 'All'
-  const results = items.filter(([kind]) => active === 'All' || active === kind)
+  const results = items.filter(([kind,id]) => active === 'All' || active === kind || (active === audio && isListeningMistake(kind,id)))
   return (
     <>
       <Back practice />

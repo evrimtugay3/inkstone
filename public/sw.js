@@ -61,6 +61,41 @@ async function downloadMedia(cache) {
   }
 }
 
+// Cache only released revisions. Neither access roles, invitation tokens nor
+// unpublished takes belong to the learner's offline copy.
+const released = /^\/api\/studio\/approved\/(?:h2-)?p\d+-q\d+-[1-3]\/[a-f0-9]{32}$/
+async function downloadTakes(cache, page) {
+  const notebook = page.headers.get('X-Inkstone-Notebook')
+  const res = await fetch('/api/studio', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    redirect: 'error',
+    headers: { 'X-Inkstone-Notebook': notebook },
+  })
+  if (!res.ok || !notebook) throw Error('Unable to check exam audio.')
+  const { approved } = await res.json()
+  const keep = new Set()
+  for (const [id, rev] of Object.entries(approved)) {
+    const path = '/api/studio/approved/' + id + '/' + rev
+    if (!released.test(path)) throw Error('Unexpected exam audio path.')
+    keep.add(path)
+    if (!(await cache.match(path))) {
+      const recording = await get(path)
+      if (!recording.headers.get('Content-Type')?.startsWith('audio/wav'))
+        throw Error('Missing recording.')
+      await cache.put(path, recording)
+    }
+  }
+  await cache.put(
+    '/api/studio',
+    Response.json({ admin: false, offline: true, approved, invites: [], drafts: {}, busy: [] }),
+  )
+  for (const key of await cache.keys()) {
+    const path = new URL(key.url ?? key, self.location.origin).pathname
+    if (released.test(path) && !keep.has(path)) await cache.delete(key)
+  }
+}
+
 async function enable() {
   if (!library) throw new Error('Offline downloads need an application build.')
   const started = Date.now()
@@ -74,7 +109,13 @@ async function enable() {
   const prior = await selected()
   const cache = await caches.open(name)
   try {
-    const complete = name === prior?.name && (await cache.keys()).length === paths.size + 1
+    const complete =
+      name === prior?.name &&
+      (await cache.keys()).filter((key) => {
+        const path = new URL(key.url ?? key, self.location.origin).pathname
+        return path === '/' || paths.has(path)
+      }).length ===
+        paths.size + 1
     if (!complete) {
       // An install can overlap a server upgrade. Reject a mixed set of files
       // rather than pairing old JavaScript with new styling or vice versa.
@@ -90,6 +131,7 @@ async function enable() {
       await downloadMedia(cache)
       await cache.put('/', page)
     }
+    if (library.studio) await downloadTakes(cache, page)
     // Only publish a complete download. An interrupted upgrade leaves the old copy intact.
     const meta = await caches.open(publicCache)
     await meta.put(marker, Response.json({ name, until: started + ttl * 1000 }))
@@ -163,6 +205,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
   const navigation = request.mode === 'navigate' && ['/', '/index.html'].includes(url.pathname)
-  if (navigation || paths.has(url.pathname))
+  const speech =
+    library?.studio &&
+    !request.headers.has('Authorization') &&
+    (url.pathname === '/api/studio' || released.test(url.pathname))
+  if (navigation || paths.has(url.pathname) || speech)
     event.respondWith(respond(request, url.pathname, navigation))
 })

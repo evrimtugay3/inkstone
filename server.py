@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import threading
 import time
 from http.cookies import CookieError, SimpleCookie
@@ -17,6 +18,11 @@ from urllib.parse import urlsplit
 
 
 BASE = Path(__file__).resolve().parent
+# The isolated production runtime omits the script's own directory.
+if sys.flags.isolated:
+    sys.path.insert(0, str(BASE))
+import studio
+
 PUBLIC = BASE / os.environ.get("INKSTONE_PUBLIC", "public")
 GATE = BASE / "gate"
 KEY_PATH = Path("/run/secrets/inkstone_digest")
@@ -26,7 +32,8 @@ SESSION_COOKIE = re.compile(rf"(?:^|;\s*){re.escape(COOKIE)}\s*=")
 TTL = 30 * 24 * 60 * 60
 MAX_STATE_BYTES = 4 * 1024 * 1024
 SHARED = {"/river.webp", "/river.png", "/seal.svg", "/vendor/newsreader.woff2", "/vendor/dm-sans.woff2",
-          "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/sw.js", "/offline.html"}
+          "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/sw.js", "/offline.html",
+          "/record.js", "/style.css"}
 GATE_ASSETS = {"/gate/login.css": GATE / "login.css", "/gate/login.js": GATE / "login.js"}
 TYPES = {
     ".webmanifest": "application/manifest+json", ".webp": "image/webp",
@@ -210,12 +217,15 @@ class InkstoneServer(ThreadingHTTPServer):
             and not any(part.startswith(".") for part in path.relative_to(PUBLIC).parts)
         }
         self.files["/AUDIO.md"] = BASE / "AUDIO.md"
-        self.state = StateStore(os.environ.get("INKSTONE_DB", ":memory:"), self.sessions.verifiers)
+        path = os.environ.get("INKSTONE_DB", ":memory:")
+        self.state = StateStore(path, self.sessions.verifiers)
+        self.studio = studio.Studio(path, PUBLIC, self.sessions.verifiers)
         super().__init__(address, Handler)
 
     def server_close(self):
         super().server_close()
         self.state.close()
+        self.studio.close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -286,13 +296,50 @@ class Handler(BaseHTTPRequestHandler):
             return True
         return initial and self.headers.get_all("X-Inkstone-Client") == ["3"]
 
-    def state_request(self):
+    def same_origin(self):
         # Browsers routinely omit Origin on same-origin GET and HEAD requests.
         origins = self.headers.get_all("Origin")
-        check_origin = self.command == "PUT" or origins is not None
-        if (self.headers.get_all("Host") != [self.server.host]
-                or (check_origin and origins != [self.server.origin])
-                or self.headers.get_all("Sec-Fetch-Site") not in (None, ["same-origin"], ["none"])):
+        return (self.headers.get_all("Host") == [self.server.host]
+                and (origins == [self.server.origin] or
+                     (origins is None and self.command in ("GET", "HEAD")))
+                and self.headers.get_all("Sec-Fetch-Site") in (None, ["same-origin"], ["none"]))
+
+    def studio_request(self, path):
+        if not self.same_origin():
+            return self.respond(403, b'{"error":"Invalid origin"}')
+        token = profile = None
+        auth = self.headers.get_all("Authorization")
+        if auth is not None:
+            # An invitation never inherits privileges from the browser's cookies.
+            if len(auth) != 1 or not re.fullmatch(r"Bearer [a-zA-Z0-9_-]{43}", auth[0]):
+                return self.respond(401, b'{"error":"Invalid recording link"}')
+            token = auth[0][7:]
+        else:
+            cookies = self.headers.get_all("Cookie", [])
+            if len(cookies) == 1:
+                profile, _ = self.server.sessions.resolve(cookies[0])
+            if profile is None:
+                return self.respond(401, b'{"error":"Sign in required"}')
+            read = self.command in ("GET", "HEAD")
+            # A media element may only send cookies for released audio. Mutations
+            # must always bind to the original notebook, even on a single-key host.
+            bound = self.headers.get_all(NOTEBOOK_HEADER)
+            if bound != [self.server.state.notebooks[profile]] and not (
+                    read and bound is None and (path.startswith("/api/studio/approved/")
+                                                or self.binding_matches(profile, initial=True))):
+                return self.respond(412, b'{"error":"Reopen the notebook"}')
+        try:
+            result = studio.dispatch(self, path, profile, token, unique_fields)
+        except studio.StudioError as error:
+            return self.respond(error.status, json.dumps({"error": str(error)}).encode())
+        except sqlite3.Error:
+            return self.respond(503, b'{"error":"Studio storage unavailable"}')
+        if isinstance(result, bytes):
+            return self.audio_response(result, "audio/wav")
+        self.respond(200, json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode())
+
+    def state_request(self):
+        if not self.same_origin():
             return self.respond(403, b'{"error":"Invalid origin"}')
         cookies = self.headers.get_all("Cookie", [])
         if len(cookies) != 1 or len(SESSION_COOKIE.findall(cookies[0])) != 1:
@@ -346,7 +393,10 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200, json.dumps({"version": version}).encode())
 
     def do_PUT(self):
-        if self.path.partition("?")[0] != "/api/state":
+        path = self.path.partition("?")[0]
+        if path.startswith("/api/studio/"):
+            return self.studio_request(path)
+        if path != "/api/state":
             return self.respond(404, b'{"error":"Not found"}')
         self.state_request()
 
@@ -355,6 +405,8 @@ class Handler(BaseHTTPRequestHandler):
                 or self.headers.get_all("Host") != [self.server.host]):
             return self.respond(403, b'{"error":"Invalid origin"}')
         path = self.path.partition("?")[0]
+        if path.startswith("/api/studio/"):
+            return self.studio_request(path)
         if path == "/api/logout":
             cookie = self.headers.get("Cookie", "")
             profile, _ = self.server.sessions.resolve(cookie)
@@ -388,6 +440,11 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.partition("?")[0]
         if path == "/api/state":
             return self.state_request()
+        if path == "/api/studio" or path.startswith("/api/studio/"):
+            return self.studio_request(path)
+        if path in ("/record", "/record.html") and "/record.html" in self.server.files:
+            self.app_page = True
+            return self.file(self.server.files["/record.html"])
         profile, seconds = self.server.sessions.resolve(self.headers.get("Cookie", ""))
         remaining = int(seconds)
         authenticated = remaining > 0
@@ -416,6 +473,9 @@ class Handler(BaseHTTPRequestHandler):
         body = path.read_bytes()
         if path.suffix != ".mp3":
             return self.respond(200, body, mime)
+        return self.audio_response(body, mime)
+
+    def audio_response(self, body, mime):
         # Some mobile audio players probe clips with a short byte range first.
         headers = {"Accept-Ranges": "bytes"}
         match = re.fullmatch(r"bytes=([0-9]{0,12})-([0-9]{0,12})", self.headers.get("Range", ""))

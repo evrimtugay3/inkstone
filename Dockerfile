@@ -9,7 +9,8 @@ RUN npm run build
 
 FROM python:3.13-alpine
 WORKDIR /app
-COPY server.py AUDIO.md ./
+COPY server.py studio.py AUDIO.md ./
+COPY --from=build /build/studio-catalog.json ./
 COPY gate/ ./gate/
 COPY --from=build /build/dist/ ./public/
 RUN chmod -R a+rX /app && mkdir -p /data && chown 10001:10001 /data

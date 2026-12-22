@@ -93,6 +93,22 @@ The following recordings and transcripts were excerpted and adapted. We removed 
 - Episode 2 · Dialogues 8–13 · [MP3](https://drive.google.com/open?id=1oIu_88QVdPdm5Hhj0bgCgJlMhZN7B1KK) · [PDF](https://drive.google.com/open?id=1waznklva0qCYmOHGpPck_EZOYcJoEwme)
 - Episode 3 · Dialogues 16, 18, 19, 21 · [MP3](https://drive.google.com/open?id=1O9c28QMT0a14CB00kur_j186rdrufBIF) · [PDF](https://drive.google.com/open?id=1f-_jT1NNDeA2rFWrNSKCNnHZIrMAsikY)
 
+### Exam recordings in 2.8
+
+Six additional passages from the same CC BY series, recorded by the Chinese Dialogues speakers for Wen-Hua Teng and COERLL, The University of Texas at Austin. Excerpts were isolated, lightly filtered, levelled and encoded as mono MP3. Inkstone's original exam text is unchanged.
+
+- HSK 1, Test 4, question 7 · [Episode 6, dialogue 35](https://coerll.utexas.edu/podcasts/chinese/dialogues/transcripts/chinese-dialogues-ep06.pdf#page=2) · [Audio](https://drive.google.com/file/d/1UhP0cH71LfxWX2mj4dwkMYCwsGsy36qy/view) · 01:23 · exam-tx06.mp3
+- HSK 2, Test 1, question 17, final line · [Episode 17, dialogue 61](https://coerll.utexas.edu/podcasts/chinese/dialogues/transcripts/chinese-dialogues-ep17.pdf#page=2) · [Audio](https://drive.google.com/file/d/1sWr5cgCmNkV8Nzj04Zx5iFrRa3FEluB0/view) · 01:33 · exam-tx17.mp3
+
+- HSK 1, Test 1, question 1 · [Episode 18, dialogue 67](https://drive.google.com/open?id=1naJfqg_gR3IU2O0om9xsjE0HDKuHOO0u) · 02:15.648–02:16.530 · p1-q1-1.mp3
+- HSK 1, Test 2, question 11, first line · [Episode 10, dialogue 49](https://drive.google.com/open?id=1xylq3Up4oXQUj38HuqatQdJIV_3jUJ3y) · 00:06.840–00:08.170 · p2-q11-1.mp3
+- HSK 1, Test 8, question 5 · [Episode 16, dialogue 58](https://drive.google.com/open?id=1J_f7JaoEas6B-uKmju5-HPn23C7JNe-w) · 00:31.991–00:32.885 · p8-q5-1.mp3
+- HSK 2, Test 4, question 21, final line · [Episode 3, dialogue 19](https://drive.google.com/open?id=1O9c28QMT0a14CB00kur_j186rdrufBIF) · 02:48.454–02:49.803 · h2-p4-q21-3.mp3
+
+HSK 1, Test 6, question 2 (p6-q2-1.mp3) uses a phrase excerpted from page 04 (00:03.827–00:04.970) of [Storybooks Canada 0296](https://storybookscanada.ca/stories/zh/0296/), by Humphreys Odunga, translated by Vicky Liu and read by Zhuo Sun under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trimmed, faded, filtered, levelled and re-encoded. The original Library track is unchanged.
+
+Individual studio submissions are private to each installation and are not distributed with the repository.
+
 ## Story excerpts
 
 Sixteen readings by Zhuo Sun from Storybooks Canada. See [BOOKS.md](BOOKS.md) for author, translator and recording credits and licenses by title. The original /books files are reused unchanged.

@@ -1,4 +1,5 @@
 import { wordKey } from '../public/levels.js'
+import { ExamStudioLink } from './studio'
 import { ListeningLink } from './listening'
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, Heading, Glyph } from './components'
@@ -498,6 +499,7 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
           </aside>
         </section>
       )}
+      <ExamStudioLink level={level} />
       <ListeningLink />
       <div className="test-disclaimer">
         <Icon name="Lightbulb" size={17} />
@@ -506,7 +508,7 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
           <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">
             HSK 3.0 sample format
           </a>
-          . Timed full tests include a 3-minute listening review. These papers use word recordings. Listening sets use full sentences. Scores are for practice only.
+          . Timed full tests include a 3-minute listening review. Complete spoken lines are used where available, with word clips for the rest. Scores are for practice only.
         </span>
       </div>
       <section className="test-history">

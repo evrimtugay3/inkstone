@@ -1,0 +1,134 @@
+.exam-track {
+  margin: 15px 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--paper);
+}
+.exam-track .exam-sound {
+  margin: 0;
+  border-radius: 16px 16px 0 0;
+}
+.exam-track .exam-sound button:after {
+  border-radius: 16px 16px 0 0;
+}
+.exam-track .test-wave {
+  gap: clamp(1px, 0.35vw, 3px);
+  height: 30px;
+}
+.exam-track .test-wave i {
+  opacity: 0.36;
+}
+.exam-track .test-wave .heard {
+  opacity: 1;
+}
+.exam-playback-tools,
+.exam-turn-actions,
+.exam-voice-status,
+.exam-tempo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.exam-playback-tools,
+.exam-turn-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.exam-playback-tools {
+  padding: 7px 12px 7px 18px;
+  min-height: 40px;
+}
+.exam-voice-status {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.exam-tempo {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 11px;
+  background: var(--cream);
+}
+.exam-tempo button {
+  font-size: 13px;
+  border-radius: 9px;
+  color: var(--muted);
+  padding: 6px 9px;
+  min-width: 42px;
+  min-height: 34px;
+}
+.exam-tempo button:hover {
+  color: var(--pine);
+}
+.exam-tempo button[aria-pressed='true'] {
+  background: var(--leaf);
+  color: var(--pine);
+}
+.exam-track .exam-script {
+  gap: 8px;
+  margin: 0;
+  padding: 6px 10px 10px;
+  background: none;
+}
+.exam-turn {
+  padding: 5px 14px 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--cream);
+  min-width: 0;
+}
+.exam-turn.speaking {
+  background: var(--leaf);
+  border-color: var(--pine);
+}
+.exam-turn-actions .text {
+  min-height: 38px;
+  font-size: 13px;
+}
+.exam-turn-actions .text[aria-expanded='true'] {
+  color: var(--rust);
+}
+.exam-turn-actions small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.exam-script .exam-turn .zh {
+  font-size: clamp(21px, 2.4vw, 25px);
+}
+.exam-turn .py {
+  margin: 4px 0 6px;
+}
+.exam-turn > p {
+  font-size: 14px;
+  line-height: 1.45;
+}
+@media (max-width: 560px) {
+  .exam-playback-tools {
+    padding: 6px 10px;
+    gap: 4px 8px;
+  }
+  .exam-voice-status {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .exam-tempo {
+    flex: 1;
+    max-width: 202px;
+  }
+  .exam-tempo button {
+    font-size: 12px;
+    flex: 1;
+    padding: 6px;
+    min-width: 34px;
+  }
+  .exam-track .exam-script {
+    padding: 4px 6px 6px;
+    gap: 6px;
+  }
+  .exam-turn {
+    padding: 4px 10px 12px;
+  }
+  .exam-turn-actions .text {
+    font-size: 12px;
+  }
+}

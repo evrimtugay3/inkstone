@@ -1,11 +1,12 @@
 import { build } from 'esbuild'
+import { studioCatalog } from './public/exam-scripts.js'
 import { mkdir, cp, readFile, writeFile, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 
 await mkdir('dist', { recursive: true })
 const media = []
-for (const dir of ['audio', 'books', 'daily', 'voices']) {
+for (const dir of ['audio', 'books', 'daily', 'voices', 'exam-voices']) {
   for (const file of (await readdir('public/' + dir)).sort()) {
     if (/^[a-z0-9_-]+\.(mp3|webp)$/i.test(file)) media.push(dir + '/' + file)
   }
@@ -14,6 +15,7 @@ const notices = ['AUDIO.md', 'BOOKS.md', 'DAILY.md', 'CULTURE.md', 'PRONUNCIATIO
 for (const file of notices) await cp(file, 'dist/' + file)
 const assets = [
   'index.html',
+  'mandarin-demo.txt',
   'theme.js',
   'manifest.webmanifest',
   'offline.html',
@@ -59,12 +61,29 @@ const css = await Promise.all(
     'public/exams.css',
     'public/plan.css',
     'public/voices.css',
+    'public/studio.css',
+    'public/recorder.css',
+    'public/exam-player.css',
   ].map((f) => readFile(f, 'utf8')),
 )
 await writeFile('dist/style.css', css.join('\n'))
 await build({
   entryPoints: ['src/main.tsx'],
   outfile: 'dist/app.js',
+  format: 'esm',
+  target: 'es2022',
+  bundle: true,
+  minify: true,
+  legalComments: 'eof',
+  define: { 'process.env.NODE_ENV': '"production"' },
+})
+
+// The invitation page is online-only and never includes the exam bank.
+await writeFile('studio-catalog.json', JSON.stringify(studioCatalog()))
+await cp('public/record.html', 'dist/record.html')
+await build({
+  entryPoints: ['src/record.tsx'],
+  outfile: 'dist/record.js',
   format: 'esm',
   target: 'es2022',
   bundle: true,
@@ -97,6 +116,7 @@ for (const path of media) {
 const pack = Buffer.concat(parts)
 await writeFile('dist/recordings.bin', pack)
 const library = {
+  studio: true,
   revision: revision.digest('hex').slice(0, 20),
   integrity,
   audioHash: createHash('sha256').update(pack).digest('hex'),

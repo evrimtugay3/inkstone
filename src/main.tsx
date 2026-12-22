@@ -1,4 +1,5 @@
 import { PlanBar, Planner } from './planner'
+import { StudioPage, StudioLink, refreshStudio } from './studio'
 import { Listening, ListeningLink } from './listening'
 import { TestLink, PracticeTests } from './exams'
 import { Library, LibraryLink } from './library'
@@ -200,6 +201,7 @@ function Today() {
 }
 function Practice() {
   const missed = reviewSet()
+  if (location.hash.split('/')[1] === 'studio') return <StudioPage />
   if (location.hash.split('/')[1] === 'listening') return <Listening />
   if (location.hash.split('/')[1] === 'tests') return <PracticeTests />
   if (location.hash.includes('/')) return <ExtraPractice />
@@ -216,6 +218,7 @@ function Practice() {
       </Heading>
       <TestLink featured />
       <ListeningLink />
+      <StudioLink />
       <div className="practice">
         <Tiles />
       </div>
@@ -561,7 +564,11 @@ function App() {
 }
 const root = createRoot(document.getElementById('root')!)
 initialize(state)
-  .then(() => root.render(<App />))
+  .then(() => {
+    root.render(<App />)
+    void refreshStudio()
+    window.addEventListener('online', () => void refreshStudio())
+  })
   .catch(() =>
     root.render(
       <main className="wrap stack">

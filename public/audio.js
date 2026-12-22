@@ -1,3 +1,5 @@
+import { cleanClip, renderPrompt, waveform } from './prompt-track.js'
+import { encodeWav } from './pcm.js'
 import { sentenceFile, isListeningClip } from './voices.js'
 import { catalog as words } from './glossary.js'
 
@@ -43,6 +45,12 @@ export function stopAudio() {
   cancel?.()
 }
 
+globalThis.window?.addEventListener?.('inkstone-audio-stop', stopAudio)
+function beginPlayback() {
+  stopAudio()
+  globalThis.window?.dispatchEvent?.(new Event('inkstone-audio-stop'))
+}
+
 /** Resolves true after the clip finishes. Interruptions and unavailable audio return false. */
 export async function play(text, speed = 1) {
   const path = typeof text === 'string' && !clips.has(text.trim()) ? sentenceFile(text) : undefined
@@ -63,7 +71,7 @@ export async function playNarration(path, speed = 1) {
   return startAudio(path, speed, path)
 }
 function startAudio(text, speed, path = undefined, onStart = undefined, progress = undefined) {
-  stopAudio()
+  beginPlayback()
   text = String(text ?? '').trim()
   if (!text) return false
   const rate = Math.max(0.5, Math.min(1.5, Number(speed) || 1))
@@ -87,13 +95,16 @@ function startAudio(text, speed, path = undefined, onStart = undefined, progress
         const audio = new Audio(path || new URL('./audio/' + id + '.mp3', import.meta.url).href)
         audio.playbackRate = rate
         audio.preservesPitch = true
-        if (progress) audio.ontimeupdate = () => {
-          if (!finished && audio.duration > 0) progress(Math.min(1, audio.currentTime / audio.duration))
-        }
-        if (onStart) audio.onplaying = () => {
-          audio.onplaying = null
-          if (!finished) onStart()
-        }
+        if (progress)
+          audio.ontimeupdate = () => {
+            if (!finished && audio.duration > 0)
+              progress(Math.min(1, audio.currentTime / audio.duration))
+          }
+        if (onStart)
+          audio.onplaying = () => {
+            audio.onplaying = null
+            if (!finished) onStart()
+          }
         audio.onended = () => finish(true)
         audio.onerror = cancel
         stop = () => audio.pause()
@@ -119,81 +130,169 @@ function startAudio(text, speed, path = undefined, onStart = undefined, progress
   })
 }
 
-// Decode a whole prompt before playing. The network then has no effect on
-// the spacing between words, even when the first request is slow.
+// Decoded words contain no user audio. Keep Studio takes out of this cache.
 let context
 const decoded = new Map()
-async function sample(ctx, text) {
+function wordUrl(text) {
   const id = clips.get(text)
   if (!id) throw Error('Missing recording')
-  if (decoded.has(id)) return decoded.get(id)
-  const response = await fetch(new URL('./audio/' + id + '.mp3', import.meta.url))
+  return new URL('./audio/' + id + '.mp3', import.meta.url).href
+}
+async function sample(ctx, text) {
+  const url = wordUrl(text)
+  if (decoded.has(url)) return decoded.get(url)
+  const response = await fetch(url)
   if (!response.ok) throw Error('Recording unavailable')
-  const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-  const channel = buffer.getChannelData(0)
-  let start = 0,
-    end = channel.length,
-    peak = 0
-  for (const value of channel) peak = Math.max(peak, Math.abs(value))
-  if (!peak) throw Error('Silent recording')
-  const threshold = peak * 0.012
-  while (start < end && Math.abs(channel[start]) < threshold) start++
-  while (end > start && Math.abs(channel[end - 1]) < threshold) end--
-  const offset = Math.max(0, start / buffer.sampleRate - 0.045)
-  const duration = Math.min(buffer.duration, end / buffer.sampleRate + 0.065) - offset
-  const clip = { buffer, offset, duration, gain: Math.min(3, 0.86 / peak) }
+  const samples = cleanClip(await ctx.decodeAudioData(await response.arrayBuffer()))
   if (decoded.size >= 70) decoded.delete(decoded.keys().next().value)
-  decoded.set(id, clip)
-  return clip
+  decoded.set(url, samples)
+  return samples
 }
 
-/** @param {string[][]} lines
+/**
+ * @param {string[][]} lines
  * @param {(duration:number)=>void} ready
+ * @param {{speed?:number, transcripts?:string[], recording?:(index:number)=>Promise<ArrayBuffer|null>,
+ *   onTrack?:(levels:number[],recorded:boolean[])=>void,
+ *   onProgress?:(index:number,progress:number)=>void,
+ *   onInterrupted?:()=>void}} [options]
  */
-export async function playPrompt(lines, ready) {
-  stopAudio()
-  if (!globalThis.AudioContext) {
-    for (const [i, token] of lines.flat().entries()) {
-      const started = i === 0 ? () => ready(0) : undefined
-      if (!(await startAudio(token, 1, undefined, started))) return false
-    }
-    return true
-  }
-  const sources = []
+export async function playPrompt(lines, ready, options = {}) {
+  beginPlayback()
+  const speed = options.speed || 1
   return new Promise((resolve) => {
-    let done = false
-    const finish = (success) => {
+    let done = false,
+      started = false
+    let stop, interval, url
+    function finish(success) {
       if (done) return
       done = true
-      if (!success) for (const source of sources) source.stop()
       clearTimeout(timeout)
+      clearInterval(interval)
       cancel = null
+      if (!success) stop?.()
+      if (url) URL.revokeObjectURL(url)
       resolve(success)
     }
-    cancel = () => finish(false)
-    const timeout = setTimeout(cancel, 60000)
+    cancel = () => {
+      finish(false)
+      options.onInterrupted?.()
+    }
+    const timeout = setTimeout(() => finish(false), 100000)
+    function begin(duration) {
+      if (done || started) return
+      started = true
+      ready(duration)
+    }
+
+    // The media element preserves Mandarin tones when changing speed.
+    function playOne(src, onStart, next) {
+      const audio = new Audio(src)
+      audio.preservesPitch = true
+      audio.playbackRate = speed
+      audio.onplaying = () => {
+        audio.onplaying = null
+        if (!done) onStart(audio)
+      }
+      audio.onended = () => {
+        if (!done) next()
+      }
+      audio.onerror = () => finish(false)
+      stop = () => audio.pause()
+      audio.play().catch(() => finish(false))
+    }
+
+    // Older browsers can still play the original files without a decoder.
+    async function simple() {
+      const parts = []
+      const recorded = []
+      for (const [index, line] of lines.entries()) {
+        let bytes
+        try {
+          bytes = await options.recording?.(index)
+        } catch {}
+        if (done) return
+        const whole = bytes?.byteLength >= 4
+        recorded.push(whole)
+        if (whole)
+          parts.push({
+            index,
+            blob: new Blob([bytes], {
+              type:
+                new DataView(bytes).getUint32(0) === 0x52494646 /* RIFF */
+                  ? 'audio/wav'
+                  : 'audio/mpeg',
+            }),
+          })
+        else for (const text of line) parts.push({ index, src: wordUrl(text) })
+      }
+      options.onTrack?.([], recorded)
+      function playAt(i) {
+        if (url) URL.revokeObjectURL(url)
+        url = undefined
+        if (!parts[i]) return finish(i > 0)
+        const { index, src, blob } = parts[i]
+        if (blob) url = URL.createObjectURL(blob)
+        playOne(
+          url || src,
+          () => {
+            begin(0)
+            options.onProgress?.(index, i / parts.length)
+          },
+          () => playAt(i + 1),
+        )
+      }
+      if (!done) playAt(0)
+    }
+
     async function schedule() {
+      if (!globalThis.AudioContext) return simple()
       const ctx = (context ??= new AudioContext())
       await ctx.resume()
-      const clips = await Promise.all(lines.map((line) => Promise.all(line.map((t) => sample(ctx, t)))))
       if (done) return
-      const start = ctx.currentTime + 0.04
-      let at = start
-      for (const line of clips) {
-        for (const { buffer, gain, offset, duration } of line) {
-          const source = ctx.createBufferSource()
-          source.buffer = buffer
-          const volume = ctx.createGain()
-          volume.gain.value = gain
-          source.connect(volume).connect(ctx.destination)
-          source.start(at, offset, duration)
-          sources.push(source)
-          at += duration + 0.035
+      const track = await renderPrompt(
+        ctx,
+        lines,
+        (text) => sample(ctx, text),
+        options.recording,
+        options.transcripts,
+      )
+      if (done) return
+      const { samples, starts, recorded } = track
+      const seconds = samples.length / ctx.sampleRate
+      options.onTrack?.(waveform(samples), recorded)
+      if (done) return
+      function follow(clock) {
+        const update = () => {
+          const position = clock()
+          const index = starts.findLastIndex((at) => at <= position)
+          options.onProgress?.(Math.max(0, index), Math.min(1, position / seconds))
         }
-        at += 0.48
+        interval = setInterval(update, 55)
+        update()
+        begin(seconds / speed)
       }
-      sources.at(-1).onended = () => finish(true)
-      ready(at - start - 0.515)
+      if (speed !== 1) {
+        url = URL.createObjectURL(encodeWav(samples, ctx.sampleRate))
+        playOne(
+          url,
+          (audio) => follow(() => audio.currentTime),
+          () => finish(true),
+        )
+        return
+      }
+      // Normal and timed playback start on the unlocked AudioContext, including
+      // the first play on mobile. Nothing is charged while a track is loading.
+      const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate)
+      buffer.copyToChannel(samples, 0)
+      const source = ctx.createBufferSource()
+      source.buffer = buffer
+      source.connect(ctx.destination)
+      source.onended = () => finish(true)
+      const at = ctx.currentTime
+      source.start(at)
+      stop = () => source.stop()
+      follow(() => ctx.currentTime - at)
     }
     schedule().catch(() => finish(false))
   })

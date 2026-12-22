@@ -280,7 +280,11 @@ async function read(initial = false) {
   checkExpiry()
   return { version: copy.version, data: copy.data, notebook: id }
 }
-function connectLibrary() {
+export function studioBinding() {
+  checkOwner()
+  return notebook
+}
+export function connectLibrary() {
   // Check for a new bundled edition after sign-in or when back online.
   if (!trusted || !active || !current()) return
   const attempt = ++refreshId

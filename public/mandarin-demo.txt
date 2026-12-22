@@ -1,0 +1,61 @@
+Inkstone · Mandarin recording sample
+普通话试音稿
+
+Hello! Would you be available to record beginner listening exercises for a
+private Mandarin study app? Please let me know your fee for a short audition,
+your rate for the full project, and whether a second speaker is available.
+We need natural human speech in standard Mandarin. No synthesized voices,
+voice cloning, music or sound effects.
+
+The sample below covers all seven listening formats across our two levels.
+Please agree on a role before recording. Read only the Chinese lines in
+your role. A and B are distinct voices. One of them may also narrate.
+Keep the pace clear and relaxed. Avoid stressing the correct answer.
+Please deliver clean audio files named after the line IDs, preferably WAV.
+If recording in a single file, keep the order and pause two seconds between
+lines. For the full project, keep files under six minutes each.
+
+Please specify whether your price includes corrections for misread lines,
+editing, private web playback and offline copies for learners. The recordings
+will be reviewed before release. Please quote separately for any future
+mobile distribution. The source code is public. Submitted takes stay private.
+
+您好！我们正在为一款中文学习应用制作初级听力练习。请告知试音及正式录音的费用，
+以及是否可以安排另一位配音员。请使用自然、清晰的标准普通话，不使用合成语音、
+声音克隆、背景音乐或音效。请先确认角色，只朗读自己角色对应的中文，不读编号，
+不要刻意强调正确答案。请按编号分别保存录音，或在同一段录音中按顺序朗读，
+每句之间停顿两秒。请确认报价是否包括错读补录、录音剪辑、在非公开网页上播放
+以及供学习者离线收听的授权。未来如需在手机应用中发行，请另行报价。
+
+A = Speaker A / 女声     B = Speaker B / 男声     N = Narrator / 旁白
+
+HSK 1 · Test 1
+
+01  Picture phrase
+p1-q1-1        N    两本书
+
+06  Spoken question
+p1-q6-1        N    你的老师是谁？
+
+11  Conversation
+p1-q11-1       A    早饭你喝什么？
+p1-q11-2       B    我喝牛奶。
+
+16  Listening for detail
+p1-q16-1       N    姐姐八点上课。
+p1-q16-2       N    她七点到学校。
+p1-q16-3       N    姐姐几点到学校？
+
+HSK 2 · Test 1
+
+01  Picture sentence
+h2-p1-q1-1     N    下雨了，我们打车回家吧。
+
+06  Picture dialogue
+h2-p1-q6-1     A    你买好门票了吗？
+h2-p1-q6-2     B    买好了，我们去看电影吧。
+
+16  Listening for detail
+h2-p1-q16-1    A    你家离学校远吗？
+h2-p1-q16-2    B    很近，走路五分钟就到了。
+h2-p1-q16-3    N    他家离哪儿很近？
