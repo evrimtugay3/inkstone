@@ -371,12 +371,13 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.6</h2>
-    <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Listening prompts combine individual recordings.</p>
+    `<div class="stack left about"><h2>Inkstone 2.7</h2>
+    <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. The 15 exam papers use word recordings. Listening sets use complete spoken lines.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
     <p>Independent Mandarin study. The Library includes original readings and licensed editions. Open a book’s credits for its source and terms. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>
     <p>Flashcard intervals depend on your rating and history. Missed words return in 10 minutes. Find unresolved items in the Mistake Notebook. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>
     <p>Pronunciation recordings from <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noreferrer">Audio-CMN</a> (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. The 你好 recording is by <a href="https://commons.wikimedia.org/wiki/File:Zh_n%C7%90_h%C7%8Eo.ogg" target="_blank" rel="noreferrer">Sjors Provoost</a> (CC BY-SA 3.0).</p>
+    <p>Listening sets include AISHELL-3 speakers, Wen-Hua Teng’s Chinese Dialogues and stories narrated by Zhuo Sun. <a href="/VOICES.md" target="_blank" rel="noreferrer">Recording credits and licenses</a></p>
     <p><a href="/AUDIO.md" target="_blank" rel="noreferrer">Course audio credits</a> · <a href="/PRONUNCIATION.md" target="_blank" rel="noreferrer">Library vocabulary audio</a></p><p>Reading sources · <a href="/BOOKS.md" target="_blank" rel="noreferrer">Storybooks Canada</a> · <a href="/DAILY.md" target="_blank" rel="noreferrer">LIDA Stories</a> · <a href="/CULTURE.md" target="_blank" rel="noreferrer">Chinese culture</a></p><p>Handwriting uses <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> with Make Me a Hanzi stroke data. Icons by Lucide. Type set in Newsreader and DM Sans.</p></div>`,
   )
 }

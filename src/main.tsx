@@ -1,4 +1,5 @@
 import { PlanBar, Planner } from './planner'
+import { Listening, ListeningLink } from './listening'
 import { TestLink, PracticeTests } from './exams'
 import { Library, LibraryLink } from './library'
 import { Translate, SavedSentences } from './translate'
@@ -199,6 +200,7 @@ function Today() {
 }
 function Practice() {
   const missed = reviewSet()
+  if (location.hash.split('/')[1] === 'listening') return <Listening />
   if (location.hash.split('/')[1] === 'tests') return <PracticeTests />
   if (location.hash.includes('/')) return <ExtraPractice />
   return (
@@ -213,6 +215,7 @@ function Practice() {
         </button>
       </Heading>
       <TestLink featured />
+      <ListeningLink />
       <div className="practice">
         <Tiles />
       </div>

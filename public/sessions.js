@@ -1,5 +1,10 @@
 import { wordKey } from './levels.js'
 import { skill as testSkill, questions, partFor } from './exams.js'
+import { voiceQuestions } from './voices.js'
+let listeningQuestion
+export function registerListening(renderer) {
+  listeningQuestion = renderer
+}
 let practiceTestQuestion
 export function registerTestReview(renderer) {
   practiceTestQuestion = renderer
@@ -39,6 +44,7 @@ export function reviewSet() {
   }
   Object.assign(valid, {
     Dictation: recordedWords().map(wordKey),
+    Listening: [...voiceQuestions.keys()],
     Grammar: grammar.map((g) => g[0]),
     Reading: readings.flatMap(readingChecks),
     [testSkill]: [...questions.values()]
@@ -108,7 +114,11 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
       record(kind, id, right, answer, elapsed / 1000, grade)
     }
     const next = btn('next', (count === plan.length ? 'Finish' : 'Next') + icon('ArrowRight', 17))
-    if (kind === testSkill) {
+    if (kind === 'Listening') {
+      let close
+      screen('<div id="listen-question"></div>', {}, () => close?.())
+      close = listeningQuestion($('#listen-question'), voiceQuestions.get(id), result, show, count === plan.length)
+    } else if (kind === testSkill) {
       let close
       screen('<div id="review-question"></div>', {}, () => close?.())
       close = practiceTestQuestion(

@@ -52,6 +52,7 @@ export const skills = [
   'Tones',
   'Tone pairs',
   'Dictation',
+  'Listening',
   'Confusing words',
   'Grammar',
   'Reading',

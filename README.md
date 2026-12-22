@@ -32,6 +32,23 @@ All course vocabulary has bundled [recordings](AUDIO.md). Twenty-five compound c
 - **[Chinese culture](docs/culture.png)** includes 12 original readings with [background notes and sources](CULTURE.md). Follow three festivals in *A year at Grandma’s*, explore traditional tales and idioms, or read about Confucius, Li Bai and Su Shi. *The bookshop* is a four-part series from the original collection.
 - **Graded readers** keeps the original 26 HSK 1 texts and 17 HSK 2 dialogues. Starter, Core and Stretch are editorial reading bands. Estimated reading time uses 70 Han characters per minute. Each of the 225 questions points back to a line in the reading.
 
+## Listening sets in Inkstone 2.7
+
+Open **Practice → [Listening sets](docs/listening-sets.png)** or follow the link from Practice tests. Ten sets contain eight questions each. The 80 questions have their own records in Progress. They do not change scores, readiness estimates or active attempts on the 15 exam papers.
+
+| Listening material | Questions | Audio |
+| --- | ---: | --- |
+| Sentences | 32 | Complete Mandarin sentences from AISHELL-3 |
+| Short exchanges | 16 | Two separate readings paired into a short conversation |
+| Dialogues | 16 | Two speakers in Wen-Hua Teng’s Chinese Dialogues, with 69 individually replayable turns |
+| Story excerpts | 16 | Library readings by Zhuo Sun |
+
+**[Study](docs/spoken-dialogue.png)** lets you listen before revealing the transcript. Follow the highlighted line, play it on its own, slow it to 0.75× or speed it up to 1.25×. Choose **Play twice** to repeat aloud during the pause. Save a line to **Notebook → Saved sentences** for later. Matching sentences in Translate and vocabulary examples also offer recorded playback.
+
+**Start quiz** unlocks three choices after the first full play. Check the correct answer, read the Chinese, pinyin and English, or replay a particular speaker. Each answer saves independently. The set card shows your latest answers and lets you continue with unanswered questions. Review misses in the Mistake Notebook.
+
+The [recording credits](VOICES.md) cover the 51 AISHELL-3 speakers and the University of Texas at Austin dialogues. The new files add about 5 MB to the offline download. The original exam prompts keep their existing word audio.
+
 ## Practice tests in Inkstone 2.6
 
 Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a full paper, practice one skill or focus on a single part. The 15 papers contain 700 original questions based on the [HSK 1](https://www.chinesetest.cn/HSK/1) and [HSK 2](https://www.chinesetest.cn/HSK/2) test outlines.

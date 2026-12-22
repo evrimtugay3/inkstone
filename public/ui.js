@@ -1,3 +1,4 @@
+import { sentenceFile } from './voices.js'
 import { wordKey } from './levels.js'
 import { icons } from './icons.js'
 import { state, save, deck } from './study.js'
@@ -94,12 +95,17 @@ export const star = (h) =>
     'save',
     'aria-pressed="' + state.saved.includes(h) + '"',
   )
+export function exampleAudio(text) {
+  return sentenceFile(text)
+    ? btn('hear:' + encodeURIComponent(text), icon('Volume2', 16) + 'Listen to sentence', 'text')
+    : ''
+}
 export function wordHTML(w) {
   return `<div class="word">${star(wordKey(w))}<div class="word-main">
     <span class="big">${zh(w.hanzi)}</span>
     <div class="flex"><span class="py">${esc(w.pinyin)}</span>${sound(wordKey(w))}</div>
     <span class="meaning">${esc(w.english)}</span>
-    </div>${w.example ? `<div class="example">${zh(w.example)}<p class="small">${esc(w.translation)}</p></div>` : ''}</div>`
+    </div>${w.example ? `<div class="example">${zh(w.example)}<p class="small">${esc(w.translation)}</p>${exampleAudio(w.example)}</div>` : ''}</div>`
 }
 let last = 0
 register({

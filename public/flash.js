@@ -2,7 +2,7 @@ import { examples } from './glossary.js'
 import { deck, state, shuffle, planWords, dueWords, schedule, save } from './study.js'
 import { levels, legacy, wordKey, isSense } from './levels.js'
 import { hasRecording, play } from './audio.js'
-import { btn, modal, esc, star, zh, sound, icon, dialog, toast, $ } from './ui.js'
+import { exampleAudio, btn, modal, esc, star, zh, sound, icon, dialog, toast, $ } from './ui.js'
 
 const directions = {
   read: 'Chinese → English',
@@ -168,7 +168,7 @@ export function flash(word, mode = 'read', screen, result, advance) {
   const foot =
     (mode === 'recall' || mode === 'identify' ? '' : zh(h)) + (mode === 'spell' ? '' : py) + sound(key)
   const example = word.example
-    ? `<details><summary>View example</summary><div class="example">${zh(word.example)}<p>${esc(word.translation)}</p></div></details>`
+    ? `<details><summary>View example</summary><div class="example">${zh(word.example)}<p>${esc(word.translation)}</p>${exampleAudio(word.example)}</div></details>`
     : ''
   const frame = (body) =>
     `<div class="flipcard">${star(key)}<small>${directions[mode]}${cue}</small>${body}</div>`

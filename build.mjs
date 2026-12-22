@@ -5,12 +5,12 @@ import { execFileSync } from 'node:child_process'
 
 await mkdir('dist', { recursive: true })
 const media = []
-for (const dir of ['audio', 'books', 'daily']) {
+for (const dir of ['audio', 'books', 'daily', 'voices']) {
   for (const file of (await readdir('public/' + dir)).sort()) {
     if (/^[a-z0-9_-]+\.(mp3|webp)$/i.test(file)) media.push(dir + '/' + file)
   }
 }
-const notices = ['AUDIO.md', 'BOOKS.md', 'DAILY.md', 'CULTURE.md', 'PRONUNCIATION.md']
+const notices = ['AUDIO.md', 'BOOKS.md', 'DAILY.md', 'CULTURE.md', 'PRONUNCIATION.md', 'VOICES.md']
 for (const file of notices) await cp(file, 'dist/' + file)
 const assets = [
   'index.html',
@@ -58,6 +58,7 @@ const css = await Promise.all(
     'public/translate.css',
     'public/exams.css',
     'public/plan.css',
+    'public/voices.css',
   ].map((f) => readFile(f, 'utf8')),
 )
 await writeFile('dist/style.css', css.join('\n'))

@@ -8,6 +8,7 @@ import { toast } from '../public/ui.js'
 import { canKeep, keepWord, sentences, toggleSentence, practiceSentence } from '../public/collection.js'
 import { createDeck } from '../public/flash.js'
 import { start } from '../public/sessions.js'
+import { sentenceFile } from '../public/voices.js'
 import { play, stopAudio, hasRecording, localVoice } from '../public/audio.js'
 
 type Clip = { hanzi: string; pinyin: string; english: string; tokens: string[] }
@@ -102,7 +103,8 @@ function Listen({ clip }: { clip: Clip }) {
     const voice = localVoice()
     const tokens = phraseWordKeys(clip.tokens).filter((t) => chinese.test(t))
     let ok = false
-    if (!voice && tokens.length && tokens.every((t) => hasRecording(t))) {
+    if (sentenceFile(clip.hanzi)) ok = await play(clip.hanzi)
+    else if (!voice && tokens.length && tokens.every((t) => hasRecording(t))) {
       for (const t of tokens) {
         if (version !== serial.current) return
         ok = await play(t)
@@ -571,7 +573,7 @@ export function Translate() {
                   {phrase
                     ? phrase.source === 'Pattern'
                       ? 'Sentence pattern'
-                      : 'Course example'
+                      : phrase.source === 'Listening' ? 'Listening example' : 'Course example'
                     : 'Dictionary match'}
                 </div>
                 <div

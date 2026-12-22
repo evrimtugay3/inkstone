@@ -1,3 +1,4 @@
+import { sentenceFile, isListeningClip } from './voices.js'
 import { catalog as words } from './glossary.js'
 
 // Each course word has a bundled clip. Traditional spellings use the same recording.
@@ -44,14 +45,24 @@ export function stopAudio() {
 
 /** Resolves true after the clip finishes. Interruptions and unavailable audio return false. */
 export async function play(text, speed = 1) {
-  return startAudio(text, speed)
+  const path = typeof text === 'string' && !clips.has(text.trim()) ? sentenceFile(text) : undefined
+  return startAudio(text, speed, path)
+}
+
+/** @param {string} path
+ * @param {number} speed
+ * @param {(fraction:number)=>void} progress
+ */
+export async function playRecording(path, speed, progress) {
+  if (!isListeningClip(path)) return false
+  return startAudio(path, speed, path, () => progress(0), progress)
 }
 // Only package-owned narration paths can be requested by a reading.
 export async function playNarration(path, speed = 1) {
   if (!/^\/(books|daily)\/[a-z0-9/_-]+\.mp3$/i.test(path)) return false
   return startAudio(path, speed, path)
 }
-function startAudio(text, speed, path = undefined, onStart = undefined) {
+function startAudio(text, speed, path = undefined, onStart = undefined, progress = undefined) {
   stopAudio()
   text = String(text ?? '').trim()
   if (!text) return false
@@ -75,6 +86,10 @@ function startAudio(text, speed, path = undefined, onStart = undefined) {
       if (path || id) {
         const audio = new Audio(path || new URL('./audio/' + id + '.mp3', import.meta.url).href)
         audio.playbackRate = rate
+        audio.preservesPitch = true
+        if (progress) audio.ontimeupdate = () => {
+          if (!finished && audio.duration > 0) progress(Math.min(1, audio.currentTime / audio.duration))
+        }
         if (onStart) audio.onplaying = () => {
           audio.onplaying = null
           if (!finished) onStart()

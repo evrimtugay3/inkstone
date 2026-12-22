@@ -1,3 +1,4 @@
+import { voiceSets } from './voices.js'
 import { onlyAdverb } from './editions.js'
 import { patterns, words } from './lessons.js'
 import { isSense, senseKeys, wordKey } from './levels.js'
@@ -336,6 +337,10 @@ function indexExamples() {
       })
     }
   }
+  for (const set of voiceSets)
+    for (const item of set.items)
+      for (const [, hanzi, py, english] of item.lines)
+        if (zhKey(hanzi).length > 1) add(hanzi, english, { py, source: 'Listening' })
   return { zh, en }
 }
 

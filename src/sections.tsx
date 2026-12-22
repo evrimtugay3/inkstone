@@ -1,6 +1,7 @@
 import { TestStats } from './exams'
 import { questions, skill as testSkill, partFor, paperNumber, formatFor } from '../public/exams.js'
 import { Reader, LibraryLink } from './library'
+import { voiceQuestions } from '../public/voices.js'
 import { practiceSentence } from '../public/collection.js'
 import React, { useEffect, useState } from 'react'
 import { Icon, Glyph, Heading, Save, Sound, type Word } from './components'
@@ -534,6 +535,7 @@ function Grammar({ level }: { level: number }) {
 }
 
 function reviewTitle(mode: string, id: string | number) {
+  if (mode === 'Listening') return voiceQuestions.get(String(id))?.ask
   if (mode === testSkill) {
     const q = questions.get(String(id))
     return q
@@ -601,6 +603,7 @@ function Mistakes() {
                       kind === 'Grammar' ||
                       kind === 'Reading' ||
                       kind === 'Tone pairs' ||
+                      kind === 'Listening' ||
                       kind === testSkill
                     ? last.answer
                     : ''
