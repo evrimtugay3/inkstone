@@ -2,9 +2,21 @@
 
 Inkstone is a private Mandarin study app with a separate notebook for each learner. Work through an HSK 1 or HSK 2 topic, listen to native speakers, write characters and practice the words you miss. The interface is in English with simplified Chinese, traditional forms and Pinyin. There are no ads, trackers, AI services or external study APIs.
 
-![Inkstone in dark mode with the daily session and practice tools](docs/inkstone.png)
+![Inkstone in dark mode with the daily session and practice tools](docs/today-214.png)
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
+
+## Today, practice and search in Inkstone 2.14
+
+- **Today** shows your plan, the last seven days of activity, cards due and unresolved mistakes. A recorded attempt or a completed reading counts towards your streak. A streak through yesterday stays visible until the end of today. Review up to 12 due cards at once.
+- **[Continue learning](docs/resume-214.png)** opens your current practice test, latest unfinished story, one flashcard round and one other multi-question exercise. Daily study has its own button. Timed tests keep running. In a round, each grade saves the next question along with the original order and missed items. Confirm before replacing a partially graded round. Discarding it keeps your grades. One-off questions and reading warm-ups leave both rounds intact.
+- **[Practice](docs/practice-214.png)** groups activities by skill, review and exams. The suggested activity uses your recent first attempts. Star activities to put them on Today. **Customize** lets you add, reorder or remove up to six shortcuts, including Translate, My classes and My plan. The list syncs with your notebook.
+- **[Search Inkstone](docs/search-214.png)** opens with the magnifying glass, `/`, `Ctrl+K` or `⌘K`. Try `學生`, `xue2sheng1` or `student`. Search also covers individual story lines, grammar examples, lessons, class notes, exam plans and tools. Use the arrow keys and Enter to open a result, or Esc to close. Searches run locally and work with the offline download.
+- Pages use short CSS transitions that respect reduced motion. The build prepares Brotli and gzip versions of scripts and styles. The offline download verifies decoded files, and the server streams large files from disk.
+
+### Proposed next web release · 2.15
+
+Add a weekly study report, a review calendar and a breakdown of HSK practice results by skill, with links to targeted exercises.
 
 ## My classes in Inkstone 2.13
 
@@ -15,10 +27,6 @@ Open **Learn → My classes** or **Notebook → [My classes](docs/classes-213.pn
 - **Import list** reads the first worksheet of an XLSX file, UTF-8 CSV, TSV or pasted text locally. Use up to 1,000 words and a 2 MiB file. The file stays on the device. Only the words you confirm and their folder assignments enter notebook sync. Use Hanzi alone for unambiguous words already in the notebook. For new cards include Hanzi, Pinyin and English. Example, Translation and Note are optional. Download the CSV template for column names. Check flagged rows before you import. Existing cards keep their original text.
 - **Add exam** schedules a quiz, midterm, final or other assessment. Include all weeks of a course or select specific folders. If the last selected folder is deleted or moved to another course, the plan covers all remaining weeks of the original course. The [study plan](docs/exam-plan-213.png) runs for up to 14 calendar days including exam day. Practice reading, active recall, a mixed run and a final warm-up. Recent errors and due words take priority. Today links to the nearest active plan alongside daily study. Counts reflect distinct words practiced across the selected folders on that date, using recent flashcard and dictation history.
 - **[Print & export](docs/worksheet-213.png)** previews Hanzi tracing sheets and vocabulary lists. Choose **Print or save as PDF** and select a printer or the device’s PDF destination. Use portrait A4 or Letter with browser headers and footers off. **Anki cards** downloads a UTF-8 TSV for Basic notes. Identical Hanzi share one front with all included meanings and readings on the back.
-
-### Proposed next release · 3.0
-
-Prepare a Capacitor Android test build. Priorities include Android navigation, microphone and file access, offline study, account sync and an audit of content licenses before store distribution. Google Play publication is a separate step after device testing and review.
 
 ## Speaking practice and Translate 2.0 in Inkstone 2.12
 

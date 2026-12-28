@@ -2,13 +2,12 @@
   "name": "inkstone",
   "private": true,
   "type": "module",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "ts-fsrs": "6.0.1"

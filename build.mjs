@@ -3,6 +3,7 @@ import { studioCatalog } from './public/exam-scripts.js'
 import { mkdir, cp, readFile, writeFile, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 
 await mkdir('dist', { recursive: true })
 const media = []
@@ -75,6 +76,8 @@ const css = await Promise.all(
     'public/classes.css',
     'public/class-import.css',
     'public/class-export.css',
+    'public/global-search.css',
+    'public/home.css',
   ].map((f) => readFile(f, 'utf8')),
 )
 await writeFile('dist/style.css', css.join('\n'))
@@ -83,6 +86,7 @@ await build({
   outfile: 'dist/app.js',
   format: 'esm',
   target: 'es2022',
+  charset: 'utf8',
   bundle: true,
   minify: true,
   legalComments: 'eof',
@@ -97,6 +101,7 @@ await build({
   outfile: 'dist/record.js',
   format: 'esm',
   target: 'es2022',
+  charset: 'utf8',
   bundle: true,
   minify: true,
   legalComments: 'eof',
@@ -138,3 +143,17 @@ const library = {
 }
 const worker = await readFile('public/sw.js', 'utf8')
 await writeFile('dist/sw.js', worker.replace('/* BUILD_LIBRARY */ null', JSON.stringify(library)))
+
+// Keep transfer encodings out of the URL list and integrity manifest. Browsers
+// verify and cache the original bytes after decoding the HTTP response.
+for (const file of ['app.js', 'style.css', 'record.js', 'sw.js']) {
+  const bytes = await readFile('dist/' + file)
+  const brotli = brotliCompressSync(bytes, {
+    params: {
+      [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT,
+      [constants.BROTLI_PARAM_QUALITY]: 10,
+    },
+  })
+  await writeFile('dist/.' + file + '.br', brotli)
+  await writeFile('dist/.' + file + '.gz', gzipSync(bytes, { level: 9 }))
+}

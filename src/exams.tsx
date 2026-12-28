@@ -36,7 +36,7 @@ const refresh = () => document.dispatchEvent(new Event('refresh'))
 const number = (i: number) => String(i + 1).padStart(2, '0')
 const paperName = (id: number) =>
   'HSK ' + formatFor(id).level + ' · Test ' + number(paperNumber(id) - 1)
-const runName = (run: Run) =>
+export const runName = (run: Run) =>
   run.mix ? 'HSK ' + formatFor(run.paper).level + ' · Random mock' : paperName(run.paper)
 const levelUrl = (paper: number) => hub + '/hsk' + formatFor(paper).level
 const dateLabel = (at: number) =>
@@ -45,7 +45,7 @@ function clock(ms: number) {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return [Math.floor(s / 60), s % 60].map((v) => String(v).padStart(2, '0')).join(':')
 }
-function answered(run: Run, list = indices(run.scope, run.paper)) {
+export function answered(run: Run, list = indices(run.scope, run.paper)) {
   return list.filter((i) => run.answers[i] !== null).length
 }
 function PaperPrint() {
@@ -121,7 +121,7 @@ export function TestLink({ featured = false }: { featured?: boolean }) {
       </a>
     )
   return (
-    <a className="test-link" href={hub}>
+    <a className="test-link" href={current ? taking : hub}>
       <div className="grow">
         <div className="eyebrow">HSK 1 & 2 · Exam prep</div>
         <h2>Practice tests</h2>
@@ -129,7 +129,12 @@ export function TestLink({ featured = false }: { featured?: boolean }) {
       </div>
       <PaperPrint />
       <span className="test-link-cta">
-        {current ? 'Resume test' : 'Explore tests'} <Icon name="ArrowRight" size={17} />
+        {current
+          ? current.timed && Date.now() >= finalDeadline(current)
+            ? 'View results'
+            : 'Resume test'
+          : 'Explore tests'}{' '}
+        <Icon name="ArrowRight" size={17} />
       </span>
     </a>
   )

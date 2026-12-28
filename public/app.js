@@ -1,3 +1,5 @@
+import { validQuickAccess } from './home.js'
+import { validResume } from './resume.js'
 import { validMemory, moveWord } from './memory.js'
 import { validTests } from './exams.js'
 import { validClasses, courseOptions } from './classes.js'
@@ -12,7 +14,6 @@ import {
   daily,
   validPreferences,
   preferences,
-  search,
   shuffle,
   skills,
   activityTotals,
@@ -26,8 +27,6 @@ import {
   dialog,
   modal,
   register,
-  star,
-  sound,
   toast,
   wordHTML,
   byWord,
@@ -46,48 +45,6 @@ import {
   downloadLocalCopy,
 } from './sync.js'
 import { levels, wordKey } from './levels.js'
-function lookup(value = '') {
-  return `<label class="lookup">${icon('Search', 20)}<input autocomplete="off" aria-label="Search vocabulary" type="search" id="search" placeholder="Hanzi, pinyin or English" value="${esc(value)}"></label>`
-}
-function resultRows(q, tab) {
-  const base =
-    tab === 'Saved'
-      ? deck().filter((w) => state.saved.includes(wordKey(w)))
-      : tab === 'My words'
-        ? state.extra
-        : deck()
-  return (
-    search(base, q)
-      .map(
-        (w) => `<div class="result">
-    ${btn('details:' + encodeURIComponent(wordKey(w)), zh(w.hanzi) + '<span class="grow"><span class="py">' + esc(w.pinyin) + '</span><small>' + esc(w.english) + '</small></span>', 'grow')}
-    ${sound(wordKey(w))}${star(wordKey(w))}</div>`,
-      )
-      .join('') ||
-    `<p class="help">${!base.length ? (tab === 'Saved' ? 'Bookmark a word to see it here.' : 'Add a word from class to get started.') : 'No matches. Try another word or add your own.'}</p>`
-  )
-}
-document.addEventListener('input', (e) => {
-  if (e.target.id === 'search' && dialog.open && dialog.querySelector('#matches'))
-    dialog.querySelector('#matches').innerHTML = resultRows(e.target.value)
-})
-document.addEventListener('keydown', (e) => {
-  if (e.key === '/' && !dialog.open && !e.target.matches('input,textarea')) {
-    e.preventDefault()
-    find()
-  }
-})
-function find() {
-  modal(
-    'Search vocabulary',
-    lookup() +
-      '<div id="matches" class="scroll-rows">' +
-      resultRows('') +
-      '</div>' +
-      btn('add', icon('Plus', 18) + 'Add word', 'secondary'),
-  )
-  dialog.querySelector('input').focus()
-}
 function details(id) {
   const w = byWord(id)
   if (!w) return
@@ -266,6 +223,8 @@ function activity() {
       if (
         obj.format !== 'inkstone.v1' ||
         (obj.preferences != null && !validPreferences(obj.preferences)) ||
+        !validQuickAccess(obj.quickAccess) ||
+        !validResume(obj.resume) ||
         !validCollection(obj) ||
         !validTests(obj.tests) ||
         !Array.isArray(obj.saved) ||
@@ -358,6 +317,8 @@ function activity() {
         {
           confirm: () => {
             for (const key of ['extra', 'reviews', 'saved', 'log']) state[key] = obj[key]
+            state.quickAccess = obj.quickAccess
+            state.resume = obj.resume
             state.issues = obj.issues
             state.decks = obj.decks || {}
             state.shelf = obj.shelf || {}
@@ -382,7 +343,7 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.13</h2>
+    `<div class="stack left about"><h2>Inkstone 2.14</h2>
     <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Exam playback uses full recordings when available and word clips for remaining lines. Listening sets use complete spoken lines.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
     <p>Independent Mandarin study. The Library includes original readings and licensed editions. Open a book’s credits for its source and terms. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>
@@ -476,7 +437,6 @@ register({
     location.hash = 'practice/mistakes'
   },
   savedRound: () => cards(deck().filter((w) => state.saved.includes(wordKey(w)))),
-  search: find,
   details,
   activity,
   about,

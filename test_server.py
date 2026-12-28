@@ -1,5 +1,6 @@
 """Run with python -B -m unittest test_server from the project root."""
 
+import gzip
 import hashlib
 import json
 import sqlite3
@@ -194,6 +195,51 @@ class ServerTests(unittest.TestCase):
             cookie = self.app.sessions.login(b"x" * 43)
         with patch("server.time.monotonic", return_value=42 + TTL):
             self.assertFalse(self.app.sessions.verify("__Host-inkstone=" + cookie))
+
+    def test_precompressed_assets(self):
+        # Exercise the build layout without requiring Node or a Brotli decoder.
+        root = Path(self.enterContext(TemporaryDirectory()))
+        script = b"const word = 'study';"
+        bodies = {None: script, "gzip": gzip.compress(script), "br": b"opaque brotli bytes"}
+        (root / "app.js").write_bytes(script)
+        (root / ".app.js.gz").write_bytes(bodies["gzip"])
+        (root / ".app.js.br").write_bytes(bodies["br"])
+        (root / "style.css").write_bytes(b"body {}")
+        (root / ".style.css.gz").write_bytes(gzip.compress(b"body {}"))
+        (root / "dictionary.txt.gz").write_bytes(gzip.compress(b"study"))
+        with patch("server.PUBLIC", root):
+            self.start_server()
+        cookie = self.cookie()
+        browser = {"Accept-Encoding": "gzip, deflate, br, zstd"}
+        self.assertEqual(self.request("/app.js", **browser)[0], 401)
+        for path in ["/.app.js.gz", "/.app.js.br", "/.style.css.gz"]:
+            self.assertEqual(self.request(path, Cookie=cookie)[0], 404)
+        for accept, expected in [
+            ("", None), ("identity", None), ("deflate", None),
+            ("gzip, br", "br"), ("gzip;q=1, br;q=0.7", "gzip"),
+            ("Br; Q=0, GZIP", "gzip"), ("gzip;q=0, br;q=0", None),
+            ("br;q=0.5, identity;q=1", None), ("br;q=0, *;q=1", "gzip"),
+            ("*;q=0, gzip;q=0.1", "gzip"), ("br;q=invalid", None),
+        ]:
+            with self.subTest(accept=accept):
+                status, headers, body = self.request("/app.js?v=1", Cookie=cookie,
+                                                     **{"Accept-Encoding": accept})
+                self.assertEqual((status, body), (200, bodies[expected]))
+                self.assertEqual(headers["Content-Encoding"], expected)
+                self.assertEqual(headers["Content-Length"], str(len(body)))
+                self.assertEqual(headers["Content-Type"], "text/javascript; charset=utf-8")
+                self.assertEqual(headers["Vary"], "Accept-Encoding")
+                self.assertIn("no-store", headers["Cache-Control"])
+        for accept in ["*;q=0", "gzip;q=0, identity;q=0"]:
+            status, headers, body = self.request("/app.js", Cookie=cookie, **{"Accept-Encoding": accept})
+            self.assertEqual((status, headers["Vary"], body), (406, "Accept-Encoding", b""))
+        status, headers, body = self.request("/style.css", **browser)
+        self.assertEqual((status, headers["Content-Encoding"], gzip.decompress(body)), (200, "gzip", b"body {}"))
+        status, head, empty = self.request("/style.css", "HEAD", **browser)
+        self.assertEqual((status, head["Content-Encoding"], empty), (200, "gzip", b""))
+        self.assertEqual(head["Content-Length"], str(len(body)))
+        status, headers, body = self.request("/dictionary.txt.gz", Cookie=cookie, **browser)
+        self.assertEqual((status, headers["Content-Encoding"], gzip.decompress(body)), (200, None, b"study"))
 
     def test_offline_deadline_matches_session_without_extension(self):
         cookie = self.cookie()

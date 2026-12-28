@@ -1,4 +1,6 @@
 import { wordKey } from './levels.js'
+import { currentNotebook } from './sync.js'
+import { newRound, recoverRound, sessionKey, validResume } from './resume.js'
 import { skill as testSkill, questions, partFor } from './exams.js'
 import { voiceQuestions } from './voices.js'
 let listeningQuestion
@@ -73,11 +75,100 @@ export function reviewSet() {
       valid[kind]?.includes(id) && (direction !== 'listen' || hasRecording(id)),
   )
 }
-/** @param {(()=>void)=} onRead */
-export function start(plan, title, progress = { index: 0, score: 0 }, onRead = undefined) {
+/** @typedef {import('./resume.js').SessionKey} SessionKey */
+/** @returns {{key:SessionKey,title:string,index:number,total:number,updated:number}[]} */
+export function pendingSessions() {
+  if (!currentNotebook() || !state.resume) return []
+  const items = []
+  for (const key of /** @type {const} */ (['cards', 'exercise'])) {
+    const saved = recoverRound(key)
+    if (!saved) continue
+    const { title, index, plan, updated } = saved.round
+    items.push({ key, title, index, total: plan.length, updated })
+  }
+  return items.sort((a, b) => b.updated - a.updated)
+}
+
+/** @param {SessionKey} key */
+export function dismissSession(key) {
+  if (!currentNotebook() || !['cards', 'exercise'].includes(key) || !state.resume?.[key])
+    return false
+  delete state.resume[key]
+  save()
+  document.dispatchEvent(new Event('refresh'))
+  return true
+}
+
+/** @param {SessionKey} key */
+export function resumeSession(key) {
+  if (!currentNotebook()) return false
+  const saved = recoverRound(key)
+  if (!saved) return false
+  const { round, prompts, misses } = saved
+  const { index, title } = round
+  playRound(
+    prompts,
+    title,
+    { index, score: index - round.missed.length },
+    undefined,
+    key,
+    round,
+    misses,
+  )
+  return true
+}
+
+/** @param {{index:number,score:number}=} progress @param {(()=>void)=} onRead */
+export function start(plan, title, progress = undefined, onRead = undefined) {
   if (!plan.length) return
-  const misses = []
+  // Daily study has its own cursor. Reading warm-ups carry a page-specific callback.
+  const round = !progress && !onRead && currentNotebook() ? newRound(plan, title) : undefined
+  const key = round && sessionKey(round.plan)
+  const launch = () =>
+    playRound(plan, title, progress ?? { index: 0, score: 0 }, onRead, key, round, [])
+  const previous = key && state.resume?.[key]?.index && recoverRound(key)?.round
+  if (!previous) return launch()
+
+  const owner = currentNotebook()
+  modal(
+    'Unfinished round',
+    `<div class="stack">
+      <h2>${esc(previous.title)}</h2>
+      <p>${previous.index} of ${previous.plan.length} complete. A new round will replace this one. Your grades will stay saved.</p>
+      ${btn('resumeRound', 'Continue round ' + icon('ArrowRight', 17))}
+      ${btn('replaceRound', 'Start new round', 'secondary')}
+    </div>`,
+    {
+      resumeRound: () => {
+        if (currentNotebook() === owner) resumeSession(key)
+      },
+      replaceRound: () => {
+        if (currentNotebook() === owner && dialog.open) launch()
+      },
+    },
+  )
+}
+
+function playRound(plan, title, progress, onRead, key, round, misses) {
+  const owner = currentNotebook()
+  if (round) {
+    if (!validResume(state.resume)) {
+      const other = key === 'cards' ? 'exercise' : 'cards'
+      const previous = recoverRound(other)
+      state.resume = previous ? { [other]: previous.round } : {}
+    }
+    state.resume ??= {}
+    state.resume[key] = round
+    save()
+  }
+  function current() {
+    if (currentNotebook() !== owner) return false
+    // A sync merge may replace a slot with an identical copy.
+    const saved = state.resume?.[key]
+    return !round || saved === round || JSON.stringify(saved) === JSON.stringify(round)
+  }
   function show() {
+    if (!current()) return
     if (progress.index >= plan.length) {
       const retry = misses.length
         ? btn('retry', icon('RotateCcw', 17) + 'Review missed', 'secondary')
@@ -99,6 +190,22 @@ export function start(plan, title, progress = { index: 0, score: 0 }, onRead = u
       return
     }
     const [kind, id, context] = plan[progress.index]
+    // A notebook sync can remove a saved word or clip while the round is open.
+    const word =
+      kind === 'Words' || kind === 'Dictation' ? deck().find((w) => wordKey(w) === id) : undefined
+    const item = kind === 'Sentences' ? practiceSentence(id) : undefined
+    if (((kind === 'Words' || kind === 'Dictation') && !word) || (kind === 'Sentences' && !item)) {
+      if (round) {
+        plan = plan.filter((_, i) => i !== progress.index)
+        round.plan = round.plan.filter((_, i) => i !== progress.index)
+        if (progress.index === plan.length) {
+          delete state.resume[key]
+          round = null
+        } else state.resume[key] = round
+      } else progress.index++
+      save()
+      return show()
+    }
     let since = document.hidden ? null : performance.now(),
       elapsed = 0
     function visibility() {
@@ -106,6 +213,7 @@ export function start(plan, title, progress = { index: 0, score: 0 }, onRead = u
       since = document.hidden ? null : performance.now()
     }
     let recorded = false,
+      closed = false,
       firstTry = true
     const count = progress.index + 1
     const header = `<div class="stack"><div class="split"><span class="eyebrow">${kind}</span><small>${count} of ${plan.length}</small></div>
@@ -118,22 +226,40 @@ export function start(plan, title, progress = { index: 0, score: 0 }, onRead = u
       if (firstTry) window.addEventListener('pagehide', abandon, { once: true })
       firstTry = false
     }
+    function advance() {
+      if (!closed && recorded) show()
+    }
     function screen(body, actions, cleanup) {
-      modal(title, header + body, { ...actions, next: show }, () => {
+      modal(title, header + body, { ...actions, next: advance }, () => {
         cleanup?.()
         abandon()
+        closed = true
         document.removeEventListener('visibilitychange', visibility)
       })
+      closed = false
       if (!recorded) document.addEventListener('visibilitychange', visibility)
     }
     function result(correct, answer = '', grade = 'Standard') {
-      if (recorded) return
+      if (recorded || closed || !current()) return
       recorded = true
       window.removeEventListener('pagehide', abandon)
       const right = correct && firstTry
       if (right) progress.score++
       else if (kind !== 'Writing') misses.push([kind, id, context])
       progress.index++
+      // record() saves the grade and its cursor in one notebook revision, even
+      // if the learner closes the feedback screen without pressing Next.
+      if (round) {
+        if (progress.index === plan.length) {
+          delete state.resume[key]
+          round = null
+        } else {
+          if (!right) round.missed.push(progress.index - 1)
+          round.index = progress.index
+          round.updated = Date.now()
+          state.resume[key] = round
+        }
+      }
       visibility()
       document.removeEventListener('visibilitychange', visibility)
       record(
@@ -156,7 +282,7 @@ export function start(plan, title, progress = { index: 0, score: 0 }, onRead = u
         $('#listen-question'),
         voiceQuestions.get(id),
         result,
-        show,
+        advance,
         count === plan.length,
       )
     } else if (kind === testSkill) {
@@ -166,22 +292,16 @@ export function start(plan, title, progress = { index: 0, score: 0 }, onRead = u
         $('#review-question'),
         questions.get(id),
         result,
-        show,
+        advance,
         count === plan.length,
       )
     } else if (kind === 'Words' || kind === 'Dictation') {
-      const word = deck().find((w) => wordKey(w) === id)
-      if (!word) {
-        progress.index++
-        save()
-        return show()
-      }
       if (kind === 'Dictation') {
         const prior =
           mistakeInfo(kind, id)?.answer ??
           state.log.findLast((r) => r.id === id && r.kind === kind)?.answer
         dictation(word, context || prior || 'choose', screen, result, next)
-      } else flash(word, context, screen, result, show)
+      } else flash(word, context, screen, result, advance)
     } else if (kind === 'Grammar') {
       let close
       screen('<div id="grammar-question"></div>', {}, () => close?.())
@@ -189,18 +309,18 @@ export function start(plan, title, progress = { index: 0, score: 0 }, onRead = u
         $('#grammar-question'),
         grammarQuestions.get(id),
         result,
-        show,
+        advance,
         count === plan.length,
       )
     } else if (kind === 'Reading' || kind === 'Confusing words') {
       shortExercise(kind, id, screen, result, next)
     } else if (kind === 'Tone pairs') {
       pairQuestion(id, screen, result, next)
-    } else if (kind === 'Sentences') sentence(practiceSentence(id), screen, result, next, markMiss)
+    } else if (kind === 'Sentences') sentence(item, screen, result, next, markMiss)
     else if (kind === 'Tones') tone(id, screen, result, next)
     else if (kind === 'Writing' && context?.pen)
       penQuestion(context, screen, result, next, markMiss)
-    else if (kind === 'Writing') writeQuestion(id, screen, result, next, show, markMiss, context)
+    else if (kind === 'Writing') writeQuestion(id, screen, result, next, advance, markMiss, context)
   }
   show()
 }

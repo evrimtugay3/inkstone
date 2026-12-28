@@ -1,43 +1,30 @@
-import { Classes, ClassReminder, ClassesLink } from './classes'
+import { Classes, ClassesLink } from './classes'
 import { courseOptions } from '../public/classes.js'
-import { PlanBar, Planner } from './planner'
-import { StudioPage, StudioLink, refreshStudio } from './studio'
-import { Speaking, SpeakingLink } from './speaking'
-import { Listening, ListeningLink } from './listening'
-import { TestLink, PracticeTests } from './exams'
-import { Library, LibraryLink } from './library'
+import { Today } from './home'
+import { PracticeHub } from './shortcuts'
+import { GlobalSearch } from './global-search'
+import { StudioPage, refreshStudio } from './studio'
+import { Speaking } from './speaking'
+import { Listening } from './listening'
+import { PracticeTests } from './exams'
+import { Library } from './library'
 import { Translate, SavedSentences } from './translate'
 import { sentences } from '../public/collection.js'
 import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
-import { motion, MotionConfig } from 'motion/react'
 import { createDeck } from '../public/flash.js'
 import { cards } from '../public/app.js'
-import { Icon, Heading, Tool, Glyph, Save, Sound } from './components'
-import { Learn, ExtraPractice, Progress, HskPath } from './sections'
+import { Icon, Heading, Tool, Save, Sound } from './components'
+import { Learn, ExtraPractice, Progress } from './sections'
 import { dialog } from '../public/ui.js'
 import { words } from '../public/lessons.js'
 import { wordKey, levels } from '../public/levels.js'
-import { daily, state, search, deck, preferences, day } from '../public/study.js'
-import { reviewSet } from '../public/sessions.js'
+import { state, search, deck } from '../public/study.js'
 import { mergeNotebook } from '../public/merge.js'
 import { initialize, flush, syncStatus, useServerCopy } from '../public/sync.js'
 
 type Word = (typeof words)[number] & { note?: string; course?: string; week?: string }
-type Attempt = {
-  date: string
-  kind: string
-  id: string | number
-  right: boolean
-  answer?: number | string
-}
-type Plan = { index: number; plan: [string, string | number, string?][]; score: number }
-const notebook = state as {
-  extra: Word[]
-  saved: string[]
-  log: Attempt[]
-  reviews: Record<string, { due: number; level: number }>
-}
+const notebook = state as { extra: Word[]; saved: string[] }
 const tags: Record<string, number> = levels
 const pages = [
   ['today', 'Today', 'Sun'],
@@ -47,205 +34,13 @@ const pages = [
   ['notebook', 'Notebook', 'NotebookPen'],
   ['progress', 'Progress', 'ChartNoAxesColumn'],
 ]
-const studio = [
-  ['cards', 'Flashcards', 'Review vocabulary', 'Layers', ''],
-  ['tones', 'Tone trainer', 'Listen and identify', 'AudioLines', 'clay'],
-  ['write', 'Hanzi writing', 'Practice stroke order', 'Brush', 'blue'],
-  ['dictation', 'Dictation', 'Listen and recall words', 'Ear', 'gold'],
-  ['sentence', 'Sentence builder', 'Put words in order', 'Rows3', 'gold'],
-  ['confusing', 'Confusing words', 'Spot the difference', 'Languages', 'clay'],
-]
-function Tiles({ quick = false }: { quick?: boolean }) {
-  return (
-    <div className="grid">
-      {studio.slice(0, quick ? 4 : 6).map(([action, name, sub, i, col]) => (
-        <motion.button
-          key={action}
-          data-action={action}
-          className="tile"
-          whileHover={{ y: -2 }}
-          whileTap={{ scale: 0.985 }}
-        >
-          <span className="split">
-            <Glyph name={i} color={col} />
-            <Icon name="ArrowUpRight" />
-          </span>
-          <strong>{name}</strong>
-          <small>{sub}</small>
-        </motion.button>
-      ))}
-    </div>
-  )
-}
-function WordOfDay() {
-  const now = new Date()
-  const dateIndex =
-    (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 11, 14)) / 86400000
-  const pool = words.filter((w) => tags[wordKey(w)] === preferences().level)
-  const w = pool[((dateIndex % pool.length) + pool.length) % pool.length]
-  return (
-    <div className="panel feature">
-      <div className="word">
-        <Save w={w} />
-        <div className="word-main">
-          <button
-            data-action={'details:' + encodeURIComponent(wordKey(w))}
-            className="big"
-            aria-label={'Study ' + w.hanzi}
-          >
-            <span className="zh" lang="zh-Hans">
-              {w.hanzi}
-            </span>
-          </button>
-          <div className="flex">
-            <span className="py">{w.pinyin}</span>
-            <Sound w={w} />
-          </div>
-          <span className="meaning">{w.english}</span>
-        </div>
-        <div className="example">
-          <span lang="zh-Hans" className="zh">
-            {w.example}
-          </span>
-          <p className="small">{w.translation}</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-function Today() {
-  const [, update] = useState(() => Math.floor(Date.now() / 60_000))
-  useEffect(() => {
-    const check = () => {
-      if (!dialog.open) update(Math.floor(Date.now() / 60_000))
-    }
-    const timer = window.setInterval(check, 30000)
-    window.addEventListener('focus', check)
-    return () => {
-      clearInterval(timer)
-      window.removeEventListener('focus', check)
-    }
-  }, [])
-  if (location.hash === '#today/plan') return <Planner />
-  const now = new Date(),
-    hour = now.getHours()
-  const greeting =
-    hour < 5 ? 'Hello' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
-  const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-  const s: Plan = daily()
-  const left = s.plan.length - s.index
-  const count = s.plan.filter(([mode]) => mode === 'Words').length
-  const missed = reviewSet().length
-  const prompt = !left
-    ? 'Daily study complete. Well done.'
-    : s.index
-      ? left + ' left in today’s session.'
-      : (count ? count + ' word' + (count !== 1 ? 's' : '') + ' and ' : '') +
-        (left - count) +
-        ' exercises for today.'
-  return (
-    <>
-      <section className="hero">
-        <div className="eyebrow">{date}</div>
-        <h1>
-          {greeting}
-          <span>.</span>
-        </h1>
-        <p>{prompt}</p>
-        <div className="cta">
-          <button className="primary" data-action={left ? 'daily' : missed ? 'mistakes' : 'cards'}>
-            {left
-              ? s.index
-                ? 'Continue studying'
-                : 'Start studying'
-              : missed
-                ? 'Review mistakes'
-                : 'More practice'}
-            <Icon name="ArrowRight" />
-          </button>
-          {left > 0 && (
-            <span className="tag">
-              <Icon name="Clock3" size={16} />
-              About {Math.max(1, Math.ceil((left * 5) / 8))} min
-            </span>
-          )}
-        </div>
-      </section>
-      <PlanBar />
-      <ClassReminder />
-      <div className="grid main-grid">
-        <section className="group">
-          <div className="split">
-            <h2>Quick practice</h2>
-            <a className="text flex" href="#practice">
-              All practice <Icon name="ArrowRight" size={16} />
-            </a>
-          </div>
-          <Tiles quick />
-        </section>
-        <section className="group">
-          <h2>Word of the day</h2>
-          <WordOfDay />
-        </section>
-      </div>
-      <section className="group course-list">
-        <h2>Your learning path</h2>
-        <HskPath />
-        <LibraryLink />
-        <TestLink />
-      </section>
-    </>
-  )
-}
 function Practice() {
-  const missed = reviewSet()
   if (location.hash.split('/')[1] === 'studio') return <StudioPage />
   if (location.hash.split('/')[1] === 'speaking') return <Speaking />
   if (location.hash.split('/')[1] === 'listening') return <Listening />
   if (location.hash.split('/')[1] === 'tests') return <PracticeTests />
   if (location.hash.includes('/')) return <ExtraPractice />
-  return (
-    <>
-      <Heading
-        label="Study at your pace"
-        title="Practice"
-        text="Choose a skill or revisit a tricky word."
-      >
-        <button className="primary" data-action="cards">
-          Review cards <Icon name="ArrowRight" size={17} />
-        </button>
-      </Heading>
-      <TestLink featured />
-      <div className="audio-skills"><ListeningLink /><SpeakingLink /></div>
-      <StudioLink />
-      <div className="practice">
-        <Tiles />
-      </div>
-      <section className="group course-list">
-        <h2>Review</h2>
-        <div className="grid list">
-          <button className="row" data-action="mistakes">
-            <Glyph name="History" color="clay" />
-            <span className="grow">
-              <strong>Mistake Notebook</strong>
-              <small>
-                {missed.length ? missed.length + ' to revisit' : 'No missed items right now'}
-              </small>
-            </span>
-            <Icon name="ChevronRight" />
-          </button>
-          <button className="row" data-action="savedRound" disabled={!notebook.saved.length}>
-            <Glyph name="Bookmark" />
-            <span className="grow">
-              <strong>Bookmarked words</strong>
-              <small>{notebook.saved.length} saved</small>
-            </span>
-            <Icon name="ChevronRight" />
-          </button>
-        </div>
-      </section>
-    </>
-  )
+  return <PracticeHub />
 }
 let personal = false
 document.addEventListener('personal-words', () => {
@@ -493,7 +288,7 @@ function App() {
     } as Record<string, () => React.ReactElement>
   )[section]
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <header>
         <div className="wrap bar">
           <a className="logo" href="#today">
@@ -519,7 +314,17 @@ function App() {
               <Icon name="Languages" />
               <span>Translate</span>
             </a>
-            <Tool action="search" name="Search" label="Search vocabulary" />
+            <button
+              type="button"
+              className="icon open-search"
+              data-action="search"
+              title="Search Inkstone (Ctrl/⌘ K)"
+              aria-label="Search Inkstone"
+              aria-keyshortcuts="Control+k Meta+k /"
+            >
+              <Icon name="Search" />
+              <kbd aria-hidden="true">/</kbd>
+            </button>
             <button
               className="icon"
               title={dark ? 'Light mode' : 'Dark mode'}
@@ -547,20 +352,15 @@ function App() {
         </div>
       </header>
       <Sync />
-      <motion.main
-        key={route}
-        className="wrap"
-        initial={{ opacity: 0.3, y: 5 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-      >
+      <GlobalSearch />
+      <main key={route} className="wrap page-content" tabIndex={-1}>
         <Page />
-      </motion.main>
+      </main>
       <footer className="wrap">
         <span>Inkstone &nbsp; / &nbsp; Mandarin study</span>
         <button data-action="about">About &amp; credits</button>
       </footer>
-    </MotionConfig>
+    </>
   )
 }
 const root = createRoot(document.getElementById('root')!)

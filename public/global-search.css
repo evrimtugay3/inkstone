@@ -1,0 +1,322 @@
+/* Keep the query in place as the number of results changes. */
+dialog:has(#global-search) {
+  width: min(690px, calc(100vw - 32px));
+  margin: min(10dvh, 92px) auto auto;
+  background: var(--paper);
+  overflow: hidden;
+  border-radius: 22px;
+}
+dialog:has(#global-search) .modal-head {
+  display: none;
+}
+dialog:has(#global-search) .content {
+  padding: 0;
+  text-align: left;
+}
+.gs-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(650px, 82dvh, calc(var(--gs-viewport, 100dvh) - min(10dvh, 92px) - 8px));
+}
+.gs-panel > :not(.gs-results) {
+  flex: none;
+}
+.gs-bar,
+.gs-filters,
+.gs-row,
+.gs-hit,
+.gs-footer,
+.gs-footer > span {
+  display: flex;
+  align-items: center;
+}
+.gs-bar {
+  color: var(--pine);
+  gap: 12px;
+  padding: 15px 20px 11px 24px;
+}
+.gs-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  caret-color: var(--pine);
+}
+.gs-bar input::placeholder {
+  color: var(--muted);
+}
+.gs-clear,
+.gs-close,
+.gs-control {
+  min-width: 38px;
+  min-height: 40px;
+  border-radius: 12px;
+  color: var(--muted);
+}
+.gs-close span {
+  display: none;
+}
+.gs-panel kbd {
+  padding: 2px 6px;
+  min-width: 21px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  font:
+    550 12px/1.3 DM,
+    sans-serif;
+  text-align: center;
+}
+.gs-close kbd {
+  padding: 5px 9px;
+  background: var(--cream);
+}
+.gs-filters {
+  padding: 0 18px 12px;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  border-bottom: 1px solid var(--line);
+}
+.gs-filters button {
+  flex: none;
+  white-space: nowrap;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.gs-filters button:focus-visible,
+.gs-row button:focus-visible {
+  outline-offset: -3px;
+}
+.gs-filters button[aria-pressed='true'] {
+  color: var(--pine);
+  background: var(--leaf);
+  font-weight: 700;
+}
+.gs-title {
+  padding: 15px 25px 7px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.gs-results {
+  padding: 0 11px 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.gs-row {
+  border-radius: 13px;
+  padding-right: 6px;
+}
+.gs-row[aria-selected='true'] {
+  background: var(--leaf);
+}
+.gs-main {
+  flex: 1;
+  min-width: 0;
+}
+.gs-hit {
+  justify-content: flex-start;
+  width: 100%;
+  gap: 13px;
+  min-height: 65px;
+  padding: 9px 10px 9px 14px;
+  text-align: left;
+  color: var(--pine);
+  border-radius: 13px;
+}
+.gs-symbol {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-content: center;
+  flex: none;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.gs-symbol[data-kind='Grammar'],
+.gs-symbol[data-kind='Classes'] {
+  color: var(--rust);
+}
+.gs-row[aria-selected='true'] .gs-symbol {
+  background: var(--paper);
+  border-color: transparent;
+}
+.gs-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.gs-copy > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gs-copy strong {
+  color: var(--fg);
+  font-size: 16px;
+  font-weight: 625;
+  letter-spacing: -0.018em;
+}
+.gs-zh {
+  font: 500 22px/1.3 var(--zh);
+}
+.gs-pinyin {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--pine);
+  margin-left: 12px;
+}
+.gs-kind {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gs-control {
+  color: var(--pine);
+}
+.gs-control[aria-pressed='true'] {
+  color: var(--rust);
+}
+.gs-control[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.gs-control:hover:not(:disabled) {
+  background: var(--cream);
+}
+.gs-empty {
+  padding: 29px 10px 40px;
+  text-align: center;
+  color: var(--muted);
+}
+.gs-empty h2 {
+  color: var(--fg);
+  font-size: 25px;
+}
+.gs-more {
+  width: 100%;
+  padding: 13px;
+  color: var(--pine);
+  font-size: 14px;
+}
+.gs-footer {
+  padding: 10px 23px;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--muted);
+  font-size: 12px;
+}
+.gs-footer > span {
+  gap: 5px;
+}
+.gs-footer button {
+  margin-left: auto;
+  min-height: 32px;
+  font-size: 13px;
+}
+@media (max-width: 640px), (max-height: 520px) {
+  dialog:has(#global-search) {
+    width: min(690px, calc(100vw - 12px));
+    border-radius: 18px;
+    margin-top: max(6px, env(safe-area-inset-top));
+    max-height: 100dvh;
+  }
+  .gs-panel {
+    max-height: calc(
+      var(--gs-viewport, 100dvh) - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+  .gs-bar {
+    padding: 9px 13px 6px;
+    gap: 7px;
+  }
+  .gs-bar input {
+    font-size: 16px;
+  }
+  .gs-close kbd,
+  .gs-footer > span,
+  .gs-kind {
+    display: none;
+  }
+  .gs-close span {
+    display: inline;
+    font-size: 14px;
+    color: var(--pine);
+  }
+  .gs-filters {
+    flex-wrap: wrap;
+    padding: 0 8px 8px;
+    scrollbar-width: none;
+  }
+  .gs-filters button {
+    padding: 7px 10px;
+  }
+  .gs-panel[data-compact] .gs-filters {
+    flex-wrap: nowrap;
+  }
+  .gs-results {
+    padding-inline: 6px;
+  }
+  .gs-title {
+    padding: 11px 17px 5px;
+  }
+  .gs-hit {
+    padding-inline: 11px 5px;
+    gap: 10px;
+  }
+  .gs-row {
+    padding-right: 3px;
+  }
+  .gs-control {
+    min-width: 42px;
+    min-height: 44px;
+  }
+  .gs-footer {
+    padding: 4px 14px;
+  }
+  .gs-footer button {
+    min-height: 40px;
+  }
+}
+.gs-panel[data-compact] .gs-footer {
+  display: none;
+}
+.gs-panel[data-compact] .gs-title {
+  padding-block: 4px;
+}
+@media (max-height: 410px) {
+  .gs-title {
+    position: absolute;
+    clip-path: inset(100%);
+  }
+  .gs-results {
+    padding-top: 5px;
+  }
+}
+@media (forced-colors: active) {
+  .gs-row[aria-selected='true'],
+  .gs-filters button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

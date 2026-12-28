@@ -204,6 +204,25 @@ def unique_fields(pairs):
     return fields
 
 
+def select_encoding(header, variants):
+    """Prefer Brotli on ties. An implicit identity is the fallback, unless excluded."""
+    weights = {}
+    for entry in header.lower().split(","):
+        name, sep, param = entry.partition(";")
+        weight = 1
+        if sep:
+            match = re.fullmatch(r"q\s*=\s*(0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)", param.strip())
+            weight = float(match[1]) if match else 0
+        weights[name.strip()] = weight
+    scores = {name: weights.get(name, weights.get("*", 0)) for name in variants}
+    best = max(scores, key=scores.get)
+    if scores[best] > 0 and scores[best] >= weights.get("identity", 0):
+        return best
+    if weights.get("identity", weights.get("*", 1)) > 0:
+        return "identity"
+    return None
+
+
 class InkstoneServer(ThreadingHTTPServer):
     def __init__(self, address, key, origin=ORIGIN):
         self.sessions = Sessions(key)
@@ -217,6 +236,15 @@ class InkstoneServer(ThreadingHTTPServer):
             and not any(part.startswith(".") for part in path.relative_to(PUBLIC).parts)
         }
         self.files["/AUDIO.md"] = BASE / "AUDIO.md"
+        # Hidden build files have no route of their own. Only select a variant
+        # after checking access to the original script or stylesheet.
+        self.encodings = {}
+        for path in self.files.values():
+            if path.suffix in {".js", ".css"}:
+                for encoding, ext in (("br", "br"), ("gzip", "gz")):
+                    variant = path.with_name(f".{path.name}.{ext}")
+                    if variant.is_file() and not variant.is_symlink():
+                        self.encodings.setdefault(path, {})[encoding] = variant
         path = os.environ.get("INKSTONE_DB", ":memory:")
         self.state = StateStore(path, self.sessions.verifiers)
         self.studio = studio.Studio(path, PUBLIC, self.sessions.verifiers)
@@ -261,13 +289,16 @@ class Handler(BaseHTTPRequestHandler):
         ))
         super().end_headers()
 
-    def respond(self, status, body, mime="application/json; charset=utf-8", headers=None):
+    def begin_response(self, status, length, mime, headers):
         self.send_response(status)
         self.send_header("Content-Type", mime)
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Length", str(length))
         for header, value in (headers or {}).items():
             self.send_header(header, value)
         self.end_headers()
+
+    def respond(self, status, body, mime="application/json; charset=utf-8", headers=None):
+        self.begin_response(status, len(body), mime, headers)
         if self.command != "HEAD":
             self.wfile.write(body)
 
@@ -470,10 +501,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def file(self, path):
         mime = TYPES.get(path.suffix) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        body = path.read_bytes()
-        if path.suffix != ".mp3":
-            return self.respond(200, body, mime)
-        return self.audio_response(body, mime)
+        if path.suffix == ".mp3":
+            return self.audio_response(path.read_bytes(), mime)
+        headers = {}
+        if variants := self.server.encodings.get(path):
+            headers["Vary"] = "Accept-Encoding"
+            choice = select_encoding(",".join(self.headers.get_all("Accept-Encoding", [])), variants)
+            if choice is None:
+                return self.respond(406, b"", mime, headers)
+            if choice != "identity":
+                headers["Content-Encoding"] = choice
+                path = variants[choice]
+        # Avoid allocating the full offline media pack for each download.
+        with path.open("rb") as source:
+            size = os.fstat(source.fileno()).st_size
+            self.begin_response(200, size, mime, headers)
+            if self.command != "HEAD" and size:
+                self.connection.sendfile(source, count=size)
 
     def audio_response(self, body, mime):
         # Some mobile audio players probe clips with a short byte range first.
