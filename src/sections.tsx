@@ -1,6 +1,4 @@
-import { ReadingPulse } from './reading-tools'
 import { Grammar, questionTitle } from './grammar'
-import { TestStats } from './exams'
 import {
   paperIds,
   questions,
@@ -21,19 +19,13 @@ import { play, stopAudio, hasRecording } from '../public/audio.js'
 import {
   state,
   preferences,
-  day,
-  activityTotals,
   deck,
   learningStatus,
   search,
   shuffle,
-  skills,
   directionLabels,
   mistakeInfo,
-  reviewedCards,
-  retrievability,
 } from '../public/study.js'
-import { cardAccuracy, focusReview, reviewForecast } from '../public/insights.js'
 import { readings } from '../public/readings.js'
 import { strokes } from '../public/strokes.js'
 import { grammar, pairs, tonePairs } from '../public/material.js'
@@ -46,7 +38,7 @@ import { toast } from '../public/ui.js'
 const tags: Record<string, number> = levels
 const levelOne = words.filter((w) => tags[wordKey(w)] === 1)
 const levelTwo = words.filter((w) => tags[wordKey(w)] === 2)
-const curriculum = (n: number) => (n === 2 ? levelTwo : levelOne)
+export const curriculum = (n: number) => (n === 2 ? levelTwo : levelOne)
 const links = [
   ['level', 'HSK 1', '300 words · Current syllabus', 'GraduationCap', ''],
   ['level2', 'HSK 2', '200 words · 125 new characters', 'Layers', 'gold'],
@@ -61,8 +53,8 @@ const guides = [
   ['115', 'Introduction to Sinology', 'ScrollText', 'clay'],
 ]
 const known = (w: Word) => state.reviews['Words|' + wordKey(w)]
-const topics = (n: number) => [...new Set(curriculum(n).map((w) => w.topic))]
-const topicLink = (name: string, level: number) =>
+export const topics = (n: number) => [...new Set(curriculum(n).map((w) => w.topic))]
+export const topicLink = (name: string, level: number) =>
   (level === 2 ? '#courses/topic2/' : '#courses/topic/') + encodeURIComponent(name)
 
 function Back({ practice = false }) {
@@ -495,7 +487,7 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
   )
 }
 
-function reviewTitle(mode: string, id: string | number) {
+export function reviewTitle(mode: string, id: string | number) {
   if (mode === 'Listening') return voiceQuestions.get(String(id))?.ask
   if (mode === testSkill) {
     const q = questions.get(String(id))
@@ -528,7 +520,7 @@ function reviewTitle(mode: string, id: string | number) {
   const w = deck().find((v) => wordKey(v) === id)
   return w ? w.hanzi + ' · ' + w.english : id
 }
-function directionName(direction = 'read') {
+export function directionName(direction = 'read') {
   return (directionLabels as Record<string, string>)[direction]
 }
 function isListeningMistake([kind, id, direction]: [string, string | number, string?]) {
@@ -790,411 +782,6 @@ export function ExtraPractice() {
                   </button>
                 </article>
               ))}
-      </div>
-    </>
-  )
-}
-
-const percent = (n: number, d: number) => (d ? Math.round((n / d) * 100) + '%' : '—')
-function duration(seconds: number) {
-  if (seconds < 60) return seconds + 's'
-  const minutes = Math.floor(seconds / 60)
-  return minutes < 60
-    ? minutes + 'm ' + (seconds % 60) + 's'
-    : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm'
-}
-
-function ReviewForecast({ now }: { now: number }) {
-  const vocabulary = new Map(deck().map((w) => [wordKey(w), w]))
-  const cards = reviewedCards()
-    .filter(
-      ({ id, direction }) => vocabulary.has(id) && (direction !== 'listen' || hasRecording(id)),
-    )
-    .map(({ id, direction, review }) => ({
-      id,
-      direction,
-      due: review.due,
-      recall: retrievability(review, now),
-    }))
-  if (!cards.length)
-    return (
-      <div className="panel forecast-empty">
-        <Glyph name="CalendarDays" />
-        <div className="grow">
-          <h2>Review forecast</h2>
-          <p>Rate your first flashcards to see when to review them over the next seven days.</p>
-        </div>
-        <button className="secondary" data-action="cards">
-          Start flashcards <Icon name="ArrowRight" size={16} />
-        </button>
-      </div>
-    )
-  const { days, due, atRisk, total } = reviewForecast(cards, now)
-  const peak = Math.max(1, ...days.map((d) => d.count))
-  const later = days[0].count - due.length
-  const batch = due.slice(0, 12)
-  return (
-    <section className="panel review-forecast" aria-label="Review forecast">
-      <div className="forecast-main">
-        <div className="forecast-intro">
-          <div className="eyebrow">Review forecast · Next 7 days</div>
-          <h2>
-            {due.length
-              ? due.length + (due.length === 1 ? ' card' : ' cards') + ' due now'
-              : 'All caught up'}
-          </h2>
-          <p>
-            {total} {total === 1 ? 'review' : 'reviews'} scheduled
-            {later ? ' · ' + later + ' later today' : ''}
-          </p>
-          {batch.length > 0 && (
-            <button
-              className="primary"
-              onClick={() =>
-                start(
-                  batch.map(({ id, direction }) => ['Words', id, direction]),
-                  'Due reviews',
-                )
-              }
-            >
-              Review {batch.length} <Icon name="ArrowRight" size={16} />
-            </button>
-          )}
-        </div>
-        <ol className="forecast-days" aria-label="Scheduled card reviews">
-          {days.map(({ date, count }, i) => (
-            <li key={day(date)}>
-              <span className="sr-only">
-                {date.toLocaleDateString('en-US', {
-                  weekday: 'long',
-                  month: 'long',
-                  day: 'numeric',
-                })}{' '}
-                · {count} due
-              </span>
-              <strong aria-hidden="true">{count}</strong>
-              <span
-                className="forecast-bar"
-                aria-hidden="true"
-                style={{
-                  height: Math.max(count ? 6 : 3, (72 * count) / peak),
-                  opacity: count ? 1 : 0.15,
-                }}
-              />
-              <small aria-hidden="true">
-                {i ? date.toLocaleDateString('en-US', { weekday: 'short' }) : 'Today'}
-              </small>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <details className="forecast-detail">
-        <summary>
-          {atRisk.length
-            ? atRisk.length + (atRisk.length === 1 ? ' card at risk' : ' cards at risk')
-            : 'How reviews are counted'}
-        </summary>
-        <p>
-          Today includes overdue cards. Each direction has its own schedule. At-risk cards are due
-          now with estimated recall below 90%. Estimates use your ratings and time since review.
-        </p>
-        {!!atRisk.length && (
-          <div className="forecast-risk">
-            {atRisk.slice(0, 3).map(({ id, direction, recall }) => (
-              <button
-                key={direction + '|' + id}
-                onClick={() => start([['Words', id, direction]], 'At risk')}
-              >
-                <span className="grow">
-                  <span lang="zh-Hans" className="zh">
-                    {vocabulary.get(id)?.hanzi}
-                  </span>
-                  <small>{directionName(direction)}</small>
-                </span>
-                <span className="forecast-recall">{Math.floor((recall ?? 0) * 100)}%</span>
-                <Icon name="ArrowRight" size={16} />
-              </button>
-            ))}
-          </div>
-        )}
-        {atRisk.length > 3 && (
-          <small>Showing the three lowest estimates. Due reviews start with at-risk cards.</small>
-        )}
-      </details>
-    </section>
-  )
-}
-
-export function Progress() {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const interval = window.setInterval(() => tick((v) => v + 1), 60000)
-    return () => window.clearInterval(interval)
-  }, [])
-  const now = Date.now()
-  const log = state.log
-  const totals: Record<string, { attempts: number; seconds: number; right: number }> =
-    activityTotals()
-  const [period, setPeriod] = useState('7 days')
-  const n = period === '7 days' ? 7 : period === '30 days' ? 30 : 365
-  const dateAt = (offset: number) => {
-    const d = new Date()
-    d.setDate(d.getDate() - offset)
-    return d
-  }
-  const dates = Array.from({ length: 365 }, (_, i) => dateAt(364 - i))
-  const days = dates.slice(-n)
-  const all = days.map((d) => totals[day(d)])
-  const attempts = all.reduce((v, row) => v + (row?.attempts || 0), 0)
-  const correct = all.reduce((v, row) => v + (row?.right || 0), 0)
-  const seconds = all.reduce((v, row) => v + (row?.seconds || 0), 0)
-  const recent = log.filter((row) => row.date >= day(days[0]))
-  const week = dates.slice(-7)
-  const max = Math.max(1, ...week.map((d) => totals[day(d)]?.attempts || 0))
-  const missed = reviewSet()
-  const focus = focusReview(recent, missed)
-  const mixups = recent.filter((r) => !r.right && r.kind === 'Tones' && r.answer)
-  const swaps = new Map<string, number>()
-  for (const m of mixups) {
-    const label = 'Tone ' + String(m.id).at(-1) + ' heard as ' + m.answer
-    swaps.set(label, (swaps.get(label) || 0) + 1)
-  }
-  const difficult = [1, 2]
-    .flatMap((level) => topics(level).map((topic) => ({ level, topic })))
-    .map(({ level, topic }) => {
-      const vocab = new Set(
-        curriculum(level)
-          .filter((w) => w.topic === topic)
-          .map(wordKey),
-      )
-      const rows = recent.filter(
-        (a) => ['Words', 'Dictation'].includes(a.kind) && vocab.has(String(a.id)),
-      )
-      return { level, topic, misses: rows.filter((a) => !a.right).length, total: rows.length }
-    })
-    .filter((row) => row.misses > 0)
-    .sort((a, b) => b.misses - a.misses)
-    .slice(0, 3)
-  const weakest = [...swaps].sort((a, b) => b[1] - a[1])[0]
-  return (
-    <>
-      <Heading
-        label="Study history"
-        title="Progress"
-        text="Track active practice, recall and vocabulary coverage."
-      >
-        <button className="secondary" data-action="activity">
-          <Icon name="Settings" size={17} />
-          Data &amp; account
-        </button>
-      </Heading>
-      <div className="stack">
-        <ReviewForecast now={now} />
-        <Filter tabs={['7 days', '30 days', '1 year']} value={period} onChange={setPeriod} />
-        <div className="summary totals text-center">
-          <div>
-            <strong>{duration(seconds)}</strong>
-            <small>Active study</small>
-          </div>
-          <div>
-            <strong>{all.filter((v) => v?.attempts).length}</strong>
-            <small>Study days</small>
-          </div>
-          <div>
-            <strong>{percent(correct, attempts)}</strong>
-            <small>First try · {attempts} attempts</small>
-          </div>
-        </div>
-        {focus && (
-          <article className="panel focus-review">
-            <Glyph name="RotateCcw" color="clay" />
-            <div className="grow">
-              <div className="eyebrow">Focus for practice</div>
-              <h3>{focus.kind === 'Words' ? directionName(focus.direction) : focus.kind}</h3>
-              <p>
-                {focus.right} of {focus.tries} correct on the first try. Lowest accuracy among
-                skills with open mistakes and at least three tries in this period.
-              </p>
-            </div>
-            <button
-              className="secondary"
-              onClick={() => start(focus.items.slice(0, 12), 'Focused review')}
-            >
-              Retry {Math.min(12, focus.items.length)} <Icon name="ArrowRight" size={16} />
-            </button>
-          </article>
-        )}
-        <ReadingPulse/>
-        <TestStats />
-        <div className="grid list">
-          <article className="panel stack">
-            <h2>First tries by skill</h2>
-            {skills.map((k) => {
-              const items = recent.filter((a) => a.kind === k)
-              const right = items.filter((a) => a.right).length
-              return (
-                <div key={k}>
-                  <div className="split">
-                    <span>{k}</span>
-                    <small>
-                      {items.length
-                        ? right + ' / ' + items.length + ' · ' + percent(right, items.length)
-                        : '—'}
-                    </small>
-                  </div>
-                  <progress
-                    className="track"
-                    aria-label={k}
-                    max={items.length || 1}
-                    value={right}
-                  />
-                  {k === 'Words' && items.length > 0 && (
-                    <details className="direction-stats">
-                      <summary>Card directions</summary>
-                      {cardAccuracy(items).map(({ direction, tries, right }) => (
-                        <div key={direction || 'legacy'} className="split">
-                          <span>{direction ? directionName(direction) : 'Direction unknown'}</span>
-                          <small>
-                            {right} / {tries} · {percent(right, tries)}
-                          </small>
-                        </div>
-                      ))}
-                    </details>
-                  )}
-                </div>
-              )
-            })}
-            <small>
-              Skill details use the latest 3,000 attempts. Time counts up to five active minutes per
-              question from version 2 onward.
-            </small>
-          </article>
-          <div className="stack">
-            <article className="panel stack">
-              <h2>Last seven days</h2>
-              <div className="week">
-                {week.map((d) => {
-                  const number = totals[day(d)]?.attempts || 0
-                  return (
-                    <div key={day(d)} className="flex flex-col justify-end">
-                      <small>{number}</small>
-                      <div
-                        className={'daybar' + (number ? ' filled' : '')}
-                        style={{ height: Math.max(3, (90 * number) / max) }}
-                      />
-                      <small>{d.toLocaleDateString('en-US', { weekday: 'short' })}</small>
-                    </div>
-                  )
-                })}
-              </div>
-            </article>
-            <article className="panel stack">
-              {[1, 2].map((n) => {
-                const list = curriculum(n)
-                const studied = list.filter(known).length
-                const mastered = list.filter(
-                  (w) => learningStatus(wordKey(w)) === 'Mastered',
-                ).length
-                const due = list.filter((w) => known(w)?.due <= Date.now()).length
-                return (
-                  <section key={n} className="stack">
-                    <div className="split">
-                      <h2>HSK {n}</h2>
-                      <a className="text" href={n === 2 ? '#courses/level2' : '#courses/level'}>
-                        Word list <Icon name="ArrowRight" size={16} />
-                      </a>
-                    </div>
-                    <p>
-                      {studied} of {list.length} words studied · {mastered} mastered · {due} due now
-                    </p>
-                    <progress
-                      className="track"
-                      aria-label={'HSK ' + n + ' words studied'}
-                      value={studied}
-                      max={list.length}
-                    />
-                  </section>
-                )
-              })}
-              <small>
-                {new Set(log.filter((a) => a.kind === 'Writing' && a.right).map((a) => a.id)).size}{' '}
-                distinct characters written correctly in recent practice
-              </small>
-              <button className="secondary" data-action="mistakes">
-                <Icon name="History" size={18} />
-                Mistake Notebook · {missed.length}
-              </button>
-              {weakest && (
-                <button data-action="tones" className="text">
-                  {weakest[0]} · {weakest[1]}× <Icon name="ArrowRight" size={16} />
-                </button>
-              )}
-            </article>
-          </div>
-        </div>
-        {difficult.length > 0 && (
-          <article className="panel stack">
-            <h2>Topics to revisit</h2>
-            <small>
-              Flashcard and dictation misses in the selected period. Choose a topic to review its
-              vocabulary.
-            </small>
-            <div className="topics">
-              {difficult.map(({ level, topic, misses, total }) => (
-                <a key={level + topic} className="topic" href={topicLink(topic, level)}>
-                  <span className="grow">
-                    <strong>{topic}</strong>
-                    <small>
-                      HSK {level} · {misses} missed in {total} attempts
-                    </small>
-                  </span>
-                  <Icon name="ChevronRight" size={16} />
-                </a>
-              ))}
-            </div>
-          </article>
-        )}
-        <article className="panel stack">
-          <div className="split">
-            <h2>Study calendar</h2>
-            <small>Last 365 days</small>
-          </div>
-          <div
-            className="calendar"
-            ref={(el) => {
-              if (el) el.scrollLeft = el.scrollWidth
-            }}
-          >
-            <div className="heatmap">
-              {dates.map((d, i) => {
-                const row = totals[day(d)]
-                const label =
-                  day(d) +
-                  ' · ' +
-                  (row?.attempts || 0) +
-                  ' attempts · ' +
-                  duration(row?.seconds || 0)
-                return (
-                  <button
-                    key={day(d)}
-                    style={i === 0 ? { gridRow: ((d.getDay() + 6) % 7) + 1 } : undefined}
-                    data-heat={!row ? 0 : row.attempts < 5 ? 1 : row.attempts < 15 ? 2 : 3}
-                    aria-label={label}
-                    title={label}
-                    onClick={() => toast(label)}
-                  />
-                )
-              })}
-            </div>
-          </div>
-          <div className="legend">
-            <small>Fewer attempts</small>
-            {[0, 1, 2, 3].map((i) => (
-              <span key={i} data-heat={i} />
-            ))}
-            <small>More</small>
-          </div>
-        </article>
       </div>
     </>
   )

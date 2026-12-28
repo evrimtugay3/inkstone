@@ -209,6 +209,10 @@ class ProfileTests(unittest.TestCase):
                  "totals": {"2026-01-01": {"attempts": 1, "right": 0, "seconds": 5}}}
         cleared = {**notes, "log": [], "reviews": {}, "daily": None, "totals": {}}
         progress["tests"] = {"current": {"paper": 1}, "history": [{"paper": 0}]}
+        progress["skillHistory"] = {"2026-01-01": {"Tones": [1, 1, 10]}}
+        progress["issues"] = {"id": {"count": 1}}
+        progress["readingDays"] = {"2026-01-01": {"morning": 0}}
+        progress["resume"] = {"cards": {"index": 1}}
         progress["shelf"] = {
             "morning": dict(place=2, bookmarked=True, finished=False, recent=27),
             "cat": dict(place=3, bookmarked=False, finished=True, recent=42),

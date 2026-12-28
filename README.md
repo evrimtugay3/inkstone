@@ -6,6 +6,22 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## Learning insights in Inkstone 2.15
+
+Open **Progress** for five views of your own study history. All five work with the offline download. Screenshots show simulated activity.
+
+- **[Report](docs/report-215.png)** compares the last 7, 30 or 365 local days, including today, with the preceding period of equal length. Switch the chart between attempts, study time and completed readings. Choose a date to see its calendar entry. A day with a completed reading counts even without an exercise. Each title counts once per day. Only timed readings add to study time.
+- **[Skills](docs/skills-215.png)** shows first-try accuracy and active time for each skill. Expand Words to compare flashcard directions separately. Accuracy changes appear in percentage points after five attempts in each period. If older skill details are missing, the comparison is marked incomplete and changes are hidden.
+- **[Calendar](docs/calendar-215.png)** shows activity by month and across the past year. Select a day to see completed readings, practice and scheduled cards. Overdue reviews appear under today. Start up to 12 due cards in one round. Arrow keys move between dates and Page Up and Page Down change the month.
+- **[Words](docs/mastery-215.png)** filters by HSK level, topic, saved or personal words and study status. Forgotten words have a miss after an earlier success in that direction. At-risk cards are due with estimated recall below 90%. Open a word to see the schedule or practice a specific direction.
+- **[Exams](docs/exams-215.png)** groups saved HSK 1 and HSK 2 reports by level, test scope and timing mode. Compare accuracy and time per question by section or question type. Skips count against accuracy but do not count as repeated wrong answers. Open the original report or practice the relevant part.
+
+**Next practice** prioritizes unresolved items with repeated misses. A correct first try clears the corresponding mistake. Writing remains separate from the Mistake Notebook. The review queue, streak and study-day totals use the same rules on Today and Progress.
+
+### Proposed next web release · 2.16
+
+Guided Learning would organize HSK 1 into 30 units and HSK 2 into 20. Each unit would combine vocabulary, grammar, listening, reading, writing and speaking with a short quiz. A checkpoint every five units would help learners decide what to review. Free practice would remain available.
+
 ## Today, practice and search in Inkstone 2.14
 
 - **Today** shows your plan, the last seven days of activity, cards due and unresolved mistakes. A recorded attempt or a completed reading counts towards your streak. A streak through yesterday stays visible until the end of today. Review up to 12 due cards at once.
@@ -13,10 +29,6 @@ See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [pra
 - **[Practice](docs/practice-214.png)** groups activities by skill, review and exams. The suggested activity uses your recent first attempts. Star activities to put them on Today. **Customize** lets you add, reorder or remove up to six shortcuts, including Translate, My classes and My plan. The list syncs with your notebook.
 - **[Search Inkstone](docs/search-214.png)** opens with the magnifying glass, `/`, `Ctrl+K` or `⌘K`. Try `學生`, `xue2sheng1` or `student`. Search also covers individual story lines, grammar examples, lessons, class notes, exam plans and tools. Use the arrow keys and Enter to open a result, or Esc to close. Searches run locally and work with the offline download.
 - Pages use short CSS transitions that respect reduced motion. The build prepares Brotli and gzip versions of scripts and styles. The offline download verifies decoded files, and the server streams large files from disk.
-
-### Proposed next web release · 2.15
-
-Add a weekly study report, a review calendar and a breakdown of HSK practice results by skill, with links to targeted exercises.
 
 ## My classes in Inkstone 2.13
 
@@ -82,7 +94,7 @@ Open **Today → [Edit plan](docs/adaptive-plan.png)** to choose a level, durati
 - **Practice** offers five flashcard directions and a mixed mode, single and paired tones, dictation, stroke order and sentence building. Confusing words compares 15 pairs of similar characters and 10 pairs of words in context. Flashcards put the translation first. Use Space to reveal and 1–4 to rate. After revealing, swipe left for Again or right for Good. Again schedules a ten-minute retry. Hard, Good and Easy use the card’s review history.
 - **Mistake Notebook** groups unresolved misses by skill. A successful first try clears the item. Pen exercises, including handwritten dictation, count toward writing statistics only.
 - **Notebook** supports simplified and traditional characters, Pinyin and English search. Add examples and class notes or create a new deck from your results. Open Saved sentences to rebuild a line from its words.
-- **Progress** shows active study time, first tries by skill, difficult topics, HSK coverage and a year of activity. Skill details use the most recent 3,000 attempts. Daily totals persist independently. Active time starts with v2 and counts the time a completed question was visible, capped at five minutes per question.
+- **Progress** shows active study time, first tries by skill, difficult topics, HSK coverage and a year of activity. Individual answers cover the last 3,000 attempts. From version 2.15, older answers roll into daily totals by skill and card direction without storing prompts, answers or word IDs. Earlier daily totals remain available, but missing details from past versions cannot be reconstructed. Active time starts with v2 and counts the time a completed question was visible, capped at five minutes per question.
 
 The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) and the [legacy HSK 2.0 list](https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx) share 146 headwords at Level 1. Inkstone includes all 300 current Level 1 entries, 200 additional Level 2 entries and the full 150-word legacy Level 1 list. The course has 503 cards including three supplementary words. Another 480 vocabulary cards come from the Library and leave the two course lists unchanged. Different senses of 点, 过 and 花 have independent bookmarks, notes and review schedules. The handwriting picker includes the 246 Level 1 and 125 Level 2 recognition characters and the 100 writing characters shared across both levels. Lessons are independent practice materials.
 

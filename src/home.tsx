@@ -9,14 +9,10 @@ import { QuickAccess } from './shortcuts'
 import { words } from '../public/lessons.js'
 import { wordKey, levels } from '../public/levels.js'
 import { studyWeek } from '../public/home.js'
-import { activityTotals, day, daily, dueCards, state, preferences, deck } from '../public/study.js'
-import {
-  dismissSession,
-  pendingSessions,
-  resumeSession,
-  reviewSet,
-  start,
-} from '../public/sessions.js'
+import { scheduledCards, startDue } from './review-calendar'
+import { reviewForecast } from '../public/insights.js'
+import { activityTotals, day, daily, state, preferences } from '../public/study.js'
+import { dismissSession, pendingSessions, resumeSession, reviewSet } from '../public/sessions.js'
 import { progress, lastRead } from '../public/shelves.js'
 import { finalDeadline, indices } from '../public/exams.js'
 import { testBook } from '../public/test-book.js'
@@ -64,8 +60,8 @@ function StudyPulse({ missed }: { missed: number }) {
   const { streak, week } = studyWeek(day(), totals, state.readingDays)
   const attempts = week.reduce((sum, { key }) => sum + (totals[key]?.attempts ?? 0), 0)
   const right = week.reduce((sum, { key }) => sum + (totals[key]?.right ?? 0), 0)
-  const known = new Set(deck().map(wordKey))
-  const due = dueCards().filter(({ id }) => known.has(id))
+  const now = Date.now()
+  const { due } = reviewForecast(scheduledCards(now), now)
   const count = week.filter((d) => d.studied).length
   const batch = due.slice(0, 12)
   const label = streak
@@ -117,21 +113,13 @@ function StudyPulse({ missed }: { missed: number }) {
       </a>
       <div className="pulse-rows">
         {due.length ? (
-          <button
-            onClick={() =>
-              start(
-                batch.map(({ id, direction }) => ['Words', id, direction]),
-                'Due reviews',
-              )
-            }
-            title={'Review ' + batch.length + ' now'}
-          >
+          <button onClick={() => startDue(batch)} title={'Review ' + batch.length + ' now'}>
             <Icon name="Layers" size={17} />
             Cards due<b>{due.length}</b>
             <Icon name="ChevronRight" size={15} />
           </button>
         ) : (
-          <a href="#progress">
+          <a href="#progress/calendar">
             <Icon name="Layers" size={17} />
             Cards due<b>0</b>
             <Icon name="ChevronRight" size={15} />

@@ -37,10 +37,14 @@ export function moveFavorite(items, id, offset) {
 
 // Notebook dates are already local calendar dates. Use UTC only for arithmetic
 // on the date codes, so a short or long day cannot break a streak.
+export function activeOn(key, totals, readingDays = {}) {
+  return totals[key]?.attempts > 0 || Object.keys(readingDays[key] || {}).length > 0
+}
+
 export function studyWeek(today, totals, readingDays = {}) {
   const midnight = Date.parse(today)
   const date = (offset) => new Date(midnight - offset * 86400000).toISOString().slice(0, 10)
-  const active = (id) => totals[id]?.attempts > 0 || Object.keys(readingDays[id] || {}).length > 0
+  const active = (id) => activeOn(id, totals, readingDays)
   const first = active(today) ? 0 : 1
   let streak = 0
   while (active(date(first + streak))) streak++

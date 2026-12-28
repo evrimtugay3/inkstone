@@ -1,0 +1,331 @@
+.exam-trends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.exam-trends p {
+  font-size: 14px;
+}
+.exam-trends h3 {
+  font-size: 25px;
+}
+.exam-trends .panel {
+  min-width: 0;
+}
+.et-top {
+  background: linear-gradient(118deg, var(--leaf), var(--paper) 76%);
+}
+.et-filter,
+.et-latest {
+  display: grid;
+  gap: clamp(20px, 4vw, 54px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: center;
+}
+.et-filter {
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.et-filter label {
+  min-width: 0;
+}
+.et-filter.entry select {
+  text-overflow: ellipsis;
+  padding: 11px;
+  font-size: 14px;
+}
+.et-current {
+  display: none;
+}
+@media (max-width: 860px) {
+  .et-current {
+    display: block;
+    color: var(--fg);
+  }
+}
+.et-filter p {
+  max-width: 48ch;
+}
+.et-latest .text {
+  margin-top: 12px;
+  min-height: 30px;
+}
+.et-score {
+  display: flex;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: 14px;
+  margin: 10px 0 4px;
+}
+.et-score strong {
+  font: 550 52px/1 var(--book);
+  letter-spacing: -0.04em;
+}
+.et-up {
+  color: var(--pine);
+  font-weight: 700;
+}
+.et-down {
+  color: var(--rust);
+  font-weight: 650;
+}
+.et-chart {
+  font-size: 14px;
+}
+.et-bars {
+  height: 28px;
+  display: flex;
+  gap: 2px;
+  align-items: end;
+  justify-content: center;
+  border-bottom: 1px solid var(--line);
+}
+.et-first .et-grid > :nth-child(4) {
+  display: none;
+}
+.et-first .et-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(74px, 1fr) 56px 16px;
+}
+.et-meter {
+  align-items: center;
+  border: 0;
+}
+.et-bars > span {
+  flex: 1;
+  min-height: 2px;
+  max-width: 24px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--pine) 66%, var(--leaf));
+}
+.et-bars > span:last-child {
+  background: var(--pine);
+}
+.et-bars > .et-gap {
+  background: transparent;
+}
+.et-chart .et-bars {
+  height: 100px;
+  margin: 9px 0;
+  gap: clamp(2px, 0.5vw, 7px);
+  justify-content: space-around;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(transparent 49%, var(--line) 49% 50%, transparent 50%);
+}
+.et-chart .et-bars > span {
+  max-width: 46px;
+  border-radius: 5px 5px 0 0;
+}
+.et-chart .et-bars > span:last-child {
+  background: var(--rust);
+}
+.et-empty,
+.et-single,
+.et-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.et-empty {
+  padding: 34px;
+}
+.et-empty p {
+  max-width: 66ch;
+  margin-top: 6px;
+}
+.et-single p {
+  margin-top: 4px;
+}
+.et-actions {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.et-actions a,
+.et-type .text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+}
+.et-columns {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 2fr) minmax(288px, 1fr);
+  align-items: start;
+}
+.et-breakdown,
+.et-errors {
+  font-size: 14px;
+}
+.et-breakdown p,
+.et-errors p {
+  margin: 8px 0 12px;
+}
+.et-breakdown > small {
+  display: block;
+  margin-top: 12px;
+}
+.et-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(100px, 1fr) 56px 68px 16px;
+  gap: 12px;
+  align-items: center;
+  text-align: right;
+}
+.et-grid > span:first-child {
+  text-align: left;
+}
+.et-grid > span:nth-child(2) {
+  text-align: center;
+}
+.et-labels {
+  padding: 10px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.et-row {
+  border-top: 1px solid var(--line);
+}
+.et-row summary {
+  padding: 12px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.et-row summary::-webkit-details-marker {
+  display: none;
+}
+.et-row[open] summary > span:last-child {
+  transform: rotate(90deg);
+}
+.et-row summary:hover,
+.et-row[open] summary {
+  color: var(--pine);
+}
+.et-row summary:hover > span:first-child {
+  text-decoration: underline;
+}
+.et-skill summary > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--pine);
+}
+.et-row:not(.et-skill) summary > span:first-child {
+  padding-left: 25px;
+}
+.et-detail {
+  background: var(--cream);
+  padding: 4px 14px;
+  margin: 0 0 12px;
+  border-radius: 12px;
+  overflow: auto;
+  max-height: 325px;
+}
+.et-detail .text,
+.et-errors button {
+  min-height: 44px;
+}
+.et-report {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+.et-report + .et-report {
+  border-top: 1px solid var(--line);
+}
+.et-report span:nth-child(2) {
+  text-align: right;
+}
+.et-report small,
+.et-type small {
+  display: block;
+}
+.et-type {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.et-type .text {
+  font-size: 13px;
+}
+.et-errors h4 {
+  margin: 18px 0 0;
+  font-size: 16px;
+}
+@media (max-width: 980px) {
+  .et-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .et-filter,
+  .et-latest {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .et-empty {
+    padding: 20px;
+  }
+  .et-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(74px, 0.65fr) 48px 62px 14px;
+    gap: 6px;
+  }
+  .et-row:not(.et-skill) summary > span:first-child {
+    padding-left: 0;
+  }
+  .et-breakdown .tabs button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 520px) {
+  .et-grid {
+    grid-template-columns: minmax(0, 1fr) 48px 59px 14px;
+    font-size: 13px;
+  }
+  .et-labels > span:nth-child(2),
+  .et-empty .glyph,
+  .et-single .glyph {
+    display: none;
+  }
+  .et-first .et-grid {
+    grid-template-columns: minmax(0, 1fr) 48px 14px;
+  }
+  .et-grid .et-bars {
+    grid-column: 1/-1;
+    grid-row: 2;
+    height: 23px;
+    justify-content: start;
+  }
+  .et-grid .et-bars > span {
+    max-width: 42px;
+  }
+  .et-grid .et-meter {
+    height: 10px;
+  }
+  .et-bars {
+    gap: 3px;
+  }
+  .exam-trends .panel {
+    padding: 15px;
+  }
+  .et-detail {
+    padding: 4px 9px;
+  }
+  .et-report,
+  .et-report small {
+    font-size: 12px;
+  }
+  .et-skill summary > span:first-child {
+    gap: 4px;
+  }
+  .et-filter.entry select {
+    font-size: 16px;
+  }
+}

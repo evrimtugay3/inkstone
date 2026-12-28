@@ -1,3 +1,4 @@
+import { appendAttempts, logLimit } from './skill-history.js'
 import { wordKey } from './levels.js'
 import { validClasses } from './classes.js'
 import { fromLog } from './memory.js'
@@ -51,7 +52,7 @@ export function mergeNotebook(base, local, remote) {
         result[k] = entries(b, l, r, (day, left, right) =>
           left && right ? entries(day, left, right) : pick(day, left, right),
         )
-      else if (k === 'log' || k === 'totals') continue
+      else if (k === 'log' || k === 'totals' || k === 'skillHistory') continue
       else if (k === 'classFolders') {
         result[k] = entries(b, l, r, (before, mine, theirs) => {
           if (!before || !mine || !theirs) return pick(before, mine, theirs)
@@ -82,7 +83,7 @@ export function mergeNotebook(base, local, remote) {
         overlap < 0 ||
         (old.length && !overlap) ||
         overlap > old.length ||
-        (overlap !== old.length && log.length !== 3000) ||
+        (overlap !== old.length && log.length !== logLimit) ||
         !same(old.slice(old.length - overlap), log.slice(0, overlap))
       )
         throw Error('History changed')
@@ -93,7 +94,20 @@ export function mergeNotebook(base, local, remote) {
     const key = (row) => JSON.stringify([row.kind, row.id])
     const changed = new Set(left.map(key))
     if (right.some((row) => changed.has(key(row)))) return null
-    result.log = [...old, ...right, ...left].slice(-3000)
+    // Rebuild one shared archive. Both devices may have evicted the same
+    // rows while offline. Adding their aggregates together would double-count.
+    for (const [copy, delta] of [
+      [local, left],
+      [remote, right],
+    ]) {
+      if (same(copy.skillHistory, base.skillHistory)) continue
+      const check = { log: old, skillHistory: structuredClone(base.skillHistory) }
+      appendAttempts(check, delta)
+      if (!same(check.skillHistory, copy.skillHistory)) return null
+    }
+    result.log = old
+    if (base.skillHistory) result.skillHistory = structuredClone(base.skillHistory)
+    appendAttempts(result, [...right, ...left])
     const issues = (copy) => copy.issues ?? fromLog(attempts(copy))
     result.issues = entries(issues(base), issues(local), issues(remote))
     if (base.totals || local.totals || remote.totals) {

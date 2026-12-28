@@ -1,3 +1,4 @@
+import { countAttempt } from './skill-history.js'
 import { createEmptyCard, fsrs, Rating } from 'ts-fsrs'
 
 export const directionLabels = {
@@ -167,6 +168,11 @@ export function moveWord(state, oldKey, newKey) {
     delete state.reviews[key]
   }
   const affected = (row) => tracked.includes(row.kind) && row.id === oldKey
+  // Keep anonymous skill totals consistent when a card and its identifying
+  // details are removed. Legacy profiles derive both totals from their log.
+  if (!newKey && state.totals) {
+    for (const row of state.log) if (affected(row)) countAttempt((state.skillHistory ??= {}), row)
+  }
   state.log = state.log.flatMap((r) => (affected(r) ? (newKey ? [{ ...r, id: newKey }] : []) : [r]))
   for (const [k, row] of Object.entries(state.issues || {})) {
     if (!affected(row)) continue

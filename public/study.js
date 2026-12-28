@@ -1,3 +1,4 @@
+import { appendAttempts } from './skill-history.js'
 import { catalog } from './glossary.js'
 import { hasRecording } from './audio.js'
 import { buildPlan } from './adaptive.js'
@@ -21,7 +22,7 @@ export function day(date = new Date()) {
     .join('-')
 }
 /** @typedef {{date:string,index:number,plan:[string,string|number,string?][],score:number,settings?:Preferences}} StudyPlan */
-/** @type {{quickAccess?:string[],resume?:import("./resume.js").Resume,classFolders?:Record<string,import("./classes.js").ClassFolder>,classExams?:Record<string,import("./classes.js").ClassExam>,saved:string[],extra:typeof words,issues?:Record<string,any>,reviews:Record<string,{level:number,due:number,first?:string,cards?:Record<string,any>}>,log:{kind:string,id:string|number,date:string,right:boolean,direction?:string,answer?:string|number,seconds?:number}[],daily:StudyPlan|null,preferences?:Preferences,readingDays?:Record<string,Record<string,number>>,shelf?:Record<string,{place:number,bookmarked:boolean,finished:boolean,recent:number}>,clips?:{id:string,hanzi:string,pinyin:string,english:string,tokens:string[]}[],tests?:import("./exams.js").TestBook,decks?:Record<string,string[]>,totals?:Record<string,{attempts:number,seconds:number,right:number}>}} */
+/** @type {{skillHistory?:import("./skill-history.js").SkillHistory,quickAccess?:string[],resume?:import("./resume.js").Resume,classFolders?:Record<string,import("./classes.js").ClassFolder>,classExams?:Record<string,import("./classes.js").ClassExam>,saved:string[],extra:typeof words,issues?:Record<string,any>,reviews:Record<string,{level:number,due:number,first?:string,cards?:Record<string,any>}>,log:{kind:string,id:string|number,date:string,right:boolean,direction?:string,answer?:string|number,seconds?:number}[],daily:StudyPlan|null,preferences?:Preferences,readingDays?:Record<string,Record<string,number>>,shelf?:Record<string,{place:number,bookmarked:boolean,finished:boolean,recent:number}>,clips?:{id:string,hanzi:string,pinyin:string,english:string,tokens:string[]}[],tests?:import("./exams.js").TestBook,decks?:Record<string,string[]>,totals?:Record<string,{attempts:number,seconds:number,right:number}>}} */
 export const state = { saved: [], extra: [], reviews: {}, log: [], daily: null }
 export function save() {
   enqueue(state)
@@ -143,8 +144,7 @@ export function record(
   addActivity(state.totals, row)
   state.issues ??= fromLog(state.log)
   trackIssue(state.issues, row)
-  state.log.push(row)
-  state.log = state.log.slice(-3000)
+  appendAttempts(state, [row])
   if (state.daily?.index === 0) state.daily = null
   if (persist) save()
 }

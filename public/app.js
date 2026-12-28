@@ -1,3 +1,5 @@
+import { skillSummary, activeDayCount } from './learning.js'
+import { skillDays, validHistory } from './skill-history.js'
 import { validQuickAccess } from './home.js'
 import { validResume } from './resume.js'
 import { validMemory, moveWord } from './memory.js'
@@ -13,24 +15,13 @@ import {
   deck,
   daily,
   validPreferences,
+  directionLabels,
   preferences,
   shuffle,
   skills,
   activityTotals,
 } from './study.js'
-import {
-  $,
-  btn,
-  esc,
-  zh,
-  icon,
-  dialog,
-  modal,
-  register,
-  toast,
-  wordHTML,
-  byWord,
-} from './ui.js'
+import { $, btn, esc, zh, icon, dialog, modal, register, toast, wordHTML, byWord } from './ui.js'
 import { canWrite } from './ink.js'
 import { start, writing, reviewSet } from './sessions.js'
 
@@ -126,7 +117,12 @@ function edit(id) {
     ${field('Example sentence', 'example', false, 160)}
     ${field('English translation', 'translation', false, 160)}
     <div class="grid">
-    <label>Course<select name="course"><option value="">General</option>${courseOptions(state).map((code) => '<option ' + (w.course === code ? 'selected' : '') + '>' + esc(code) + '</option>').join('')}</select></label>
+    <label>Course<select name="course"><option value="">General</option>${courseOptions(state)
+      .map(
+        (code) =>
+          '<option ' + (w.course === code ? 'selected' : '') + '>' + esc(code) + '</option>',
+      )
+      .join('')}</select></label>
     <label>Week<input type="number" min="1" max="52" name="week" placeholder="Optional" value="${esc(w.week)}"></label></div>
     <label>Class notes<textarea name="note" rows="2" maxlength="800">${esc(w.note)}</textarea></label>
     <div class="control">${personal ? btn('remove', original ? 'Reset word' : 'Delete', 'secondary', 'type="button"') : ''}<button type="submit" class="primary">Save word</button></div></form>`,
@@ -184,15 +180,18 @@ function edit(id) {
 function activity() {
   const size = new Blob([JSON.stringify(state)]).size
   const usage = Math.min(100, Math.ceil((size / (4 * 1024 * 1024)) * 100))
-  const today = state.log.filter((r) => r.date === day())
+  const key = day()
+  const totals = activityTotals()
+  const history = skillDays(state)
+  const today = state.log.filter((r) => r.date === key)
   const scores = skills
     .map((k) => {
-      const attempts = today.filter((a) => a.kind === k)
+      const row = skillSummary(history, [{ key }], k)
       return (
         '<div class="split"><span>' +
         k +
         '</span><p>' +
-        (attempts.length ? attempts.filter((r) => r.right).length + ' / ' + attempts.length : '—') +
+        (row.attempts ? row.right + ' / ' + row.attempts : '—') +
         '</p></div>'
       )
     })
@@ -200,7 +199,7 @@ function activity() {
   const swaps = today.filter((r) => r.kind === 'Tones' && r.answer && !r.right)
   modal(
     'Settings',
-    `<div class="summary"><div><strong>${today.length}</strong><small>Attempts today</small></div><div><strong>${Object.keys(activityTotals()).length}</strong><small>Study days</small></div><div><strong>${reviewSet().length}</strong><small>To revisit</small></div></div>
+    `<div class="summary"><div><strong>${totals[key]?.attempts ?? 0}</strong><small>Attempts today</small></div><div><strong>${activeDayCount(key, totals, state.readingDays)}</strong><small>Study days</small></div><div><strong>${reviewSet().length}</strong><small>To revisit</small></div></div>
     <a class="secondary" href="#today/plan">Study plan</a>
     <section class="left stack offline-settings">
       <h3>Offline study</h3>
@@ -296,6 +295,7 @@ function activity() {
         )
       )
         throw Error()
+      if (!validHistory(obj, skills, directionLabels)) throw Error()
       const all = [...words, ...obj.extra].map(wordKey)
       if (
         !validClasses(obj, new Set(all)) ||
@@ -329,6 +329,7 @@ function activity() {
             state.preferences = obj.preferences || undefined
             state.tests = obj.tests || undefined
             state.totals = obj.totals || undefined
+            state.skillHistory = obj.skillHistory
             state.daily = null
             save()
             dialog.close()
@@ -343,7 +344,7 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.14</h2>
+    `<div class="stack left about"><h2>Inkstone 2.15</h2>
     <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Exam playback uses full recordings when available and word clips for remaining lines. Listening sets use complete spoken lines.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
     <p>Independent Mandarin study. The Library includes original readings and licensed editions. Open a book’s credits for its source and terms. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>
