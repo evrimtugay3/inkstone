@@ -1,4 +1,5 @@
 import { courseNames } from './classes.js'
+import { pathPages, pathUrl } from './path-catalog.js'
 import { grammarBank } from './grammar-bank.js'
 import { words } from './lessons.js'
 import { levels, wordKey } from './levels.js'
@@ -28,6 +29,13 @@ const shortcuts = [
   ['Study plan', '#today/plan', 'CalendarDays', 'Daily study planner', 'my plan'],
   ['Today', '#today', 'Sun', 'Daily study', 'home'],
   ['Learn', '#courses', 'BookOpen', 'Courses and study guides'],
+  [
+    'Guided learning',
+    '#courses/path',
+    'GraduationCap',
+    'HSK 1 and 2 units and checkpoints',
+    'learning path',
+  ],
   ['Practice', '#practice', 'Layers', 'Build a skill'],
   ['Notebook', '#notebook', 'NotebookPen', 'Vocabulary and saved words', 'my words'],
   ['Progress', '#progress', 'ChartNoAxesColumn', 'Weekly report and study statistics', 'stats'],
@@ -244,6 +252,13 @@ export function createSearchIndex(deck, notebook) {
       entry('Tools', name, target, icon, description, [field(alias), field(description, 4)]),
     ),
     ...lessons(),
+    ...pathPages.map((page) => {
+      const subtitle = 'HSK ' + page.level + ' · ' + page.label
+      return entry('Lessons', page.title, pathUrl(page.key), 'GraduationCap', subtitle, [
+        field(subtitle, 2),
+        field(page.goal, 5),
+      ])
+    }),
     ...grammar(),
     ...stories(),
   ]

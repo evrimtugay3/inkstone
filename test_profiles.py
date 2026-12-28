@@ -212,6 +212,7 @@ class ProfileTests(unittest.TestCase):
         progress["skillHistory"] = {"2026-01-01": {"Tones": [1, 1, 10]}}
         progress["issues"] = {"id": {"count": 1}}
         progress["readingDays"] = {"2026-01-01": {"morning": 0}}
+        progress["guided"] = {"1/1": {"answers": [1]}}
         progress["resume"] = {"cards": {"index": 1}}
         progress["shelf"] = {
             "morning": dict(place=2, bookmarked=True, finished=False, recent=27),

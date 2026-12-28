@@ -1,3 +1,4 @@
+import { pathReadings } from './path-catalog.js'
 import { readings } from './readings.js'
 import { usageItem } from './usage.js'
 import { pairs, tonePairs, tonesNames, contours } from './material.js'
@@ -221,7 +222,15 @@ export function dictation(w, mode = 'choose', screen, result, next) {
 }
 export function shortExercise(kind, id, screen, result, next) {
   let question, choices, tip, answer
-  if (kind === 'Reading') {
+  if (kind === 'Reading' && pathReadings.has(id)) {
+    const unit = pathReadings.get(id)
+    question = '<div class="passage">' +
+      unit.lines.map(([line]) => zh(line)).join('<br>') +
+      '</div><h2>' + esc(unit.question) + '</h2>'
+    answer = unit.choices[unit.answer]
+    choices = shuffle(unit.choices)
+    tip = unit.lines.map((line) => esc(line[2])).join('<br>')
+  } else if (kind === 'Reading') {
     const [story, index = '0'] = String(id).split('~')
     const page = readings.find((r) => r.id === story)
     const check = page.questions[Number(index)]
@@ -270,7 +279,7 @@ export function shortExercise(kind, id, screen, result, next) {
       esc(note)
   }
   let done = false
-  screen('<div>' + question + '</div>' + options(choices, zh) + resultArea, {
+  screen('<div>' + question + '</div>' + options(choices, kind === 'Reading' && pathReadings.has(id) ? esc : zh) + resultArea, {
     choose: (i) => {
       if (done) return
       done = true

@@ -5,6 +5,7 @@ export function canWrite(character) {
   return typeof character === 'string' && Object.hasOwn(strokes, character)
 }
 
+/** @param {((p:{mode:string,stroke:number,total:number,mistake:boolean,backwards:boolean})=>void) | null} [onProgress] */
 export function createInk(element, character, onComplete, onProgress = null) {
   if (!canWrite(character)) throw new RangeError('No stroke data for ' + character)
 

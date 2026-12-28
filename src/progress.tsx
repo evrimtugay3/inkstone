@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Icon, Glyph } from './components'
+import { PathBanner } from './guided'
 import { TestStats } from './exams'
 import { ReadingPulse } from './reading-tools'
 import { reviewTitle, directionName, curriculum, topics, topicLink } from './sections'
@@ -352,6 +353,7 @@ function Overview({
           </p>
         </details>
       </section>
+      <PathBanner compact />
       <ReviewForecast now={now} />
       <div className="lr-secondary">
         <a href={path('skills', n)} className="row">

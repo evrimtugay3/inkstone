@@ -183,7 +183,7 @@ class StateStore:
                     key: dict(place=0, bookmarked=True, finished=False, recent=0)
                     for key, item in snapshot["shelf"].items() if item.get("bookmarked")
                 }
-            for field in ("tests", "skillHistory", "issues", "readingDays", "resume"):
+            for field in ("tests", "skillHistory", "issues", "readingDays", "resume", "guided"):
                 snapshot.pop(field, None)
             snapshot.update(log=[], reviews={}, daily=None, totals={})
             notebook = secrets.token_hex(16)

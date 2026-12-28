@@ -1,3 +1,4 @@
+import { pathReadings } from './path-catalog.js'
 import { hasRecording, tones } from './audio.js'
 import { practiceSentence, readingChecks } from './collection.js'
 import { questions, skill as testSkill } from './exams.js'
@@ -43,7 +44,7 @@ const references = new Map([
   ['Listening', voiceQuestions],
   ['Grammar', grammarQuestions],
   [testSkill, questions],
-  ['Reading', new Set(readings.flatMap(readingChecks))],
+  ['Reading', new Set([...readings.flatMap(readingChecks), ...pathReadings.keys()])],
   ['Tones', new Set(tones.flatMap((base) => [1, 2, 3, 4].map((n) => base + n)))],
   ['Tone pairs', new Set(Object.keys(tonePairs).filter(hasRecording))],
   [

@@ -1,3 +1,4 @@
+import { pathReadings } from './path-catalog.js'
 import { wordKey } from './levels.js'
 import { currentNotebook } from './sync.js'
 import { newRound, recoverRound, sessionKey, validResume } from './resume.js'
@@ -63,7 +64,7 @@ export function reviewSet() {
     Dictation: recordedWords().map(wordKey),
     Listening: [...voiceQuestions.keys()],
     Grammar: [...grammarQuestions.keys()],
-    Reading: readings.flatMap(readingChecks),
+    Reading: [...readings.flatMap(readingChecks), ...pathReadings.keys()],
     [testSkill]: [...questions.values()]
       .filter((q) => partFor(q).section !== 'writing')
       .map((q) => q.id),

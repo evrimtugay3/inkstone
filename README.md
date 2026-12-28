@@ -6,6 +6,22 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## Guided learning in Inkstone 2.16
+
+Open **Learn → [Guided learning](docs/path-216.png)**. HSK 1 has 30 units and HSK 2 has 20. Start anywhere or follow the suggested order. Each unit introduces ten words from the current HSK lists. Every five units form a chapter. The sequence and 50 short readings were written for Inkstone and are independent of any particular textbook. The existing courses, topic lists and practice tools remain available under Free study.
+
+1. **[Vocabulary](docs/unit-216.png)**. Recall the meaning before revealing the English translation. Compare the example sentence and rate the card. The rating updates the same schedule as Flashcards.
+2. **Grammar and listening**. Study a pattern, work through a gap question and identify three recorded words. Replay at normal or slow speed.
+3. **[Reading](docs/dialogue-216.png)**. Read the passage, optionally reveal Pinyin and English and answer a comprehension question. The 50 passages contain 192 lines. Missed reading checks are available in the Mistake Notebook.
+4. **Writing and [speaking](docs/speaking-216.png)**. Watch the strokes, trace and write from memory, or self-check on paper. Choose a word, listen and repeat it aloud. Optional microphone takes stay on the device and are discarded when you leave the step. Speaking is self-assessed. Writing errors stay separate from the Mistake Notebook.
+5. **[Results](docs/results-216.png)**. Answer 10 questions in a unit quiz or 20 at a chapter checkpoint. Scores of 8/10 and 16/20 respectively pass. Earlier learning activities do not affect the score. Review individual errors, repeat a quiz or study the unit again. The best result stays on the path.
+
+**Smart review** brings up to four questions from earlier units into a new lesson, prioritizing unresolved mistakes before due cards. The selection stays fixed during a lesson. Today, Learn and Progress link to the next step. Answers, course progress and scores sync with the learner’s notebook, work with the offline download and are included in backups. Screenshots use a test profile.
+
+### Proposed next web release · 2.17
+
+Conversation practice would build on the guided readings with short everyday scenarios. Choose a role, follow a model dialogue and try your lines again with less help. Revisit difficult phrases in a dedicated review round.
+
 ## Learning insights in Inkstone 2.15
 
 Open **Progress** for five views of your own study history. All five work with the offline download. Screenshots show simulated activity.
@@ -17,10 +33,6 @@ Open **Progress** for five views of your own study history. All five work with t
 - **[Exams](docs/exams-215.png)** groups saved HSK 1 and HSK 2 reports by level, test scope and timing mode. Compare accuracy and time per question by section or question type. Skips count against accuracy but do not count as repeated wrong answers. Open the original report or practice the relevant part.
 
 **Next practice** prioritizes unresolved items with repeated misses. A correct first try clears the corresponding mistake. Writing remains separate from the Mistake Notebook. The review queue, streak and study-day totals use the same rules on Today and Progress.
-
-### Proposed next web release · 2.16
-
-Guided Learning would organize HSK 1 into 30 units and HSK 2 into 20. Each unit would combine vocabulary, grammar, listening, reading, writing and speaking with a short quiz. A checkpoint every five units would help learners decide what to review. Free practice would remain available.
 
 ## Today, practice and search in Inkstone 2.14
 

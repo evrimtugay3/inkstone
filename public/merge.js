@@ -60,7 +60,7 @@ export function mergeNotebook(base, local, remote) {
             Array.isArray(v) ? combine(v, x, y) : pick(v, x, y),
           )
         })
-      } else if (['reviews', 'decks', 'shelf', 'classExams', 'resume'].includes(k))
+      } else if (['reviews', 'decks', 'shelf', 'classExams', 'resume', 'guided'].includes(k))
         result[k] = entries(b, l, r)
       else result[k] = pick(b, l, r)
     }

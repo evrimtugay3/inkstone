@@ -1,3 +1,5 @@
+import { GuidedLearning, PathBanner } from './guided'
+import { pathReadings } from '../public/path-catalog.js'
 import { Grammar, questionTitle } from './grammar'
 import {
   paperIds,
@@ -132,6 +134,7 @@ export function HskPath() {
 
 export function Learn() {
   const [, section, topic] = location.hash.split('/')
+  if (section === 'path') return <GuidedLearning />
   if (section === 'read') return <Reader id={topic} />
   if (section === 'grammar' || section === 'grammar2')
     return <Grammar topic={topic} level={section === 'grammar2' ? 2 : 1} />
@@ -170,6 +173,8 @@ export function Learn() {
       >
         <ClassesLink />
       </Heading>
+      <PathBanner />
+      <h2 className="gl-free">Free study</h2>
       <div className="grid list">
         {links.map(([key, title, n, i, c]) => (
           <a
@@ -506,7 +511,7 @@ export function reviewTitle(mode: string, id: string | number) {
   if (mode === 'Tones') return String(id).slice(0, -1) + ' · Tone ' + String(id).slice(-1)
   if (mode === 'Tone pairs')
     return id + ' · ' + (tonePairs as Record<string, string>)[id]?.split('').join(' + ')
-  if (mode === 'Reading') return readings.find((r) => r.id === String(id).split('~')[0])?.title
+  if (mode === 'Reading') return pathReadings.get(String(id))?.title ?? readings.find((r) => r.id === String(id).split('~')[0])?.title
   if (mode === 'Grammar') return questionTitle(String(id))
   if (mode === 'Confusing words' && String(id).startsWith('usage-')) {
     const item = usageItem(id)
