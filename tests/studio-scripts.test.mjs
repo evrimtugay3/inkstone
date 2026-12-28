@@ -6,10 +6,10 @@ import { coverage, hasTake, setRecordings } from '../public/exam-recordings.js'
 
 test('every exam turn has a unique recording script and matching fallback', () => {
   const catalog = studioCatalog()
-  assert.equal(examPapers.length, 15)
-  assert.equal(scripts.size, 325)
-  assert.equal(allLines.length, 622)
-  assert.equal(Object.keys(catalog).length, 622)
+  assert.equal(examPapers.length, 20)
+  assert.equal(scripts.size, 450)
+  assert.equal(allLines.length, 897)
+  assert.equal(Object.keys(catalog).length, 897)
   for (const [question, lines] of scripts) {
     lines.forEach(({ id, hanzi, pinyin, english, version, role, context, tokens }, i) => {
       assert.equal(id, question + '-' + (i + 1))
@@ -27,7 +27,7 @@ test('every exam turn has a unique recording script and matching fallback', () =
   }
   assert.deepEqual(
     ['A', 'B', 'N'].map((r) => allLines.filter((l) => l.role === r).length),
-    [150, 150, 322],
+    [250, 250, 397],
   )
   const pilot = examPapers.filter((p) => p.number === 1).flatMap((p) => p.lines)
   assert.equal(pilot.length, 89)
@@ -60,7 +60,7 @@ test('bundled recordings, releases and withdrawals count by line, not by paper',
   const counts = Array.from(scripts.keys(), coverage)
   assert.equal(counts.filter((c) => c.ready === c.total).length, 4)
   assert.equal(counts.filter((c) => c.ready > 0 && c.ready < c.total).length, 3)
-  assert.equal(counts.filter((c) => !c.ready).length, 318)
+  assert.equal(counts.filter((c) => !c.ready).length, 443)
   try {
     setRecordings({ 'p1-q11-1': 'r1' })
     assert.deepEqual(coverage('p1-q11'), { ready: 1, total: 2 })

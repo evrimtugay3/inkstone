@@ -18,7 +18,7 @@ from pathlib import Path
 INVITE_MS = 7 * 24 * 3600 * 1000
 SAMPLE_RATE = 24000
 MAX_WAV = 44 + 18 * SAMPLE_RATE * 2
-LINE = re.compile(r"(?P<paper>p(?:[1-9]|10)|h2-p[1-5])-q(?:[1-9]|1[0-9]|2[0-5])-[1-3]")
+LINE = re.compile(r"(?P<paper>p(?:[1-9]|10)|h2-p(?:[1-9]|10))-q(?:[1-9]|1[0-9]|2[0-5])-[1-3]")
 REVISION = re.compile(r"[a-f0-9]{32}")
 
 

@@ -9,6 +9,8 @@ import {
   minutes,
   newRun,
   papers,
+  paperIds,
+  paperNumber,
   questions,
   score,
   validTests,
@@ -27,12 +29,12 @@ const time = (n) => start + minute * n
 const valid = (run) =>
   validTests(run.ended ? { history: [run], current: null } : { current: run, history: [] })
 const answer = (q) => (q.clue ? q.choices[0].text : q.answer)
-const two = papers.slice(3, 8).flat()
+const two = paperIds(2).flatMap((i) => papers[i])
 
-test('HSK 2 adds 300 distinct questions and leaves existing paper and question keys intact', () => {
-  assert.equal(two.length, 300)
-  assert.equal(new Set(two.map((q) => q.prompt)).size, 300)
-  assert.equal(questions.size, 700)
+test('HSK 2 adds 600 distinct questions and leaves existing paper and question keys intact', () => {
+  assert.equal(two.length, 600)
+  assert.equal(new Set(two.map((q) => q.prompt)).size, 600)
+  assert.equal(questions.size, 1000)
   const old = new Set(
     papers
       .slice(0, 3)
@@ -41,7 +43,7 @@ test('HSK 2 adds 300 distinct questions and leaves existing paper and question k
   )
   for (const q of two) {
     assert.ok(!old.has(q.prompt), q.prompt)
-    assert.equal(q.id, 'h2-p' + (q.paper - 2) + '-q' + (q.index + 1))
+    assert.equal(q.id, 'h2-p' + paperNumber(q.paper) + '-q' + (q.index + 1))
     assert.equal(questions.get(q.id), q)
     assert.ok(levels[q.focus], q.focus)
     assert.equal(Boolean(q.audio), q.index < 25)
@@ -70,7 +72,7 @@ test('all 65 new paper and scope combinations support timed and untimed snapshot
     config.groups.flatMap((g) => indices('part' + g.part, 3)),
     indices('full', 3),
   )
-  for (let paper = 3; paper < 8; paper++)
+  for (const paper of paperIds(2))
     for (const timed of [true, false])
       for (const scope of config.scopes) {
         let run = newRun(paper, scope, timed, start)

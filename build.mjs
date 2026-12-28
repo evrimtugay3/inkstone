@@ -60,6 +60,7 @@ const css = await Promise.all(
     'public/library.css',
     'public/translate.css',
     'public/exams.css',
+    'public/grammar.css',
     'public/plan.css',
     'public/adaptive.css',
     'public/progress29.css',

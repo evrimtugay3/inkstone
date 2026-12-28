@@ -2,11 +2,12 @@ import React, { useState } from 'react'
 import { Icon, Heading } from './components'
 import { paperIds, paperNumber, papers, type Run } from '../public/exams.js'
 import { readiness } from '../public/exam-readiness.js'
-import { headwords } from '../public/lexicon.js'
-
-export const hskOne = '#practice/tests/hsk1'
-export const prepRoute = hskOne + '/readiness'
-const sourceRoute = hskOne + '/resources'
+import { words } from '../public/lessons.js'
+import { levels, wordKey } from '../public/levels.js'
+const path = (level: number) => '#practice/tests/hsk' + level
+export const prepRoute = (level: number) => path(level) + '/readiness'
+type LevelProps = { level: number }
+const vocab = (level: number) => words.filter((w) => levels[wordKey(w)] === level)
 export const themes = [
   'Everyday essentials',
   'Around town',
@@ -19,69 +20,71 @@ export const themes = [
   'Mixed practice',
   'Final mock exam',
 ]
-export function PrepLinks() {
+export function PrepLinks({ level }: LevelProps) {
   return (
     <div className="prep-links">
-      <a href={prepRoute}>
+      <a href={prepRoute(level)}>
         <Icon name="ChartNoAxesColumn" size={17} />
         Exam readiness
       </a>
-      <a href={sourceRoute}>
+      <a href={path(level) + '/resources'}>
         <Icon name="BookMarked" size={17} />
         Official resources
       </a>
     </div>
   )
 }
-function Back() {
+function Back({ level }: LevelProps) {
   return (
-    <a href={hskOne} className="back test-back">
+    <a href={path(level)} className="back test-back">
       <Icon name="ChevronLeft" size={16} />
-      HSK 1 practice tests
+      HSK {level} practice tests
     </a>
   )
 }
-const resources = [
+const resources = (level: number) => [
   [
     'ScrollText',
-    'Sample paper & answers',
-    '40 questions with the answer key on the last page.',
+    level === 1 ? 'Sample paper & answers' : 'Sample paper',
+    level === 1
+      ? '40 questions with the answer key on the last page.'
+      : 'Practice all three sections in a full 60-question paper.',
     'PDF',
-    'https://download.chinesetest.cn/newhsk-site/model/HSK1_yj_1110.pdf',
+    `https://download.chinesetest.cn/newhsk-site/model/HSK${level}_yj_1110.pdf`,
   ],
   [
     'Headphones',
     'Listening audio',
-    'Play alongside questions 1–20 in the sample paper.',
+    `Play alongside questions 1–${level === 1 ? 20 : 25} in the sample paper.`,
     'MP3',
-    'https://download.chinesetest.cn/newhsk-site/audio/HSK1_1110.mp3',
+    `https://download.chinesetest.cn/newhsk-site/audio/HSK${level}_1110.mp3`,
   ],
   [
     'CirclePlay',
     'Online simulation',
-    'Try the official test interface. Choose Level 1 on the exam site.',
+    `Try the official test interface. Choose Level ${level} on the exam site.`,
     'Web',
     'https://hsk3demo-intl.chinesetest.cn/',
   ],
   [
     'BookOpenText',
     'Exam syllabus',
-    'Check the vocabulary, grammar and skills for Level 1.',
+    `Check the vocabulary, grammar and skills for Level ${level}.`,
     'PDF',
     'https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf',
   ],
 ]
-export function OfficialResources() {
+export function OfficialResources({ level }: LevelProps) {
   return (
     <div className="exam-prep">
-      <Back />
+      <Back level={level} />
       <Heading
-        label="HSK 1 · HSK 3.0"
+        label={'HSK ' + level + ' · HSK 3.0'}
         title="Official resources"
         text="Use the sample paper with its recording, or try the exam online."
       />
       <div className="official-grid">
-        {resources.map(([icon, title, desc, format, url]) => (
+        {resources(level).map(([icon, title, desc, format, url]) => (
           <a href={url} key={url} target="_blank" rel="noopener noreferrer">
             <div className="split">
               <span className="prep-symbol">
@@ -100,7 +103,11 @@ export function OfficialResources() {
       <div className="source-foot">
         <span>
           Source{' '}
-          <a href="https://www.chinesetest.cn/HSK/1?type=3" target="_blank" rel="noopener noreferrer">
+          <a
+            href={'https://www.chinesetest.cn/HSK/' + level + '?type=3'}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             www.chinesetest.cn
           </a>
         </span>
@@ -113,7 +120,7 @@ export function OfficialResources() {
   )
 }
 
-function Meter({ points }: { points: number | null }) {
+function Meter({ points, max }: { points: number | null; max: number }) {
   return (
     <div className="prep-meter">
       <svg viewBox="0 0 240 132" aria-hidden="true">
@@ -129,8 +136,8 @@ function Meter({ points }: { points: number | null }) {
             d="M16 120a104 104 0 0 1 208 0"
             fill="none"
             stroke="var(--pine)"
-            pathLength={200}
-            strokeDasharray={points + ' 200'}
+            pathLength={max}
+            strokeDasharray={points + ' ' + max}
             strokeWidth="12"
             strokeLinecap="round"
           />
@@ -145,7 +152,7 @@ function Meter({ points }: { points: number | null }) {
       </svg>
       <div>
         <strong>{points ?? '–'}</strong>
-        <span> / 200</span>
+        <span> / {max}</span>
         <small>Estimated score</small>
       </div>
     </div>
@@ -165,22 +172,30 @@ function ProgressLine({ label, value, max }: { label: string; value: number | nu
   )
 }
 
-function WordsToCover({ answered, canPractice }: { answered: string[]; canPractice: boolean }) {
+function WordsToCover({
+  answered,
+  canPractice,
+  level,
+}: LevelProps & { answered: string[]; canPractice: boolean }) {
   const [open, setOpen] = useState(false)
-  if (answered.length === headwords.length)
-    return <p className="covered">All {headwords.length} focus words covered.</p>
+  if (answered.length === vocab(level).length)
+    return <p className="covered">All {vocab(level).length} focus words covered.</p>
   return (
     <details className="prep-gaps" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Words to cover · {headwords.length - answered.length}</summary>
-      {open && <MissingWords answered={answered} canPractice={canPractice} />}
+      <summary>Words to cover · {vocab(level).length - answered.length}</summary>
+      {open && <MissingWords level={level} answered={answered} canPractice={canPractice} />}
     </details>
   )
 }
-function MissingWords({ answered, canPractice }: { answered: string[]; canPractice: boolean }) {
+function MissingWords({
+  answered,
+  canPractice,
+  level,
+}: LevelProps & { answered: string[]; canPractice: boolean }) {
   const [search, setSearch] = useState('')
   const seen = new Set(answered)
   const where = new Map(
-    paperIds(1)
+    paperIds(level)
       .flatMap((p) => papers[p])
       .map((q) => [q.focus, q]),
   )
@@ -190,34 +205,36 @@ function MissingWords({ answered, canPractice }: { answered: string[]; canPracti
       .normalize('NFD')
       .replace(/[\p{M}\s]/gu, '')
   const filter = normalize(search)
-  const remaining = headwords.filter(
-    ([word, py]) => !seen.has(word) && normalize(word + py).includes(filter),
+  const remaining = vocab(level).filter(
+    (w) => !seen.has(wordKey(w)) && normalize(w.hanzi + w.pinyin + w.english).includes(filter),
   )
   return (
     <div>
       <input
         className="prep-search"
         type="search"
-        placeholder="Search by character or pinyin"
+        placeholder="Search Hanzi, pinyin or English"
         aria-label="Find an untested word"
         value={search}
         onChange={(e) => setSearch(e.currentTarget.value)}
       />
       <div className="prep-scroll">
-        {remaining.map(([word, py]) => {
-          const q = where.get(word)!
-          const n = paperNumber(q.paper)
+        {remaining.map((w) => {
+          const word = wordKey(w),
+            q = where.get(word)
+          const n = q && paperNumber(q.paper)
           return (
             <div key={word} className="split prep-word">
               <button className="text" data-action={'details:' + encodeURIComponent(word)}>
                 <span lang="zh-Hans" className="zh">
-                  {word}
+                  {w.hanzi}
                 </span>
-                <small>{py}</small>
+                <small>{w.pinyin}</small>
+                {word !== w.hanzi && <small>{w.english}</small>}
               </button>
-              {canPractice && (
+              {canPractice && q && (
                 <a
-                  href={hskOne + '/test' + n + '/part' + q.part}
+                  href={path(level) + '/test' + n + '/part' + q.part}
                   aria-label={'Practice ' + word + ' in test ' + n + ', question ' + (q.index + 1)}
                 >
                   Test {n} · Q{q.index + 1}
@@ -232,11 +249,18 @@ function MissingWords({ answered, canPractice }: { answered: string[]; canPracti
     </div>
   )
 }
-export function ReadinessPage({ history, current }: { history: Run[]; current: Run | null }) {
+export function ReadinessPage({
+  history,
+  current,
+  level,
+}: LevelProps & { history: Run[]; current: Run | null }) {
+  const max = level === 1 ? 200 : 300,
+    pass = max * 0.6
   const {
     points,
     listening,
     reading,
+    writing,
     coverage,
     answeredWords,
     completed,
@@ -244,28 +268,28 @@ export function ReadinessPage({ history, current }: { history: Run[]; current: R
     attempts,
     timed,
     unique,
-  } = readiness(history)
-  const fixed = paperIds(1)
+  } = readiness(history, level)
+  const fixed = paperIds(level)
   const done = new Set(history.filter((r) => r.scope === 'full' && !r.mix).map((r) => r.paper))
   return (
     <div className="exam-prep">
-      <Back />
+      <Back level={level} />
       <Heading
-        label="HSK 1 · Progress"
+        label={'HSK ' + level + ' · Progress'}
         title="Exam readiness"
         text="See what you know and choose what to practice next."
       >
-        <a className="primary" href={current ? '#practice/tests/run' : hskOne}>
+        <a className="primary" href={current ? '#practice/tests/run' : path(level)}>
           {current ? 'Resume test' : 'Choose a test'}
           <Icon name="ArrowRight" size={16} />
         </a>
       </Heading>
       <section className="prep-summary">
         <div>
-          <Meter points={points} />
+          <Meter max={max} points={points} />
           <div className="prep-target">
             <i />
-            Passing score · 120
+            Passing score · {pass}
           </div>
         </div>
         <div>
@@ -284,16 +308,17 @@ export function ReadinessPage({ history, current }: { history: Run[]; current: R
           <h2>
             {points === null
               ? 'Take one full test to get started'
-              : points === 120
+              : points === pass
                 ? 'At the passing score'
-                : Math.abs(points - 120) +
+                : Math.abs(points - pass) +
                   ' ' +
-                  (Math.abs(points - 120) === 1 ? 'point' : 'points') +
-                  (points > 120 ? ' above' : ' below') +
+                  (Math.abs(points - pass) === 1 ? 'point' : 'points') +
+                  (points > pass ? ' above' : ' below') +
                   ' the passing score'}
           </h2>
           <ProgressLine label="Listening" value={listening} max={100} />
           <ProgressLine label="Reading" value={reading} max={100} />
+          {level === 2 && <ProgressLine label="Writing" value={writing ?? null} max={100} />}
         </div>
       </section>
       <div className="prep-columns">
@@ -304,16 +329,25 @@ export function ReadinessPage({ history, current }: { history: Run[]; current: R
               <p>
                 {current
                   ? 'Finish your current test to practice a part.'
-                  : 'Choose a part to practice five questions.'}
+                  : 'Choose a part for targeted practice.'}
               </p>
               {weakest.map(({ title, section, part, percent, correct, total }) => (
                 <a
                   className="prep-weak"
                   key={part}
-                  href={current ? '#practice/tests/run' : hskOne + '/part' + part}
+                  href={current ? '#practice/tests/run' : path(level) + '/part' + part}
                 >
                   <span className="prep-symbol">
-                    <Icon name={section === 'reading' ? 'BookOpen' : 'Headphones'} size={18} />
+                    <Icon
+                      name={
+                        section === 'writing'
+                          ? 'PenLine'
+                          : section === 'reading'
+                            ? 'BookOpen'
+                            : 'Headphones'
+                      }
+                      size={18}
+                    />
                   </span>
                   <span className="grow">
                     <strong>{title}</strong>
@@ -334,15 +368,15 @@ export function ReadinessPage({ history, current }: { history: Run[]; current: R
             </p>
           )}
           {!current && !weakest.length && (
-            <a className="secondary" href={hskOne + '/random'}>
+            <a className="secondary" href={path(level) + '/random'}>
               Random mock exam <Icon name="Repeat2" size={16} />
             </a>
           )}
         </section>
         <section className="prep-section">
           <h2>Practice coverage</h2>
-          <p>Answered focus words and completed papers in your saved HSK 1 reports.</p>
-          <ProgressLine label="Vocabulary coverage" value={coverage} max={headwords.length} />
+          <p>Answered focus words and completed papers in your saved HSK {level} reports.</p>
+          <ProgressLine label="Vocabulary coverage" value={coverage} max={vocab(level).length} />
           <div className="split">
             <strong>Tests completed</strong>
             <span>
@@ -353,7 +387,7 @@ export function ReadinessPage({ history, current }: { history: Run[]; current: R
             {fixed.map((i) => (
               <a
                 key={i}
-                href={current ? undefined : hskOne + '/test' + paperNumber(i)}
+                href={current ? undefined : path(level) + '/test' + paperNumber(i)}
                 aria-label={
                   'Test ' +
                   paperNumber(i) +
@@ -366,20 +400,20 @@ export function ReadinessPage({ history, current }: { history: Run[]; current: R
               </a>
             ))}
           </div>
-          <WordsToCover answered={answeredWords} canPractice={!current} />
+          <WordsToCover level={level} answered={answeredWords} canPractice={!current} />
         </section>
       </div>
       <details className="prep-method">
         <summary>How the estimate works</summary>
         <p>
-          Your five most recent full HSK 1 tests count, including random and self-paced attempts. Only
-          the first answer to each question in that sample counts. Skipped questions count as misses.
-          Each of the four parts in a skill carries equal weight. This practice estimate may differ from
-          your official score.
+          Your five most recent full HSK {level} tests count, including random and self-paced
+          attempts. Only the first answer to each question in that sample counts. Skipped questions
+          count as misses. Each part contributes in proportion to its number of questions in a full
+          test. This practice estimate may differ from your official score.
         </p>
         <p>
-          Coverage includes answered questions from shorter practices too. A word counts once whether
-          you got it right or wrong. Random exams do not count as completed numbered papers.
+          Coverage includes answered questions from shorter practices too. A word counts once
+          whether you got it right or wrong. Random exams do not count as completed numbered papers.
         </p>
       </details>
     </div>

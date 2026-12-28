@@ -81,7 +81,7 @@ test('a damaged, silent or unavailable take falls back to words for that turn on
   assert.throws(() => cleanClip(buffer(sound(90, 0))), /Silent/)
 })
 
-test('all 325 original listening prompts retain their complete turn order', async () => {
+test('all 450 original listening prompts retain their complete turn order', async () => {
   for (const [, lines] of scripts) {
     const track = await renderPrompt(
       decoder,
@@ -97,7 +97,7 @@ test('all 325 original listening prompts retain their complete turn order', asyn
     assert.equal(track.starts[0], 0)
     assert.ok(track.starts.every((p, i) => i === 0 || p > track.starts[i - 1]))
   }
-  assert.equal(scripts.size, 325)
+  assert.equal(scripts.size, 450)
 })
 
 test('only audible starts count, even when loading is interrupted or slowed', async (t) => {

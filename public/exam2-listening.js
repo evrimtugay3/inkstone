@@ -1,7 +1,7 @@
 // Original listening papers. Each script is split at the boundaries of local
 // recordings. A line break separates turns and the final recorded question.
 // The answer stays beside the script and is resolved against the option text.
-function item(focus, key, options, explanation, ...lines) {
+export function item(focus, key, options, explanation, ...lines) {
   const choices =
     typeof options === 'string'
       ? options.split(' ').map((text) => ({ text, py: '' }))

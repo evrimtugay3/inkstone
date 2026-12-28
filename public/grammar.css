@@ -1,0 +1,529 @@
+.grammar,
+.gr-quiz {
+  --gr-tint: color-mix(in srgb, var(--pine) 8%, var(--paper));
+  --gr-clay: color-mix(in srgb, var(--rust) 9%, var(--paper));
+  overflow-wrap: anywhere;
+}
+.grammar .text,
+.gr-quiz .text {
+  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+}
+.grammar .text:hover,
+.gr-quiz .text:hover {
+  text-decoration: underline;
+}
+.grammar :is(button, a, select):focus-visible,
+.gr-quiz button:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+.grammar :is(h2, p),
+.gr-quiz :is(h2, p) {
+  margin: 0;
+}
+.grammar h2,
+.gr-quiz h2 {
+  font: 550 26px/1.2 var(--book);
+  color: var(--fg);
+  letter-spacing: -0.02em;
+}
+.grammar .title p:empty {
+  display: none;
+}
+.gr-nav,
+.gr-tools,
+.gr-count,
+.gr-focus,
+.gr-row,
+.gr-pages,
+.gr-task,
+.gr-tip,
+.gr-dots,
+.gr-edit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.gr-nav,
+.gr-count {
+  justify-content: space-between;
+}
+.gr-nav {
+  flex-wrap: wrap;
+  margin: 0 0 18px;
+}
+.gr-nav .tabs {
+  margin: 0;
+}
+.gr-completion {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+}
+.gr-completion .track {
+  width: 96px;
+  margin: 0;
+}
+.gr-focus,
+.gr-rule {
+  background: var(--gr-tint);
+  border: 1px solid color-mix(in srgb, var(--pine) 18%, var(--paper));
+  border-radius: 20px;
+  padding: 26px;
+}
+.gr-focus {
+  gap: 24px;
+}
+.gr-seal {
+  display: grid;
+  place-items: center;
+  color: var(--rust);
+  border: 2px solid;
+  border-radius: 12px;
+  width: 72px;
+  height: 72px;
+  flex: none;
+  font: 500 48px/1 var(--zh);
+  transform: rotate(-4deg);
+  background:
+    linear-gradient(transparent 49%, var(--line) 50%, transparent 51%),
+    linear-gradient(90deg, transparent 49%, var(--line) 50%, transparent 51%);
+}
+.gr-focus h2 {
+  margin: 6px 0 3px;
+  font-size: 30px;
+}
+.gr-focus p,
+.gr-example p,
+.gr-practice > p,
+.gr-count small {
+  color: var(--muted);
+}
+.gr-focus .primary,
+.gr-practice .primary {
+  flex-shrink: 0;
+}
+.gr-tools {
+  margin: 24px 0 16px;
+}
+.gr-tools .lookup {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  max-width: none;
+  height: 46px;
+}
+.gr-tools input {
+  min-width: 0;
+}
+.gr-tools select {
+  font: inherit;
+  font-size: 14px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--fg);
+  padding: 0 12px;
+}
+.gr-catalog,
+.gr-columns article,
+.gr-practice {
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.gr-catalog {
+  overflow: hidden;
+}
+.gr-count {
+  min-height: 52px;
+  padding: 6px 24px;
+}
+.gr-empty {
+  padding: 25px;
+  text-align: center;
+  color: var(--muted);
+}
+.gr-row,
+.gr-task {
+  border-top: 1px solid var(--line);
+  color: var(--pine);
+  padding: 15px 24px;
+  transition: background 0.15s ease;
+}
+.gr-row .grow,
+.gr-task .grow {
+  color: var(--fg);
+  text-align: left;
+  min-width: 0;
+}
+.gr-row .grow small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 2px;
+}
+.gr-row strong {
+  font-size: 16px;
+}
+.gr-row:focus-visible {
+  outline-offset: -3px !important;
+}
+.gr-row:hover,
+.gr-task:hover {
+  background: var(--gr-tint);
+}
+.gr-n {
+  color: var(--pine);
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  font-size: 14px;
+}
+.gr-dots {
+  gap: 4px;
+  flex-shrink: 0;
+}
+.gr-dots i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.gr-dots i.ok {
+  background: var(--pine);
+}
+.gr-dots i.miss {
+  background: var(--rust);
+}
+.gr-dots small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.gr-lesson-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.gr-lesson-head .gr-shortcut {
+  display: none;
+  color: var(--pine);
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+}
+@media (max-width: 1020px) {
+  .gr-lesson-head .gr-shortcut {
+    display: inline-flex;
+  }
+}
+.gr-columns {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  align-items: start;
+}
+.gr-columns article {
+  overflow: hidden;
+}
+.gr-rule {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.gr-rule h2 {
+  font:
+    600 clamp(22px, 2.2vw, 31px)/1.35 DM,
+    sans-serif;
+  margin: 8px 0 10px;
+  letter-spacing: -0.025em;
+  color: var(--pine);
+}
+.gr-rule p,
+.gr-tip p,
+.gr-answer p {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--fg);
+}
+.gr-examples,
+.gr-practice {
+  padding: 26px;
+}
+.gr-examples .split,
+.gr-practice .split {
+  align-items: center;
+}
+.gr-example {
+  padding-top: 16px;
+}
+.gr-example + .gr-example {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+}
+.gr-example .zh,
+.gr-prompt.zh {
+  font-size: 26px;
+  line-height: 1.5;
+}
+.gr-py {
+  font-size: 15px;
+  color: var(--pine);
+  margin: 4px 0;
+}
+.gr-tip {
+  align-items: start;
+  margin: 0 26px 26px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--gr-clay);
+  color: var(--rust);
+  gap: 10px;
+}
+.gr-tip p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.gr-practice > p {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.gr-practice .primary {
+  width: 100%;
+  margin: 18px 0;
+}
+.gr-task {
+  width: 100%;
+  min-height: 58px;
+  font-weight: 550;
+  padding: 10px 4px;
+  gap: 8px;
+  border-radius: 0;
+}
+.gr-task .gr-n {
+  min-width: 24px;
+}
+.gr-task .miss {
+  color: var(--rust);
+}
+.gr-practice > .text {
+  margin-top: 12px;
+}
+.gr-pages {
+  margin: 20px 0 0;
+  gap: 10px;
+}
+.gr-pages a {
+  min-height: 44px;
+}
+.gr-pages a:last-child {
+  margin-left: auto;
+}
+.gr-quiz {
+  margin-top: 24px;
+}
+.gr-quiz h2 {
+  margin: 8px 0 18px;
+}
+.gr-prompt {
+  margin: -6px 0 20px;
+}
+.gr-choices {
+  display: grid;
+  gap: 10px;
+}
+.gr-choices button,
+.gr-tiles button,
+.gr-placed button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 14px;
+  gap: 16px;
+  background: var(--paper);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 46px;
+}
+.gr-choices button {
+  text-align: left;
+}
+.gr-choices small {
+  font:
+    600 13px DM,
+    sans-serif;
+  color: var(--muted);
+}
+.gr-choices .zh,
+.gr-answer .zh {
+  font-size: 22px;
+}
+.gr-choices button:disabled,
+.gr-placed button:disabled {
+  opacity: 1;
+}
+.gr-quiz button[aria-pressed='true'],
+.gr-choices .ok,
+.gr-choices button:enabled:hover,
+.gr-tiles button:enabled:hover,
+.gr-placed button {
+  border-color: var(--pine);
+  color: var(--pine);
+  background: var(--gr-tint);
+}
+.gr-placed,
+.gr-tiles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gr-placed {
+  border: 1px dashed var(--muted);
+  padding: 10px;
+  border-radius: 14px;
+  min-height: 74px;
+  color: var(--muted);
+}
+.gr-tiles {
+  margin-top: 16px;
+}
+.gr-placed button,
+.gr-tiles button {
+  font: 21px/1.4 var(--zh);
+  padding: 6px 11px;
+  min-width: 44px;
+}
+.gr-tiles button:disabled {
+  opacity: 0.35;
+}
+.gr-edit {
+  justify-content: end;
+  min-height: 44px;
+}
+.gr-answer {
+  margin: 18px 0;
+  padding: 18px;
+  background: var(--gr-tint);
+  color: var(--pine);
+  border-radius: 14px;
+}
+.gr-quiz .miss,
+.gr-quiz button.miss {
+  background: var(--gr-clay);
+  color: var(--rust);
+  border-color: var(--rust);
+}
+.gr-answer .zh {
+  margin: 4px 0 6px;
+  color: var(--fg);
+}
+.gr-answer p {
+  font-size: 14px;
+}
+.gr-quiz .control {
+  display: flex;
+  justify-content: flex-end;
+  margin: 20px 0 0;
+}
+@media (max-width: 1020px) {
+  .gr-columns {
+    grid-template-columns: 1fr;
+  }
+  .gr-focus {
+    gap: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .gr-nav {
+    gap: 10px;
+  }
+  .gr-completion .track {
+    display: none;
+  }
+  .gr-focus {
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px;
+  }
+  .gr-focus h2 {
+    font-size: 25px;
+  }
+  .gr-seal {
+    width: 48px;
+    height: 48px;
+    font-size: 32px;
+  }
+  .gr-focus .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .gr-focus .primary {
+    width: 100%;
+  }
+  .gr-tools {
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 16px 0;
+  }
+  .gr-tools .lookup {
+    flex-basis: 100%;
+  }
+  .gr-tools select {
+    width: 100%;
+  }
+  .gr-count,
+  .gr-row {
+    padding-inline: 14px;
+  }
+  .gr-row {
+    gap: 8px;
+  }
+  .gr-row .gr-n {
+    min-width: 22px;
+    align-self: start;
+    margin-top: 2px;
+  }
+  .gr-row .gr-dots i {
+    display: none;
+  }
+  .gr-row .grow small {
+    font-size: 13px;
+  }
+  .gr-examples,
+  .gr-practice,
+  .gr-rule {
+    padding: 18px;
+  }
+  .gr-tip {
+    margin: 0 16px 16px;
+  }
+  .gr-pages a.text {
+    font-size: 13px;
+  }
+  .gr-columns {
+    gap: 16px;
+  }
+  .gr-example .zh,
+  .gr-prompt.zh {
+    font-size: 23px;
+  }
+  .gr-quiz h2 {
+    font-size: 24px;
+  }
+  .gr-quiz .control button {
+    width: 100%;
+  }
+}

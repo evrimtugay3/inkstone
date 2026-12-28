@@ -57,6 +57,16 @@ class StudioTests(unittest.TestCase):
         self.enterContext(patch.dict("os.environ", INKSTONE_DB=str(folder / "study.sqlite"),
                                     INKSTONE_STUDIO_ADMIN="2", INKSTONE_STUDIO_CATALOG=str(self.catalog)))
 
+    def test_catalog_accepts_both_levels_through_paper_ten(self):
+        for key in ("h2-p6-q1-1", "h2-p10-q25-3", "p10-q20-2", "h2-p11-q1-1", "h2-p0-q1-1"):
+            data = {key: entry(key, "N")}
+            self.catalog.write_text(json.dumps(data), encoding="utf8")
+            if key.startswith(("h2-p11-", "h2-p0-")):
+                with self.assertRaises(ValueError):
+                    studio.read_catalog(self.catalog)
+            else:
+                self.assertEqual(studio.read_catalog(self.catalog), data)
+
     @contextmanager
     def running(self):
         self.catalog.write_text(json.dumps(self.scripts), encoding="utf8")

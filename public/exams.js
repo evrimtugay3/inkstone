@@ -6,6 +6,9 @@ import { readingExtra } from './exam1-reading-extra.js'
 import { listeningTwo } from './exam2-listening.js'
 import { readingTwo } from './exam2-reading.js'
 import { writingTwo } from './exam2-writing.js'
+import { listeningTwoExtra } from './exam2-listening-extra.js'
+import { readingTwoExtra } from './exam2-reading-extra.js'
+import { writingTwoExtra } from './exam2-writing-extra.js'
 import { matchesInk, validInk } from './exam-ink.js'
 
 /**
@@ -133,6 +136,12 @@ const catalog = [
     number: i + 1 + listeningPapers.length,
     items: [...items, ...readingExtra[i]],
   })),
+  // IDs 15–19 follow all previously released papers.
+  ...listeningTwoExtra.map((items, i) => ({
+    fmt: two,
+    number: i + 1 + listeningTwo.length,
+    items: [...items, ...readingTwoExtra[i], ...writingTwoExtra[i]],
+  })),
 ]
 export const formatFor = (paper) => catalog[paper].fmt
 export const paperNumber = (paper) => catalog[paper].number
@@ -166,23 +175,41 @@ export function questionAt(run, i) {
   return { ...questions.get(run.mix[i]), index: i }
 }
 export const sharedBanks = new Set([2, 4, 5, 6])
+const sharedTwo = new Set([1, 3, 4, 5, 7])
+// Each shared set presents five questions with a common list of options.
+// The ten-item HSK 2 parts have two independent banks.
+export function mixGroups(level) {
+  const fmt = level === 1 ? one : two
+  const shared = level === 1 ? sharedBanks : sharedTwo
+  return fmt.groups.flatMap(({ part, first, count }) =>
+    shared.has(part)
+      ? Array.from({ length: count / 5 }, (_, i) => ({
+          part,
+          first: first + 5 * i,
+          count: 5,
+          shared: true,
+        }))
+      : [{ part, first, count, shared: false }],
+  )
+}
 function validMix(run) {
   const ids = run.mix
+  const fmt = formatFor(run.paper)
   if (
     run.scope !== 'full' ||
-    run.paper !== 0 ||
+    run.paper !== paperIds(fmt.level)[0] ||
     !Array.isArray(ids) ||
-    ids.length !== one.count ||
-    new Set(ids).size !== one.count
+    ids.length !== fmt.count ||
+    new Set(ids).size !== fmt.count
   )
     return false
-  for (const group of one.groups) {
+  for (const group of mixGroups(fmt.level)) {
     let source
     for (let i = group.first; i < group.first + group.count; i++) {
       const q = questions.get(ids[i])
-      if (!q || formatFor(q.paper) !== one || q.part !== group.part) return false
-      if (sharedBanks.has(group.part)) {
-        if (source === undefined) source = q.paper
+      if (!q || formatFor(q.paper) !== fmt || q.part !== group.part) return false
+      if (group.shared) {
+        source ??= q.paper
         if (q.paper !== source || q.index !== i) return false
       }
     }

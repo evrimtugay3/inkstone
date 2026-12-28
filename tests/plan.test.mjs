@@ -152,3 +152,17 @@ test('short balanced plans can revisit a different skill without importing a wri
   record('Grammar', id, true)
   assert.equal(createPlan().plan[5][0], 'Tones')
 })
+
+test('the daily plan can retry a specific grammar exercise, keeping the original lesson separate', () => {
+  setPreferences({ level: 2, focus: 'Grammar', minutes: 5 })
+  const id = 'l2-experience'
+  record('Grammar', id, true)
+  record('Grammar', id + '~order', false)
+  const { plan } = createPlan({ level: 2, focus: 'Grammar', minutes: 5 })
+  assert.deepEqual(
+    plan.find(([kind]) => kind === 'Grammar'),
+    ['Grammar', id + '~order'],
+  )
+  assert.ok(state.reviews['Grammar|' + id].level > 0)
+  assert.equal(state.reviews['Grammar|' + id + '~order'].level, 0)
+})

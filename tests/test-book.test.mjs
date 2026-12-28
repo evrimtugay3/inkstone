@@ -49,8 +49,8 @@ beforeEach(() => {
 })
 
 test('the papers share a stable 40-question layout, section boundaries and part timers', () => {
-  assert.equal(papers.length, 15)
-  assert.equal(questions.size, 700)
+  assert.equal(papers.length, 20)
+  assert.equal(questions.size, 1000)
   assert.equal(parts.length, 8)
   assert.equal(skill, 'Practice tests')
   assert.ok(skills.includes(skill))
@@ -82,7 +82,7 @@ test('the papers share a stable 40-question layout, section boundaries and part 
   )
   for (const [paper, scope] of [
     [-1, 'full'],
-    [15, 'listening'],
+    [papers.length, 'listening'],
     [1.5, 'full'],
     [0, 'part8'],
   ]) {

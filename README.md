@@ -6,6 +6,14 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library.png) and [sentence breakdown](docs/translate.png).
 
+## Grammar and HSK 2 in Inkstone 2.10
+
+Open **Learn → [Grammar](docs/grammar-210.png)** for 34 HSK 1 lessons and 55 HSK 2 lessons. Search by pattern, English, Chinese or pinyin. Each lesson has two examples with optional pinyin and a note on common mistakes. The 445 exercises cover matching a meaning, filling a gap, correcting a sentence, choosing what to say and arranging words in order.
+
+Try all five exercises in a lesson or work on just one. **Mixed practice** draws from the current filter and prioritizes mistakes. The daily plan and Mistake Notebook can return to the exact question. Previous grammar results count toward the matching exercise in each lesson.
+
+**Practice → Practice tests → HSK 2** now offers ten original papers, random mocks, a [readiness estimate](docs/hsk2-readiness.png) and official resources. See [Practice tests](#practice-tests) for the format and scoring.
+
 ## Adaptive study in Inkstone 2.9
 
 Open **Today → [Edit plan](docs/adaptive-plan.png)** to choose a level, duration and focus. Listening includes human recordings, dictation and tones. Reading brings Library comprehension checks into the session. Balanced rotates skills and looks at up to 16 recent first tries per skill in the last 120 attempts. After four tries, a skill below 80% can get extra practice. The preview shows the mix before you save.
@@ -44,7 +52,7 @@ All course vocabulary has bundled [recordings](AUDIO.md). Twenty-five compound c
 
 ## Recording Studio in Inkstone 2.8
 
-Open **Practice → [Recording Studio](docs/recording-studio.png)** with the studio owner profile. Other learners see **Exam audio coverage** and can practice questions with full or partial recordings. The 15 papers have 325 listening questions and 622 spoken lines. The [seven bundled excerpts](VOICES.md) cover four whole questions and part of three others. Remaining lines play the existing course word clips. Recording progress is independent of study progress.
+Open **Practice → [Recording Studio](docs/recording-studio.png)** with the studio owner profile. Other learners see **Exam audio coverage** and can practice questions with full or partial recordings. The 20 papers have 450 listening questions and 897 spoken lines. The [seven bundled excerpts](VOICES.md) cover four whole questions and part of three others. Remaining lines play the existing course word clips. Recording progress is independent of study progress.
 
 1. In **Speakers**, start with the [bilingual audition request](public/mandarin-demo.txt). It covers all seven listening formats. The pilot combines Test 1 from both levels, with 45 questions and 89 lines. Export a CSV with roles, IDs and context or a Chinese reading script for one speaker. By default the export skips lines already in review or released.
 2. Agree on permission for private listening and offline copies before recording. Invite a speaker with a revocable seven-day link for one role and assignment. Share it privately. The guest can use the recording page without a study key. Studio invitations, uploads and reviews require a connection.
@@ -72,24 +80,26 @@ Open **Practice → [Listening sets](docs/listening-sets.png)** or follow the li
 
 The [recording credits](VOICES.md) cover the 51 AISHELL-3 speakers and the University of Texas at Austin dialogues. The new files add about 5 MB to the offline download. These listening sets are separate from the recordings on the practice papers.
 
-## Practice tests in Inkstone 2.6
+## Practice tests
 
-Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a full paper, practice one skill or focus on a single part. The 15 papers contain 700 original questions based on the [HSK 1](https://www.chinesetest.cn/HSK/1) and [HSK 2](https://www.chinesetest.cn/HSK/2) test outlines.
+Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a full paper, practice one skill or focus on a single part. The 20 papers contain 1,000 original questions based on the [HSK 1](https://www.chinesetest.cn/HSK/1) and [HSK 2](https://www.chinesetest.cn/HSK/2) test outlines.
 
 | Level | Papers | Listening | Reading | Writing | Timed full test |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | HSK 1 | 10 | 20 | 20 | — | 35 min |
-| HSK 2 | 5 | 25 | 25 | 10 | 55 min |
+| HSK 2 | 10 | 25 | 25 | 10 | 55 min |
 
 ![HSK 1 test selection with ten papers and a section timeline](docs/hsk1-tests.png)
 
 **HSK 1** covers all 300 syllabus entries as focus words across 400 questions. Papers 04–08 emphasize family and everyday life, times and dates, food and shopping, school and university, and travel and directions. Papers 09 and 10 combine topics.
 
-**[Random mock exam](docs/hsk1-random.png)** draws 40 questions from the same 400, five per part. It keeps shared choice banks together, favors topics and words that are underrepresented in that mix, and gives recent questions lower priority. The notebook saves the exact selection and order. Answer review and retries use the original question IDs. A random attempt does not mark any numbered paper as completed.
+**HSK 2** covers all 200 additional entries across 600 questions. The progress tracker keeps the Level 2 meanings of 点, 过 and 花 separate from their Level 1 meanings. Existing test numbers and question identifiers stay the same.
 
-**[Exam readiness](docs/hsk1-readiness.png)** estimates a score out of 200 from up to five recent full HSK 1 exams. It includes timed, self-paced and random exams. Only the first encounter with each question in that sample counts. Skipped answers count as misses, and each of the four parts in a skill carries equal weight. Choose a weaker part to practice it. The vocabulary and completed paper counters use up to 30 saved HSK 1 reports. Coverage measures which focus words you have answered questions about, regardless of accuracy. Search **Words to cover** by character or pinyin to open a word card or find a five-question exercise.
+**[Random mock exam](docs/hsk1-random.png)** draws 40 of 400 HSK 1 questions or 60 of 600 HSK 2 questions in the same proportions as a numbered paper. It keeps shared choice banks together, favors topics and words that are underrepresented in that mix, and gives recent questions lower priority. The notebook saves the exact selection and order. Answer review and retries use the original question IDs. A random attempt does not mark any numbered paper as completed.
 
-**[Official resources](docs/hsk1-resources.png)** links to the [Chinese Tests Service Website](https://www.chinesetest.cn/HSK/1?type=3) for the official HSK 1 sample paper, answer key, listening track, simulation and syllabus. These materials require a connection and open on the provider's site. External scores stay there.
+**[Exam readiness](docs/hsk1-readiness.png)** estimates a score out of 200 for HSK 1 or 300 for HSK 2 using up to five recent full exams at the selected level. It includes timed, self-paced and random exams. Only the first encounter with each question in that sample counts. Skipped answers count as misses, and part weights follow the number of questions in the exam. Choose a weaker part to practice it. The vocabulary and completed paper counters use up to 30 saved reports per level. Coverage measures which focus words you have answered questions about, regardless of accuracy. Search **Words to cover** by character, pinyin or English to open a word card or practice the relevant part.
+
+**[Official resources](docs/hsk1-resources.png)** links to the sample paper, listening track, simulation and syllabus on the Chinese Tests Service Website for [HSK 1](https://www.chinesetest.cn/HSK/1?type=3) and [HSK 2](https://www.chinesetest.cn/HSK/2?type=3). These materials require a connection and open on the provider's site. External scores stay there.
 
 **Timed practice** gives HSK 1 learners 12 minutes for listening, 3 minutes to review answers without audio and 20 minutes for reading. Earlier attempts keep their original clock. [HSK 2](docs/hsk2-tests.png) allows 17 minutes for listening, 3 for review, 25 for reading and 10 for writing. Moving to the next skill locks previous answers. Timers keep running when you leave. If a deadline passes, reopen the attempt to continue or see the result. Each audio prompt can start twice.
 

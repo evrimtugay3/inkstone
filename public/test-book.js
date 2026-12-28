@@ -1,5 +1,6 @@
 import {
   advance,
+  paperIds,
   retainReports,
   finalDeadline,
   available,
@@ -25,10 +26,11 @@ function store(book) {
 export function beginTest(paper, scope, timed, now = Date.now()) {
   const book = testBook()
   if (book.current) return book.current
-  const random = paper === 'random'
+  const random = paper === 'random' || paper === 'random2'
+  const level = paper === 'random2' ? 2 : 1
   if (random && scope !== 'full') throw Error('Random exams require a full test')
-  const run = newRun(random ? 0 : paper, scope, timed, now)
-  if (random) run.mix = buildMix(book.history)
+  const run = newRun(random ? paperIds(level)[0] : paper, scope, timed, now)
+  if (random) run.mix = buildMix(book.history, Math.random, level)
   store({ ...book, current: run })
   return run
 }
@@ -67,7 +69,9 @@ export function updateTest(draft, action, value, elapsed = 0, now = Date.now()) 
   if (next === run) {
     if (action === 'jump' && available(run).includes(value)) run.index = value
     if (action === 'flag')
-      run.flagged = run.flagged.includes(i) ? run.flagged.filter((f) => f !== i) : [...run.flagged, i]
+      run.flagged = run.flagged.includes(i)
+        ? run.flagged.filter((f) => f !== i)
+        : [...run.flagged, i]
     if (action === 'answer' && validAnswer(questionAt(run, i), value)) {
       run.answers = run.answers.slice()
       run.answers[i] = value

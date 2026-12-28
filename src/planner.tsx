@@ -15,7 +15,7 @@ import { focusSkills } from '../public/adaptive.js'
 import { directionLabels } from '../public/memory.js'
 import { levels } from '../public/levels.js'
 import { readings } from '../public/readings.js'
-import { grammar } from '../public/material.js'
+import { questionTitle } from './grammar'
 import { voiceSets } from '../public/voices.js'
 import { toast } from '../public/ui.js'
 
@@ -38,8 +38,8 @@ function describe([kind, id, direction]: Item) {
     if (set) return 'Listening · ' + set.title
   }
   if (kind === 'Grammar') {
-    const lesson = grammar.find(([key]) => key === id)
-    if (lesson) return 'Grammar · ' + lesson[1]
+    const lesson = questionTitle(String(id))
+    if (lesson) return 'Grammar · ' + lesson
   }
   if (kind === 'Words')
     return 'Flashcards · ' + directionLabels[(direction || 'read') as keyof typeof directionLabels]

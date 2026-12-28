@@ -1,6 +1,6 @@
 import { readings } from './readings.js'
 import { usageItem } from './usage.js'
-import { grammar, pairs, tonePairs, tonesNames, contours } from './material.js'
+import { pairs, tonePairs, tonesNames, contours } from './material.js'
 import { play, tones, hasRecording, stopAudio } from './audio.js'
 import { btn, esc, zh, $, dialog, modal, icon, sound, toast } from './ui.js'
 import { deck, state, shuffle, normalize, preferences } from './study.js'
@@ -235,12 +235,6 @@ export function shortExercise(kind, id, screen, result, next) {
     choices = shuffle([answer, check.other])
     const line = page.lines[check.evidence]
     tip = zh(line.tokens.join('')) + '<br>' + esc(line.en)
-  } else if (kind === 'Grammar') {
-    const [, title, , note, , , , prompt, a, b] = grammar.find((g) => g[0] === id)
-    question = '<small>' + esc(title) + '</small><h2>' + esc(prompt) + '</h2>'
-    choices = shuffle([a, b])
-    answer = a
-    tip = esc(note)
   } else if (String(id).startsWith('usage-')) {
     const item = usageItem(id)
     question =

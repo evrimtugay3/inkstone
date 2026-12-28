@@ -36,7 +36,8 @@ const refresh = () => document.dispatchEvent(new Event('refresh'))
 const number = (i: number) => String(i + 1).padStart(2, '0')
 const paperName = (id: number) =>
   'HSK ' + formatFor(id).level + ' · Test ' + number(paperNumber(id) - 1)
-const runName = (run: Run) => (run.mix ? 'HSK 1 · Random mock' : paperName(run.paper))
+const runName = (run: Run) =>
+  run.mix ? 'HSK ' + formatFor(run.paper).level + ' · Random mock' : paperName(run.paper)
 const levelUrl = (paper: number) => hub + '/hsk' + formatFor(paper).level
 const dateLabel = (at: number) =>
   new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -107,7 +108,7 @@ export function TestLink({ featured = false }: { featured?: boolean }) {
       ' answered'
     : history.length
       ? 'Latest result · ' + score(history[0]).percent + '%'
-      : '15 papers · Listening, reading and writing'
+      : paperIds(1).length + paperIds(2).length + ' papers · Listening, reading and writing'
   if (!featured)
     return (
       <a href={hub} className="row library-link">
@@ -159,14 +160,16 @@ export function TestStats() {
         </span>
         <Icon name="ChevronRight" />
       </a>
-      <a href={prepRoute} className="row exam-progress">
-        <Glyph name="ChartNoAxesColumn" />
-        <span className="grow">
-          <strong>HSK 1 exam readiness</strong>
-          <small>Estimated score, word coverage and practice suggestions</small>
-        </span>
-        <Icon name="ChevronRight" />
-      </a>
+      {[1, 2].map((level) => (
+        <a key={level} href={prepRoute(level)} className="row exam-progress">
+          <Glyph name="ChartNoAxesColumn" />
+          <span className="grow">
+            <strong>HSK {level} exam readiness</strong>
+            <small>Estimated score, word coverage and practice suggestions</small>
+          </span>
+          <Icon name="ChevronRight" />
+        </a>
+      ))}
     </>
   )
 }
@@ -192,15 +195,16 @@ export function PracticeTests() {
         : current
           ? formatFor(current.paper).level
           : preferences().level
-  if (route === 'hsk1' && routeId === 'readiness')
-    return <ReadinessPage history={history} current={current} />
-  if (route === 'hsk1' && routeId === 'resources') return <OfficialResources />
-  const preset = route === 'hsk1' ? routeId : ''
+  const inLobby = route === 'hsk1' || route === 'hsk2'
+  if (inLobby && routeId === 'readiness')
+    return <ReadinessPage key={level} level={level} history={history} current={current} />
+  if (inLobby && routeId === 'resources') return <OfficialResources level={level} />
+  const preset = inLobby ? routeId : ''
   return (
     <Lobby
       level={level}
       preset={preset}
-      part={route === 'hsk1' ? part : undefined}
+      part={inLobby ? part : undefined}
       key={level + '-' + preset + '-' + part}
     />
   )
@@ -216,7 +220,9 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
       options[0],
   )
   const focus = preset?.startsWith('test') ? part : preset
-  const [scope, setScope] = useState(focus && /^part[0-7]$/.test(focus) ? focus : 'full')
+  const [scope, setScope] = useState(
+    focus && focus.startsWith('part') && formatFor(paper).scopes.includes(focus) ? focus : 'full',
+  )
   const [timed, setTimed] = useState(true)
   const [discard, setDiscard] = useState(false)
   const [all, setAll] = useState(false)
@@ -226,7 +232,7 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
   const expired = current?.timed && Date.now() >= finalDeadline(current)
   const finished = history.filter((r) => !r.mix && r.scope === 'full')
   const launch = () => {
-    beginTest(random ? 'random' : paper, scope, timed)
+    beginTest(random ? (level === 2 ? 'random2' : 'random') : paper, scope, timed)
     location.hash = taking
   }
   return (
@@ -237,7 +243,7 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
         title="Practice tests"
         text="Take a full paper or focus on one skill. Review every answer when you finish."
       >
-        {level === 1 && <PrepLinks />}
+        <PrepLinks level={level} />
       </Heading>
       {current ? (
         <section className="test-link resume-test">
@@ -308,39 +314,37 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
                 </a>
               ))}
             </div>
-            {level === 1 && (
-              <div role="group" aria-label="Test type" className="exam-mode">
-                <button aria-pressed={!random} onClick={() => setRandom(false)}>
-                  <Icon name="ScrollText" size={17} />
-                  Test papers
-                </button>
-                <button
-                  aria-pressed={random}
-                  onClick={() => {
-                    setScope('full')
-                    setRandom(true)
-                  }}
-                >
-                  <Icon name="Repeat2" size={18} />
-                  Random mock exam
-                </button>
-              </div>
-            )}
+            <div role="group" aria-label="Test type" className="exam-mode">
+              <button aria-pressed={!random} onClick={() => setRandom(false)}>
+                <Icon name="ScrollText" size={17} />
+                Test papers
+              </button>
+              <button
+                aria-pressed={random}
+                onClick={() => {
+                  setScope('full')
+                  setRandom(true)
+                }}
+              >
+                <Icon name="Repeat2" size={18} />
+                Random mock exam
+              </button>
+            </div>
             {random ? (
               <div className="mix-info">
                 <div className="mix-art" aria-hidden="true">
-                  {['听', '读', '一'].map((ch) => (
+                  {['听', '读', level === 1 ? '一' : '写'].map((ch) => (
                     <span key={ch} lang="zh-Hans">
                       {ch}
                     </span>
                   ))}
                 </div>
                 <div>
-                  <div className="eyebrow">400-question pool</div>
+                  <div className="eyebrow">{options.length * fmt.count}-question pool</div>
                   <h2>A fresh mix</h2>
                   <p>
-                    Get five questions from each of the eight parts. Recent questions are less
-                    likely to return, and matching sets stay together.
+                    Practice {fmt.count} questions across all {fmt.groups.length} parts. Recent
+                    questions are less likely to return, and matching sets stay together.
                   </p>
                   <small>Your mix stays the same when you resume.</small>
                 </div>
@@ -348,7 +352,7 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
             ) : (
               <>
                 <h2>Choose a paper</h2>
-                <div className={'paper-options five-papers' + (level === 1 ? ' ten-papers' : '')}>
+                <div className="paper-options five-papers ten-papers">
                   {options.map((i) => {
                     const attempts = finished.filter((r) => r.paper === i)
                     return (
@@ -454,7 +458,7 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
             </div>
             <div className="overview-copy" aria-live="polite">
               <div className="eyebrow">
-                {random ? 'HSK 1 · Mixed paper' : paperName(paper)} · {size} questions
+                {random ? 'HSK ' + level + ' · Mixed paper' : paperName(paper)} · {size} questions
               </div>
               <h2>{random ? 'Random mock exam' : scopeTitle(scope, paper)}</h2>
               {fmt.sections.map((section) => {
@@ -509,7 +513,11 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
         <Icon name="Lightbulb" size={17} />
         <span>
           Original practice material based on the{' '}
-          <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">
+          <a
+            href={'https://www.chinesetest.cn/HSK/' + level + '?type=3'}
+            target="_blank"
+            rel="noreferrer"
+          >
             HSK 3.0 sample format
           </a>
           . Timed full tests include a 3-minute listening review. Complete spoken lines are used
@@ -701,7 +709,9 @@ function Runner({ run }: { run: Run }) {
             <Icon name="ChevronLeft" size={16} />
             Save &amp; exit
           </button>
-          <strong>{run.mix ? 'HSK 1 · Random' : runName(run)}</strong>
+          <strong>
+            {run.mix ? 'HSK ' + formatFor(run.paper).level + ' · Random' : runName(run)}
+          </strong>
           {run.timed ? (
             <time className={remaining < 60000 ? 'low' : ''} aria-label="Time remaining">
               <Icon name="Clock3" size={17} />
@@ -1021,21 +1031,14 @@ function Results({ run }: { run: Run }) {
             <span>Estimated score</span>
           </div>
           <p>
-            {fmt.level === 1 ? (
-              <>
-                {sections.map((s) => s.label + ' ' + s.points + '/100').join(' · ')}
-                <br />
-                Passing score · 120 / 200. Official scoring may differ.
-              </>
-            ) : (
-              'Each section contributes up to 100 points based on accuracy. The practice target is 180. Official scoring may differ.'
-            )}
+            {sections.map((s) => s.label + ' ' + s.points + '/100').join(' · ')}
+            <br />
+            Passing score · {fmt.level === 1 ? '120 / 200' : '180 / 300'}. Official scoring may
+            differ.
           </p>
-          {fmt.level === 1 && (
-            <a className="exam-next" href={prepRoute}>
-              Exam readiness <Icon name="ArrowRight" size={16} />
-            </a>
-          )}
+          <a className="exam-next" href={prepRoute(fmt.level)}>
+            Exam readiness <Icon name="ArrowRight" size={16} />
+          </a>
         </div>
       )}
       <div className="report-actions">

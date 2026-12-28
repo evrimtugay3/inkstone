@@ -30,10 +30,10 @@ const random = () => {
   let v = 19
   return () => (v = (v * 16807) % 2147483647) / 2147483647
 }
-test('the first eight notebook IDs stay fixed as the catalog grows to 700 questions', () => {
+test('the first eight notebook IDs stay fixed as the catalog grows to 1000 questions', () => {
   assert.deepEqual(paperIds(1), [0, 1, 2, 8, 9, 10, 11, 12, 13, 14])
-  assert.deepEqual(paperIds(2), [3, 4, 5, 6, 7])
-  assert.equal(questions.size, 700)
+  assert.deepEqual(paperIds(2), [3, 4, 5, 6, 7, 15, 16, 17, 18, 19])
+  assert.equal(questions.size, 1000)
   const all = paperIds(1).flatMap((i) => papers[i])
   assert.equal(new Set(all.map((q) => q.prompt)).size, 400)
   assert.deepEqual(new Set(all.map((q) => q.focus)), new Set(headwords.map(([h]) => h)))
@@ -43,7 +43,8 @@ test('the first eight notebook IDs stay fixed as the catalog grows to 700 questi
       for (const [i, q] of papers[paper].entries()) {
         assert.equal(q.id, (level === 2 ? 'h2-' : '') + 'p' + (index + 1) + '-q' + (i + 1))
         assert.equal(questions.get(q.id), q)
-        if (paper >= 8) assert.ok((q.prompt + q.choices[q.answer].text).includes(q.focus))
+        if (level === 1 && paper >= 8)
+          assert.ok((q.prompt + q.choices[q.answer].text).includes(q.focus))
       }
     }
 })

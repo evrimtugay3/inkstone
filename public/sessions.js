@@ -36,7 +36,11 @@ import {
   recordedPairs,
 } from './drills.js'
 import { readings } from './readings.js'
-import { grammar } from './material.js'
+import { grammarQuestions } from './grammar-bank.js'
+let grammarQuestion
+export function registerGrammar(renderer) {
+  grammarQuestion = renderer
+}
 import { usageItems } from './usage.js'
 import { recognition, recognitionTwo, handwriting } from './chars.js'
 import { tones, play, hasRecording } from './audio.js'
@@ -56,7 +60,7 @@ export function reviewSet() {
   Object.assign(valid, {
     Dictation: recordedWords().map(wordKey),
     Listening: [...voiceQuestions.keys()],
-    Grammar: grammar.map((g) => g[0]),
+    Grammar: [...grammarQuestions.keys()],
     Reading: readings.flatMap(readingChecks),
     [testSkill]: [...questions.values()]
       .filter((q) => partFor(q).section !== 'writing')
@@ -171,7 +175,17 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
           state.log.findLast((r) => r.id === id && r.kind === kind)?.answer
         dictation(word, context || prior || 'choose', screen, result, next)
       } else flash(word, context, screen, result, show)
-    } else if (kind === 'Grammar' || kind === 'Reading' || kind === 'Confusing words') {
+    } else if (kind === 'Grammar') {
+      let close
+      screen('<div id="grammar-question"></div>', {}, () => close?.())
+      close = grammarQuestion(
+        $('#grammar-question'),
+        grammarQuestions.get(id),
+        result,
+        show,
+        count === plan.length,
+      )
+    } else if (kind === 'Reading' || kind === 'Confusing words') {
       shortExercise(kind, id, screen, result, next)
     } else if (kind === 'Tone pairs') {
       pairQuestion(id, screen, result, next)

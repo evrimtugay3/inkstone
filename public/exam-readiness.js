@@ -1,11 +1,12 @@
+import { levels } from './levels.js'
 import { formatFor, paperNumber, partFor, score } from './exams.js'
 
 /**
- * @typedef {{part:number, title:string, section:'listening'|'reading', correct:number, total:number}} Part
+ * @typedef {{part:number, title:string, section:'listening'|'reading'|'writing', correct:number, total:number}} Part
  * @param {import('./exams.js').Run[]} history Completed reports, newest first.
  */
-export function readiness(history) {
-  const reports = history.filter((r) => r.ended && formatFor(r.paper).level === 1).slice(0, 30)
+export function readiness(history, level = 1) {
+  const reports = history.filter((r) => r.ended && formatFor(r.paper).level === level).slice(0, 30)
   const full = reports.filter((r) => r.scope === 'full')
   const sample = full.slice(0, 5)
   const completed = new Set(full.filter((r) => !r.mix).map((r) => paperNumber(r.paper)))
@@ -19,7 +20,7 @@ export function readiness(history) {
   for (const report of reports.reverse()) {
     const included = sample.includes(report)
     for (const { question, answer, right } of score(report).rows) {
-      if (answer !== null) coverage.add(question.focus)
+      if (answer !== null && levels[question.focus] === level) coverage.add(question.focus)
       if (!included || seen.has(question.id)) continue
       seen.add(question.id)
       const { part, title, section } = partFor(question)
@@ -31,16 +32,21 @@ export function readiness(history) {
   }
 
   // Overlapping papers can leave more unique items in one part than another.
-  // Preserve the exam's four equally weighted parts per skill. Round once.
+  // Restore the original question weight of each part before rounding.
+  const weights = sample.length ? formatFor(sample[0].paper).groups.map((g) => g.count) : []
   const rows = [...parts.values()]
   /** @param {Part['section']} section */
   function estimate(section) {
     const groups = rows.filter((p) => p.section === section)
     if (!groups.length) return null
-    return Math.round((100 * groups.reduce((n, p) => n + p.correct / p.total, 0)) / groups.length)
+    const weight = groups.reduce((n, p) => n + weights[p.part], 0)
+    return Math.round(
+      (100 * groups.reduce((n, p) => n + (weights[p.part] * p.correct) / p.total, 0)) / weight,
+    )
   }
   const listening = estimate('listening')
   const reading = estimate('reading')
+  const writing = estimate('writing')
   const weakest = rows
     .filter((p) => p.correct < p.total)
     .sort(
@@ -50,7 +56,8 @@ export function readiness(history) {
     .map((p) => ({ ...p, percent: Math.round((100 * p.correct) / p.total) }))
 
   return {
-    points: listening === null || reading === null ? null : listening + reading,
+    points: listening === null || reading === null ? null : listening + reading + (writing ?? 0),
+    ...(level === 2 ? { writing } : {}),
     listening,
     reading,
     attempts: sample.length,

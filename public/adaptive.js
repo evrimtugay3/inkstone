@@ -1,6 +1,6 @@
 import { hasRecording, tones } from './audio.js'
 import { recognition, recognitionTwo } from './chars.js'
-import { grammar } from './material.js'
+import { grammarBank } from './grammar-bank.js'
 import { levels, wordKey } from './levels.js'
 import { patterns } from './lessons.js'
 import { readings } from './readings.js'
@@ -102,12 +102,16 @@ export function buildPlan(settings, date, deck, state, outstanding, dueCards, re
     ),
     (item) => matches(item.tokens),
   )
-  const grammarPool = grammar.filter(([id]) => id.startsWith('l2-') === (level === 2))
-  const lessons = ranked(
-    'Grammar',
-    rotate(grammarPool.map((row) => ({ id: row[0], answer: row[8] }))),
-    (item) => matches(item.answer),
-  )
+  // Use one exercise per pattern. Bring back the precise mistake before
+  // advancing to an unseen variation. Old bare lesson IDs still mean match.
+  const grammarPool = grammarBank
+    .filter((g) => g.level === level)
+    .map(({ items }) => {
+      const attempted = items.some((q) => state.reviews['Grammar|' + q.id])
+      const choices = attempted ? rotate(items) : items
+      return choices.slice().sort((a, b) => rank('Grammar', b.id) - rank('Grammar', a.id))[0]
+    })
+  const lessons = ranked('Grammar', rotate(grammarPool), (item) => matches(item.answer))
   const linked = cards.filter((w) => patterns[sentences[0]]?.tokens.includes(w.hanzi))
   const glyphs = (list) => list.flatMap((w) => [...w.hanzi])
   const script = level === 2 ? recognitionTwo : recognition
