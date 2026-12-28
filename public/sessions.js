@@ -11,7 +11,18 @@ export function registerTestReview(renderer) {
 }
 import { readingChecks, practiceSentence, sentences } from './collection.js'
 import { concepts, patterns } from './lessons.js'
-import { deck, state, save, shuffle, record, chars, search, missesFor } from './study.js'
+import {
+  deck,
+  state,
+  save,
+  shuffle,
+  record,
+  chars,
+  search,
+  outstanding,
+  mistakeInfo,
+  day,
+} from './study.js'
 import { icon, btn, modal, dialog, esc, zh, sound, $ } from './ui.js'
 import { createInk, canWrite } from './ink.js'
 import { flash } from './flash.js'
@@ -28,9 +39,9 @@ import { readings } from './readings.js'
 import { grammar } from './material.js'
 import { usageItems } from './usage.js'
 import { recognition, recognitionTwo, handwriting } from './chars.js'
-import { tones, play } from './audio.js'
+import { tones, play, hasRecording } from './audio.js'
 
-/** @returns {[string,string|number][]} */
+/** @returns {[string,string|number,string?][]} */
 export function reviewSet() {
   const valid = {
     Words: deck().map(wordKey),
@@ -53,7 +64,10 @@ export function reviewSet() {
     'Confusing words': [...pairCards.map((p) => p[0]), ...usageItems.map((item) => item.id)],
     'Tone pairs': recordedPairs(),
   })
-  return missesFor(state.log).filter(([kind, id]) => valid[kind]?.includes(id))
+  return outstanding().filter(
+    ([kind, id, direction]) =>
+      valid[kind]?.includes(id) && (direction !== 'listen' || hasRecording(id)),
+  )
 }
 export function start(plan, title, progress = { index: 0, score: 0 }) {
   if (!plan.length) return
@@ -111,13 +125,29 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
       progress.index++
       visibility()
       document.removeEventListener('visibilitychange', visibility)
-      record(kind, id, right, answer, elapsed / 1000, grade)
+      record(
+        kind,
+        id,
+        right,
+        answer,
+        elapsed / 1000,
+        grade,
+        true,
+        day(),
+        kind === 'Words' ? context || 'read' : undefined,
+      )
     }
     const next = btn('next', (count === plan.length ? 'Finish' : 'Next') + icon('ArrowRight', 17))
     if (kind === 'Listening') {
       let close
       screen('<div id="listen-question"></div>', {}, () => close?.())
-      close = listeningQuestion($('#listen-question'), voiceQuestions.get(id), result, show, count === plan.length)
+      close = listeningQuestion(
+        $('#listen-question'),
+        voiceQuestions.get(id),
+        result,
+        show,
+        count === plan.length,
+      )
     } else if (kind === testSkill) {
       let close
       screen('<div id="review-question"></div>', {}, () => close?.())
@@ -136,7 +166,9 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
         return show()
       }
       if (kind === 'Dictation') {
-        const prior = state.log.findLast((r) => r.id === id && r.kind === kind)?.answer
+        const prior =
+          mistakeInfo(kind, id)?.answer ??
+          state.log.findLast((r) => r.id === id && r.kind === kind)?.answer
         dictation(word, context || prior || 'choose', screen, result, next)
       } else flash(word, context, screen, result, show)
     } else if (kind === 'Grammar' || kind === 'Reading' || kind === 'Confusing words') {
@@ -145,7 +177,8 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
       pairQuestion(id, screen, result, next)
     } else if (kind === 'Sentences') sentence(practiceSentence(id), screen, result, next, markMiss)
     else if (kind === 'Tones') tone(id, screen, result, next)
-    else if (kind === 'Writing' && context?.pen) penQuestion(context, screen, result, next, markMiss)
+    else if (kind === 'Writing' && context?.pen)
+      penQuestion(context, screen, result, next, markMiss)
     else if (kind === 'Writing') writeQuestion(id, screen, result, next, show, markMiss, context)
   }
   show()
@@ -190,7 +223,8 @@ function tone(id, screen, result, next) {
       heard = true
       dialog.querySelectorAll('.choice').forEach((b) => (b.disabled = false))
       $('#listen-help').textContent = 'Choose the pitch pattern you heard.'
-    } else if (!ok && !heard) $('#listen-help').textContent = 'Replay the sound to unlock the choices.'
+    } else if (!ok && !heard)
+      $('#listen-help').textContent = 'Replay the sound to unlock the choices.'
   }
   screen(
     `<div class="stack"><h2>Which tone do you hear?</h2>
@@ -280,7 +314,8 @@ function sentence(item, screen, result, next, markMiss) {
             .forEach((b) => (b.disabled = true))
         } else {
           markMiss()
-          $('#answer').innerHTML = '<p class="help bad">Try another order. ' + esc(item.hint) + '</p>'
+          $('#answer').innerHTML =
+            '<p class="help bad">Try another order. ' + esc(item.hint) + '</p>'
           $('#check').innerHTML =
             btn('solution', 'Show answer', 'secondary') +
             btn('test', 'Check answer', 'primary', 'id="test"')
@@ -331,7 +366,9 @@ function wordFor(character, words) {
 export function writing(c, initial = 0) {
   if (canWrite(c)) return start([['Writing', c]], 'Hanzi writing')
   const words = writingWords()
-  const available = [...new Set([...chars(), ...words.flatMap((w) => [...w.hanzi])])].filter(canWrite)
+  const available = [...new Set([...chars(), ...words.flatMap((w) => [...w.hanzi])])].filter(
+    canWrite,
+  )
   let matches = words,
     section = available
   function filter(query) {

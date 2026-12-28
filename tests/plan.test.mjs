@@ -6,6 +6,9 @@ import { recognition, recognitionTwo } from '../public/chars.js'
 import { strokes } from '../public/strokes.js'
 import { grammar } from '../public/material.js'
 import { patterns } from '../public/lessons.js'
+import { readings } from '../public/readings.js'
+import { readingChecks } from '../public/collection.js'
+import { voiceQuestions } from '../public/voices.js'
 import {
   createPlan,
   daily,
@@ -23,6 +26,7 @@ import {
 beforeEach(() =>
   Object.assign(state, {
     preferences: undefined,
+    issues: undefined,
     daily: null,
     extra: [],
     saved: [],
@@ -95,7 +99,8 @@ test('every level, goal and focus has a complete, non-repeating set of valid exe
   for (const level of [1, 2])
     for (const caughtUp of [false, true]) {
       for (const w of planWords(level))
-        if (caughtUp) state.reviews['Words|' + wordKey(w)] = { level: 4, due: Date.now() + 86400000 }
+        if (caughtUp)
+          state.reviews['Words|' + wordKey(w)] = { level: 4, due: Date.now() + 86400000 }
       for (const minutes of durations)
         for (const focus of focuses) {
           const { plan } = createPlan({ level, minutes, focus })
@@ -106,9 +111,15 @@ test('every level, goal and focus has a complete, non-repeating set of valid exe
             if (['Words', 'Dictation'].includes(kind)) assert.equal(levels[id], level)
             else if (kind === 'Writing')
               assert.ok((level === 2 ? recognitionTwo : recognition).includes(id))
-            else if (kind === 'Sentences') assert.equal(patterns[id].course === 'HSK 2', level === 2)
+            else if (kind === 'Sentences')
+              assert.equal(patterns[id].course === 'HSK 2', level === 2)
             else if (kind === 'Grammar')
               assert.ok(grammar.some((g) => g[0] === id && id.startsWith('l2-') === (level === 2)))
+            else if (kind === 'Listening') assert.ok(voiceQuestions.has(id))
+            else if (kind === 'Reading')
+              assert.ok(
+                readings.some((r) => r.course === 'HSK ' + level && readingChecks(r).includes(id)),
+              )
             else assert.equal(kind, 'Tones')
           }
         }

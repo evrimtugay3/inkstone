@@ -1,5 +1,6 @@
 import {
   advance,
+  retainReports,
   finalDeadline,
   available,
   newRun,
@@ -60,7 +61,7 @@ export function updateTest(draft, action, value, elapsed = 0, now = Date.now()) 
         day(new Date(next.ended)),
       )
     }
-    store({ current: null, history: [next, ...book.history].slice(0, 30) })
+    store({ current: null, history: retainReports([next, ...book.history]) })
     return next
   }
   if (next === run) {

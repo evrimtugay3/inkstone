@@ -1,4 +1,4 @@
-// Build injects a list of packaged assets. Never cache API responses or the sign-in form.
+// Build injects the allowed study assets. Keep login, notebook and draft data out.
 const library = /* BUILD_LIBRARY */ null
 const publicCache = 'inkstone-shell-v2'
 const prefix = 'inkstone-private-v2-'
@@ -43,14 +43,77 @@ async function get(path) {
   return response
 }
 
-async function downloadMedia(cache) {
-  const pack = await (await get('/recordings.bin')).arrayBuffer()
+async function verified(pack) {
   const digest = await crypto.subtle.digest('SHA-256', pack)
   const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
-  if (hash !== library.audioHash) throw new Error('An update is available. Reload and try again.')
+  return hash === library.audioHash
+}
+
+// Older editions stored only individual clips. Rebuild in the new manifest's
+// order, checking every boundary and the actual bytes before trusting them.
+async function readClips(previous, pack, progress) {
+  try {
+    const cache = await caches.open(previous.name)
+    let offset = 0
+    for (let i = 0; i < library.clips.length; i += 16) {
+      const batch = await Promise.all(
+        library.clips.slice(i, i + 16).map(async ([path, size]) => {
+          const hit = await cache.match(path)
+          const bytes = hit?.ok && (await hit.arrayBuffer())
+          return bytes?.byteLength === size ? new Uint8Array(bytes) : null
+        }),
+      )
+      for (const bytes of batch) {
+        if (!bytes) return false
+        pack.set(bytes, offset)
+        offset += bytes.length
+      }
+      progress(10 + (24 * offset) / pack.length)
+    }
+    return (await verified(pack)) && previous.until > Date.now()
+  } catch {
+    // A browser may evict or fail to read part of an existing cache.
+    return false
+  }
+}
+
+async function readPack(pack, progress, start) {
+  const response = await get('/recordings.bin')
+  const reader = response.body?.getReader()
   let offset = 0
+  if (reader) {
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        pack.set(value, offset)
+        offset += value.length
+        progress(start + ((60 - start) * offset) / pack.length)
+      }
+    } finally {
+      reader.releaseLock()
+    }
+  } else {
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    pack.set(bytes)
+    offset = bytes.length
+  }
+  if (offset !== pack.length || !(await verified(pack)))
+    throw new Error('An update is available. Reload and try again.')
+}
+
+async function downloadMedia(cache, previous, progress) {
+  const pack = new Uint8Array(library.clips.reduce((n, [, size]) => n + size, 0))
+  // The v2.8 marker has no audioHash. Always try its clips on the first upgrade.
+  const reusable = previous && (!previous.audioHash || previous.audioHash === library.audioHash)
+  if (!reusable || !(await readClips(previous, pack, progress))) {
+    await readPack(pack, progress, reusable ? 34 : 10)
+  }
+  progress(60)
+  let offset = 0,
+    count = 0
   for (const [url, size] of library.clips) {
-    const body = pack.slice(offset, offset + size)
+    const body = pack.subarray(offset, offset + size)
     const headers = {
       'Content-Type': url.endsWith('.webp') ? 'image/webp' : 'audio/mpeg',
       'Content-Length': size,
@@ -58,13 +121,13 @@ async function downloadMedia(cache) {
     }
     await cache.put(url, new Response(body, { headers }))
     offset += size
+    progress(60 + (34 * ++count) / library.clips.length)
   }
 }
-
 // Cache only released revisions. Neither access roles, invitation tokens nor
 // unpublished takes belong to the learner's offline copy.
 const released = /^\/api\/studio\/approved\/(?:h2-)?p\d+-q\d+-[1-3]\/[a-f0-9]{32}$/
-async function downloadTakes(cache, page) {
+async function downloadTakes(cache, page, progress) {
   const notebook = page.headers.get('X-Inkstone-Notebook')
   const res = await fetch('/api/studio', {
     credentials: 'same-origin',
@@ -75,7 +138,8 @@ async function downloadTakes(cache, page) {
   if (!res.ok || !notebook) throw Error('Unable to check exam audio.')
   const { approved } = await res.json()
   const keep = new Set()
-  for (const [id, rev] of Object.entries(approved)) {
+  const entries = Object.entries(approved)
+  for (const [id, rev] of entries) {
     const path = '/api/studio/approved/' + id + '/' + rev
     if (!released.test(path)) throw Error('Unexpected exam audio path.')
     keep.add(path)
@@ -85,6 +149,7 @@ async function downloadTakes(cache, page) {
         throw Error('Missing recording.')
       await cache.put(path, recording)
     }
+    progress(94 + (5 * keep.size) / entries.length)
   }
   await cache.put(
     '/api/studio',
@@ -96,8 +161,9 @@ async function downloadTakes(cache, page) {
   }
 }
 
-async function enable() {
+async function enable(progress) {
   if (!library) throw new Error('Offline downloads need an application build.')
+  progress(1)
   const started = Date.now()
   const page = await get('/')
   const ttl = Number(page.headers.get('X-Inkstone-Session-Seconds'))
@@ -106,7 +172,24 @@ async function enable() {
     throw new Error('Sign in again before downloading.')
   }
   const name = prefix + library.revision
-  const prior = await selected()
+  const notebook = page.headers.get('X-Inkstone-Notebook')
+  let prior = await selected()
+  if (prior) {
+    const previousPage =
+      prior.until > started &&
+      prior.name?.startsWith(prefix) &&
+      (await caches.match('/', { cacheName: prior.name }))
+    // Never carry content over from a different notebook or an expired login.
+    if (
+      !notebook ||
+      !previousPage ||
+      previousPage.headers.get('X-Inkstone-Notebook') !== notebook
+    ) {
+      await disable()
+      prior = null
+    }
+  }
+  progress(4)
   const cache = await caches.open(name)
   try {
     const complete =
@@ -128,13 +211,18 @@ async function enable() {
             }),
         ),
       )
-      await downloadMedia(cache)
+      progress(10)
+      await downloadMedia(cache, prior, progress)
       await cache.put('/', page)
     }
-    if (library.studio) await downloadTakes(cache, page)
+    progress(94)
+    if (library.studio) await downloadTakes(cache, page, progress)
+    progress(99)
     // Only publish a complete download. An interrupted upgrade leaves the old copy intact.
+    const until = started + ttl * 1000
+    if (until <= Date.now()) throw Error('Sign in again before downloading.')
     const meta = await caches.open(publicCache)
-    await meta.put(marker, Response.json({ name, until: started + ttl * 1000 }))
+    await meta.put(marker, Response.json({ name, until, audioHash: library.audioHash }))
   } catch (error) {
     if (name !== prior?.name) await caches.delete(name)
     throw error
@@ -156,8 +244,16 @@ self.addEventListener('message', (event) => {
   const command = event.data?.inkstone
   const port = event.ports[0]
   if (!port || !['enable', 'disable'].includes(command)) return
+  // Older clients expect a single terminal message. Progress is opt-in.
+  let last = 0
+  const progress = (value) => {
+    const n = Math.floor(value)
+    if (!event.data.progress || n <= last || n > 99) return
+    last = n
+    port.postMessage({ progress: n })
+  }
   event.waitUntil(
-    serialize(command === 'enable' ? enable : disable).then(
+    serialize(command === 'enable' ? () => enable(progress) : disable).then(
       () => port.postMessage({ ok: true }),
       () => port.postMessage({ ok: false }),
     ),

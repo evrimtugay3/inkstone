@@ -8,6 +8,7 @@ import {
   paperIds,
   papers,
   partFor,
+  retainReports,
   validTests,
 } from '../public/exams.js'
 import { readiness } from '../public/exam-readiness.js'
@@ -28,6 +29,19 @@ function report(
   while (!run.ended) run = advance(run, start + 60_000, true)
   return run
 }
+
+test('the second level and skill drills cannot displace the five most recent full papers', () => {
+  const full = Array.from({ length: 5 }, () => report(first))
+  const latest = Array.from({ length: 35 }, () => report(higher, { scope: 'reading' }))
+  const quick = Array.from({ length: 32 }, () => report(second, { scope: 'listening' }))
+  const history = retainReports([...latest, ...quick, ...full])
+  assert.equal(history.length, 60)
+  assert.equal(history.filter((r) => r.paper === higher).length, 30)
+  assert.equal(readiness(history).points, 200)
+  assert.equal(readiness(history).attempts, 5)
+  assert.ok(validTests({ current: null, history }))
+  assert.ok(!validTests({ current: null, history: latest }))
+})
 
 test('an empty or unrelated history has no readiness estimate', () => {
   const empty = {

@@ -341,7 +341,7 @@ export function ReadinessPage({ history, current }: { history: Run[]; current: R
         </section>
         <section className="prep-section">
           <h2>Practice coverage</h2>
-          <p>Answered focus words and completed papers in your last 30 reports.</p>
+          <p>Answered focus words and completed papers in your saved HSK 1 reports.</p>
           <ProgressLine label="Vocabulary coverage" value={coverage} max={headwords.length} />
           <div className="split">
             <strong>Tests completed</strong>

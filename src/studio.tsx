@@ -54,8 +54,10 @@ export async function refreshStudio() {
 const lineCount = (lines: Line[]) => lines.filter((l) => hasTake(l.id)).length
 function mistakes() {
   return reviewSet().filter(
-    ([kind, id]) =>
-      kind === 'Listening' || (kind === skill && allLines.some((l) => l.question === id)),
+    ([kind, id, direction]) =>
+      (kind === 'Words' && direction === 'listen') ||
+      kind === 'Listening' ||
+      (kind === skill && allLines.some((l) => l.question === id)),
   )
 }
 function MissLink() {

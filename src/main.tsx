@@ -17,6 +17,7 @@ import { words } from '../public/lessons.js'
 import { wordKey, levels } from '../public/levels.js'
 import { daily, state, search, deck, preferences, day } from '../public/study.js'
 import { reviewSet } from '../public/sessions.js'
+import { mergeNotebook } from '../public/merge.js'
 import { initialize, flush, syncStatus, useServerCopy } from '../public/sync.js'
 
 type Word = (typeof words)[number] & { note?: string; course?: string; week?: string }
@@ -27,7 +28,7 @@ type Attempt = {
   right: boolean
   answer?: number | string
 }
-type Plan = { index: number; plan: [string, string | number][]; score: number }
+type Plan = { index: number; plan: [string, string | number, string?][]; score: number }
 const notebook = state as {
   extra: Word[]
   saved: string[]
@@ -117,10 +118,10 @@ function WordOfDay() {
   )
 }
 function Today() {
-  const [, update] = useState(day)
+  const [, update] = useState(() => Math.floor(Date.now() / 60_000))
   useEffect(() => {
     const check = () => {
-      if (!dialog.open) update(day())
+      if (!dialog.open) update(Math.floor(Date.now() / 60_000))
     }
     const timer = window.setInterval(check, 30000)
     window.addEventListener('focus', check)
@@ -416,7 +417,7 @@ function Sync() {
   return (
     <div role="alert" className="help bad flex flex-wrap justify-center">
       {conflict
-        ? 'Another device saved changes. Export your edits before loading the newer copy.'
+        ? 'These edits overlap or have no shared backup. Download your edits before loading the server copy.'
         : status === 'storage'
           ? 'Device storage unavailable. Export your changes before closing.'
           : status === 'full'
@@ -563,7 +564,7 @@ function App() {
   )
 }
 const root = createRoot(document.getElementById('root')!)
-initialize(state)
+initialize(state, mergeNotebook)
   .then(() => {
     root.render(<App />)
     void refreshStudio()

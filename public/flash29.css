@@ -1,0 +1,135 @@
+.flash-picker {
+  gap: 16px;
+}
+.flash-picker label {
+  min-width: 0;
+}
+.flash-picker select {
+  max-width: 100%;
+}
+.flash-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  background: var(--leaf);
+  color: var(--pine);
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+.flash-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.flash-shortcut {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 6px 10px;
+  background: var(--cream);
+  color: var(--muted);
+  font-size: 13px;
+}
+.flash-shortcut strong {
+  color: var(--pine);
+  font: 560 28px/1 var(--book);
+}
+.flash-shortcut:nth-child(2) strong {
+  color: var(--rust);
+}
+.flash-shortcut:disabled {
+  opacity: 1;
+}
+.flash-shortcut:disabled strong {
+  color: var(--muted);
+}
+.flash-shortcut[aria-pressed='true'],
+.flash-shortcut:hover:not(:disabled) {
+  border-color: var(--pine);
+  background: var(--leaf);
+  color: var(--pine);
+}
+.flash-picker #pool {
+  font-variant-numeric: tabular-nums;
+}
+.flipcard > small:first-of-type {
+  max-width: calc(100% - 76px);
+  text-align: left;
+  line-height: 1.35;
+}
+.flipcard .flash-example summary {
+  padding: 8px 4px;
+}
+.flash-example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin-top: 6px;
+}
+.flash-example-actions .text {
+  min-height: 40px;
+}
+.flash-example .example .py {
+  font-size: 16px;
+  margin-block: 6px;
+}
+.flash-memory {
+  font-variant-numeric: tabular-nums;
+  margin-block: -7px;
+}
+.flash-memory summary {
+  padding-block: 8px;
+  font-size: 13px;
+}
+.flash-history {
+  display: grid;
+  gap: 10px;
+  border-radius: 14px;
+  background: var(--cream);
+  padding: 14px 16px;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.flash-history ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flash-metrics,
+.flash-history li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+}
+.flash-history li {
+  border-top: 1px solid var(--line);
+  padding-block: 8px;
+}
+.flash-history li:last-child {
+  padding-bottom: 0;
+}
+.flash-history strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .flash-picker {
+    gap: 12px;
+  }
+  .flash-shortcut {
+    padding: 10px 4px 8px;
+  }
+  .flash-memory summary {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .flipcard {
+    padding-top: 70px;
+  }
+}

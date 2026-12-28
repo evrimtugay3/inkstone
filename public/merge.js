@@ -1,0 +1,110 @@
+import { wordKey } from './levels.js'
+import { fromLog } from './memory.js'
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const keys = (...maps) => new Set(maps.flatMap((v) => Object.keys(v || {})))
+function pick(base, local, remote) {
+  if (same(local, remote) || same(remote, base)) return local
+  if (same(local, base)) return remote
+  throw new Error('Overlapping edits')
+}
+function entries(base, local, remote, choose = pick) {
+  const out = {}
+  for (const key of keys(base, local, remote)) {
+    if (key in Object.prototype) throw Error('Invalid notebook field')
+    const next = choose(base?.[key], local?.[key], remote?.[key])
+    if (next !== undefined) out[key] = next
+  }
+  return out
+}
+function combine(base = [], local = [], remote = [], key = (x) => x) {
+  const index = (list) => Object.fromEntries(list.map((row) => [key(row), row]))
+  const merged = entries(index(base), index(local), index(remote))
+  return [...new Set([...local, ...remote].map(key))]
+    .filter((k) => Object.hasOwn(merged, k))
+    .map((k) => merged[k])
+}
+
+// Only merge changes against the same acknowledged revision. Never guess which
+// grade, edit, deletion or active exam to keep on overlapping changes.
+export function mergeNotebook(base, local, remote) {
+  if (!base || !local || !remote) return null
+  try {
+    const result = {}
+    for (const k of keys(base, local, remote)) {
+      if (k in Object.prototype) return null
+      const b = base[k],
+        l = local[k],
+        r = remote[k]
+      if (k === 'daily') {
+        result.daily = pick(b?.index ? b : null, l?.index ? l : null, r?.index ? r : null)
+      } else if (k === 'issues') continue
+      else if (k === 'extra') {
+        // A rename can change several related keys. Resolve deletions manually.
+        if (b?.some((w) => [l, r].some((side) => !side?.some((x) => wordKey(x) === wordKey(w)))))
+          return null
+        result[k] = combine(b, l, r, wordKey)
+      } else if (k === 'saved') result[k] = combine(b, l, r)
+      else if (k === 'clips') result[k] = combine(b, l, r, (c) => c.id)
+      else if (k === 'log' || k === 'totals') continue
+      else if (['reviews', 'decks', 'shelf'].includes(k)) result[k] = entries(b, l, r)
+      else result[k] = pick(b, l, r)
+    }
+    const attempts = (copy) => copy.log || []
+    const old = attempts(base)
+    const fresh = (copy) => {
+      const log = attempts(copy)
+      if (same(log, old)) return []
+      // When the log rolls over, use cumulative attempt counts to find the
+      // overlap. Confirm every surviving row before combining either tail.
+      const count = (source) =>
+        source.totals
+          ? Object.values(source.totals).reduce((n, t) => n + t.attempts, 0)
+          : attempts(source).length
+      const added = count(copy) - count(base)
+      const overlap = log.length - added
+      if (
+        added < 1 ||
+        overlap < 0 ||
+        (old.length && !overlap) ||
+        overlap > old.length ||
+        (overlap !== old.length && log.length !== 3000) ||
+        !same(old.slice(old.length - overlap), log.slice(0, overlap))
+      )
+        throw Error('History changed')
+      return log.slice(overlap)
+    }
+    const left = fresh(local),
+      right = fresh(remote)
+    const key = (row) => JSON.stringify([row.kind, row.id])
+    const changed = new Set(left.map(key))
+    if (right.some((row) => changed.has(key(row)))) return null
+    result.log = [...old, ...right, ...left].slice(-3000)
+    const issues = (copy) => copy.issues ?? fromLog(attempts(copy))
+    result.issues = entries(issues(base), issues(local), issues(remote))
+    if (base.totals || local.totals || remote.totals) {
+      const totals = structuredClone(base.totals ?? {})
+      const add = (row) => {
+        const t = (totals[row.date] ??= { attempts: 0, seconds: 0, right: 0 })
+        t.attempts++
+        t.seconds += row.seconds || 0
+        t.right += Number(row.right)
+      }
+      if (!base.totals) old.forEach(add)
+      for (const [copy, delta] of [
+        [local, left],
+        [remote, right],
+      ]) {
+        if (!copy.totals) continue
+        const expected = Object.values(copy.totals).reduce((n, t) => n + t.attempts, 0)
+        const prior = Object.values(totals).reduce((n, t) => n + t.attempts, 0)
+        if (expected !== prior + delta.length) return null
+      }
+      ;[...right, ...left].forEach(add)
+      result.totals = totals
+    }
+    return result
+  } catch {
+    return null
+  }
+}

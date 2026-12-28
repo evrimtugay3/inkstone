@@ -18,7 +18,12 @@ import {
   search,
   shuffle,
   skills,
+  directionLabels,
+  mistakeInfo,
+  reviewedCards,
+  retrievability,
 } from '../public/study.js'
+import { cardAccuracy, focusReview, reviewForecast } from '../public/insights.js'
 import { readings } from '../public/readings.js'
 import { strokes } from '../public/strokes.js'
 import { grammar, pairs, tonePairs } from '../public/material.js'
@@ -567,23 +572,37 @@ function reviewTitle(mode: string, id: string | number) {
   const w = deck().find((v) => wordKey(v) === id)
   return w ? w.hanzi + ' · ' + w.english : id
 }
-function isListeningMistake(kind: string, id: string | number) {
-  return kind === 'Listening' || (kind === testSkill && !!questions.get(String(id))?.audio)
+function directionName(direction = 'read') {
+  return (directionLabels as Record<string, string>)[direction]
+}
+function isListeningMistake([kind, id, direction]: [string, string | number, string?]) {
+  return (
+    kind === 'Listening' ||
+    (kind === 'Words' && direction === 'listen') ||
+    (kind === testSkill && !!questions.get(String(id))?.audio)
+  )
 }
 function Mistakes() {
   const items = reviewSet()
   const audio = 'Listening mistakes'
   const [filter, setFilter] = useState(location.hash.endsWith('/listening') ? audio : 'All')
-  const categories = ['All', ...(items.some(([k,id]) => isListeningMistake(k,id)) ? [audio] : []), ...new Set(items.map(([k]) => k))]
+  const categories = [
+    'All',
+    ...(items.some(isListeningMistake) ? [audio] : []),
+    ...new Set(items.map(([k]) => k)),
+  ]
   const active = categories.includes(filter) ? filter : 'All'
-  const results = items.filter(([kind,id]) => active === 'All' || active === kind || (active === audio && isListeningMistake(kind,id)))
+  const results = items.filter(
+    (item) =>
+      active === 'All' || active === item[0] || (active === audio && isListeningMistake(item)),
+  )
   return (
     <>
       <Back practice />
       <Heading
         label="Targeted review"
         title="Mistake Notebook"
-        text="A correct first try clears the item. Handwriting stays in Progress."
+        text="Answer correctly on the first try to clear a mistake. Each card direction counts separately. Handwriting stays in Progress."
       >
         <button
           disabled={!results.length}
@@ -597,11 +616,12 @@ function Mistakes() {
         <div className="stack">
           <Filter value={active} onChange={setFilter} tabs={categories} />
           <div className="grid list">
-            {results.map(([kind, id]) => {
-              const errors = state.log.filter((a) => a.kind === kind && a.id === id && !a.right)
-              const last = errors.at(-1)!
+            {results.map((item) => {
+              const [kind, id, direction] = item
+              const last = mistakeInfo(kind, id, direction)
+              const count = last?.count ?? 1
               const wrong =
-                kind === 'Tones'
+                kind === 'Tones' && last?.answer
                   ? 'Tone ' + last.answer
                   : kind === 'Confusing words' ||
                       kind === 'Grammar' ||
@@ -609,21 +629,22 @@ function Mistakes() {
                       kind === 'Tone pairs' ||
                       kind === 'Listening' ||
                       kind === testSkill
-                    ? last.answer
+                    ? last?.answer
                     : ''
               return (
                 <button
-                  key={kind + '|' + id}
+                  key={JSON.stringify(item)}
                   className="row"
-                  onClick={() => start([[kind, id]], 'Review mistake')}
+                  onClick={() => start([item], 'Review mistake')}
                 >
                   <span className="grow">
                     <small>
-                      {kind} · {last.date}
+                      {kind === 'Words' ? directionName(direction) : kind}
+                      {last?.date && ' · ' + last.date}
                     </small>
                     <strong>{reviewTitle(kind, id)}</strong>
                     <small>
-                      {errors.length} {errors.length === 1 ? 'miss' : 'misses'}
+                      {count} {count === 1 ? 'miss' : 'misses'}
                       {wrong ? ' · Last choice ' + wrong : ''}
                     </small>
                   </span>
@@ -826,9 +847,138 @@ function duration(seconds: number) {
     ? minutes + 'm ' + (seconds % 60) + 's'
     : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm'
 }
+
+function ReviewForecast({ now }: { now: number }) {
+  const vocabulary = new Map(deck().map((w) => [wordKey(w), w]))
+  const cards = reviewedCards()
+    .filter(
+      ({ id, direction }) => vocabulary.has(id) && (direction !== 'listen' || hasRecording(id)),
+    )
+    .map(({ id, direction, review }) => ({
+      id,
+      direction,
+      due: review.due,
+      recall: retrievability(review, now),
+    }))
+  if (!cards.length)
+    return (
+      <div className="panel forecast-empty">
+        <Glyph name="CalendarDays" />
+        <div className="grow">
+          <h2>Review forecast</h2>
+          <p>Rate your first flashcards to see when to review them over the next seven days.</p>
+        </div>
+        <button className="secondary" data-action="cards">
+          Start flashcards <Icon name="ArrowRight" size={16} />
+        </button>
+      </div>
+    )
+  const { days, due, atRisk, total } = reviewForecast(cards, now)
+  const peak = Math.max(1, ...days.map((d) => d.count))
+  const later = days[0].count - due.length
+  const batch = due.slice(0, 12)
+  return (
+    <section className="panel review-forecast" aria-label="Review forecast">
+      <div className="forecast-main">
+        <div className="forecast-intro">
+          <div className="eyebrow">Review forecast · Next 7 days</div>
+          <h2>
+            {due.length
+              ? due.length + (due.length === 1 ? ' card' : ' cards') + ' due now'
+              : 'All caught up'}
+          </h2>
+          <p>
+            {total} {total === 1 ? 'review' : 'reviews'} scheduled
+            {later ? ' · ' + later + ' later today' : ''}
+          </p>
+          {batch.length > 0 && (
+            <button
+              className="primary"
+              onClick={() =>
+                start(
+                  batch.map(({ id, direction }) => ['Words', id, direction]),
+                  'Due reviews',
+                )
+              }
+            >
+              Review {batch.length} <Icon name="ArrowRight" size={16} />
+            </button>
+          )}
+        </div>
+        <ol className="forecast-days" aria-label="Scheduled card reviews">
+          {days.map(({ date, count }, i) => (
+            <li key={day(date)}>
+              <span className="sr-only">
+                {date.toLocaleDateString('en-US', {
+                  weekday: 'long',
+                  month: 'long',
+                  day: 'numeric',
+                })}{' '}
+                · {count} due
+              </span>
+              <strong aria-hidden="true">{count}</strong>
+              <span
+                className="forecast-bar"
+                aria-hidden="true"
+                style={{
+                  height: Math.max(count ? 6 : 3, (72 * count) / peak),
+                  opacity: count ? 1 : 0.15,
+                }}
+              />
+              <small aria-hidden="true">
+                {i ? date.toLocaleDateString('en-US', { weekday: 'short' }) : 'Today'}
+              </small>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <details className="forecast-detail">
+        <summary>
+          {atRisk.length
+            ? atRisk.length + (atRisk.length === 1 ? ' card at risk' : ' cards at risk')
+            : 'How reviews are counted'}
+        </summary>
+        <p>
+          Today includes overdue cards. Each direction has its own schedule. At-risk cards are due
+          now with estimated recall below 90%. Estimates use your ratings and time since review.
+        </p>
+        {!!atRisk.length && (
+          <div className="forecast-risk">
+            {atRisk.slice(0, 3).map(({ id, direction, recall }) => (
+              <button
+                key={direction + '|' + id}
+                onClick={() => start([['Words', id, direction]], 'At risk')}
+              >
+                <span className="grow">
+                  <span lang="zh-Hans" className="zh">
+                    {vocabulary.get(id)?.hanzi}
+                  </span>
+                  <small>{directionName(direction)}</small>
+                </span>
+                <span className="forecast-recall">{Math.floor((recall ?? 0) * 100)}%</span>
+                <Icon name="ArrowRight" size={16} />
+              </button>
+            ))}
+          </div>
+        )}
+        {atRisk.length > 3 && (
+          <small>Showing the three lowest estimates. Due reviews start with at-risk cards.</small>
+        )}
+      </details>
+    </section>
+  )
+}
+
 export function Progress() {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const interval = window.setInterval(() => tick((v) => v + 1), 60000)
+    return () => window.clearInterval(interval)
+  }, [])
+  const now = Date.now()
   const log = state.log
-  const totals: Record<string, { attempts: number; seconds: number; right: number }> = activityTotals()
+  const totals: Record<string, { attempts: number; seconds: number; right: number }> =
+    activityTotals()
   const [period, setPeriod] = useState('7 days')
   const n = period === '7 days' ? 7 : period === '30 days' ? 30 : 365
   const dateAt = (offset: number) => {
@@ -846,6 +996,7 @@ export function Progress() {
   const week = dates.slice(-7)
   const max = Math.max(1, ...week.map((d) => totals[day(d)]?.attempts || 0))
   const missed = reviewSet()
+  const focus = focusReview(recent, missed)
   const mixups = recent.filter((r) => !r.right && r.kind === 'Tones' && r.answer)
   const swaps = new Map<string, number>()
   for (const m of mixups) {
@@ -882,6 +1033,7 @@ export function Progress() {
         </button>
       </Heading>
       <div className="stack">
+        <ReviewForecast now={now} />
         <Filter tabs={['7 days', '30 days', '1 year']} value={period} onChange={setPeriod} />
         <div className="summary totals text-center">
           <div>
@@ -897,6 +1049,25 @@ export function Progress() {
             <small>First try · {attempts} attempts</small>
           </div>
         </div>
+        {focus && (
+          <article className="panel focus-review">
+            <Glyph name="RotateCcw" color="clay" />
+            <div className="grow">
+              <div className="eyebrow">Focus for practice</div>
+              <h3>{focus.kind === 'Words' ? directionName(focus.direction) : focus.kind}</h3>
+              <p>
+                {focus.right} of {focus.tries} correct on the first try. Lowest accuracy among
+                skills with open mistakes and at least three tries in this period.
+              </p>
+            </div>
+            <button
+              className="secondary"
+              onClick={() => start(focus.items.slice(0, 12), 'Focused review')}
+            >
+              Retry {Math.min(12, focus.items.length)} <Icon name="ArrowRight" size={16} />
+            </button>
+          </article>
+        )}
         <TestStats />
         <div className="grid list">
           <article className="panel stack">
@@ -915,6 +1086,19 @@ export function Progress() {
                     </small>
                   </div>
                   <progress className="track" aria-label={k} max={items.length || 1} value={right} />
+                  {k === 'Words' && items.length > 0 && (
+                    <details className="direction-stats">
+                      <summary>Card directions</summary>
+                      {cardAccuracy(items).map(({ direction, tries, right }) => (
+                        <div key={direction || 'legacy'} className="split">
+                          <span>{direction ? directionName(direction) : 'Direction unknown'}</span>
+                          <small>
+                            {right} / {tries} · {percent(right, tries)}
+                          </small>
+                        </div>
+                      ))}
+                    </details>
+                  )}
                 </div>
               )
             })}

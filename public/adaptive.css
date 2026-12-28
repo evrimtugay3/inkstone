@@ -1,0 +1,147 @@
+.adaptive-link {
+  gap: 16px;
+  padding: 17px 24px;
+}
+.adaptive-calendar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--leaf);
+  flex: none;
+}
+.adaptive-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.adaptive-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.adaptive-meta small {
+  color: var(--pine);
+  font-weight: 550;
+}
+.adaptive-why {
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.adaptive-completion {
+  margin-top: 6px;
+  width: min(100%, 30rem);
+  height: 5px;
+  overflow: hidden;
+  border: 0;
+  background: var(--line);
+  accent-color: var(--pine);
+  border-radius: 99px;
+}
+.adaptive-completion::-webkit-progress-bar {
+  background: var(--line);
+}
+.adaptive-completion::-webkit-progress-value {
+  background: var(--pine);
+  border-radius: 99px;
+}
+.adaptive-focus button:first-child {
+  grid-column: 1 / -1;
+}
+.adaptive-mode {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.adaptive-mode > span:nth-child(2) {
+  flex: 1;
+}
+.adaptive-mode .inline-block {
+  color: var(--pine);
+}
+.adaptive-focus small {
+  margin-top: 7px;
+}
+.adaptive-focus button {
+  min-width: 0;
+}
+.adaptive-limits button {
+  padding-block: 11px;
+  min-height: 44px;
+}
+.adaptive-help {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.adaptive-insight {
+  display: grid;
+  row-gap: 6px;
+}
+.adaptive-insight-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  color: var(--pine);
+}
+.adaptive-preview :is(i, li):nth-child(7) {
+  --segment: #ba889d;
+}
+.adaptive-preview :is(i, li):nth-child(8) {
+  --segment: #7394b4;
+}
+.adaptive-preview :is(i, li):nth-child(9) {
+  --segment: #a48468;
+}
+@media (max-width: 600px) {
+  .adaptive-link {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 8px;
+  }
+  .adaptive-copy {
+    display: contents;
+  }
+  .adaptive-why,
+  .adaptive-completion {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+  .adaptive-meta {
+    flex-direction: column;
+  }
+  .adaptive-link .plan-edit {
+    grid-area: 1/2;
+  }
+  .adaptive-calendar {
+    display: none;
+  }
+  .adaptive-mode {
+    gap: 6px;
+  }
+  .adaptive-focus button:not(:first-child) .adaptive-mode > span:first-child {
+    display: none;
+  }
+  .adaptive-limits {
+    gap: 5px;
+  }
+  .adaptive-help {
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .adaptive-focus {
+    grid-template-columns: 1fr;
+  }
+  .adaptive-limits {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+}

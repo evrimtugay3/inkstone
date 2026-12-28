@@ -91,13 +91,16 @@ test('record applies grades, then resets a missed mastered word for a short retr
   assert.equal(learningStatus('我'), 'New')
   record('Words', '我', true, 'Easy', 14, 'Easy')
   assert.equal(learningStatus('我'), 'Learning')
-  assert.deepEqual(state.reviews['Words|我'], { level: 2, due: new Date(2026, 11, 21).getTime() })
+  assert.equal(state.reviews['Words|我'].level, 2)
+  assert.equal(state.reviews['Words|我'].cards.read.interval, 8)
+  assert.equal(state.reviews['Words|我'].due, new Date(2026, 11, 22, 10).getTime())
   t.mock.timers.setTime(new Date(2026, 11, 21, 10).getTime())
   record('Words', '我', true, 'Easy', 6, 'Easy')
   assert.equal(learningStatus('我'), 'Mastered')
   record('Words', '我', false, 'Again', 7, 'Again')
   assert.equal(learningStatus('我'), 'Learning')
-  assert.deepEqual(state.reviews['Words|我'], { level: 0, due: Date.now() + 600_000 })
+  assert.equal(state.reviews['Words|我'].level, 0)
+  assert.equal(state.reviews['Words|我'].due, Date.now() + 600_000)
 })
 
 test('a legacy log migrates once and counts missing elapsed times as zero', (t) => {

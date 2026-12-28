@@ -1,8 +1,18 @@
 import { catalog } from './glossary.js'
-import { tones } from './audio.js'
-import { grammar } from './material.js'
+import { hasRecording } from './audio.js'
+import { buildPlan } from './adaptive.js'
+import {
+  cardMap,
+  gradeCard,
+  asExercise,
+  issueKey,
+  fromLog,
+  trackIssue,
+  directionLabels,
+} from './memory.js'
+export { cardSchedule, retrievability, directionLabels } from './memory.js'
 import { wordKey, levels } from './levels.js'
-import { words, patterns } from './lessons.js'
+import { words } from './lessons.js'
 import { recognition, recognitionTwo, handwriting } from './chars.js'
 import { enqueue } from './sync.js'
 export function day(date = new Date()) {
@@ -10,8 +20,8 @@ export function day(date = new Date()) {
     .map((v) => String(v).padStart(2, '0'))
     .join('-')
 }
-/** @typedef {{date:string,index:number,plan:[string,string|number][],score:number,settings?:Preferences}} StudyPlan */
-/** @type {{saved:string[],extra:typeof words,reviews:Record<string,{level:number,due:number}>,log:{kind:string,id:string|number,date:string,right:boolean,answer?:string|number,seconds?:number}[],daily:StudyPlan|null,preferences?:Preferences,shelf?:Record<string,{place:number,bookmarked:boolean,finished:boolean,recent:number}>,clips?:{id:string,hanzi:string,pinyin:string,english:string,tokens:string[]}[],tests?:import("./exams.js").TestBook,decks?:Record<string,string[]>,totals?:Record<string,{attempts:number,seconds:number,right:number}>}} */
+/** @typedef {{date:string,index:number,plan:[string,string|number,string?][],score:number,settings?:Preferences}} StudyPlan */
+/** @type {{saved:string[],extra:typeof words,issues?:Record<string,any>,reviews:Record<string,{level:number,due:number,first?:string,cards?:Record<string,any>}>,log:{kind:string,id:string|number,date:string,right:boolean,direction?:string,answer?:string|number,seconds?:number}[],daily:StudyPlan|null,preferences?:Preferences,shelf?:Record<string,{place:number,bookmarked:boolean,finished:boolean,recent:number}>,clips?:{id:string,hanzi:string,pinyin:string,english:string,tokens:string[]}[],tests?:import("./exams.js").TestBook,decks?:Record<string,string[]>,totals?:Record<string,{attempts:number,seconds:number,right:number}>}} */
 export const state = { saved: [], extra: [], reviews: {}, log: [], daily: null }
 export function save() {
   enqueue(state)
@@ -104,12 +114,25 @@ export function record(
   grade = 'Standard',
   persist = true,
   date = day(),
+  direction = undefined,
 ) {
   const key = kind + '|' + id
-  const { level, due } = schedule(state.reviews[key], right ? grade : 'Again')
-  state.reviews[key] = { level, due }
+  const card = kind === 'Words' && (direction || grade !== 'Standard' || state.reviews[key]?.cards)
+  if (card) {
+    direction = Object.hasOwn(directionLabels, direction) ? direction : 'read'
+    state.reviews[key] = gradeCard(
+      state.reviews[key],
+      direction,
+      !right ? 'Again' : grade === 'Standard' ? 'Good' : grade,
+      date,
+    )
+  } else {
+    const { level, due } = schedule(state.reviews[key], right ? grade : 'Again')
+    state.reviews[key] = { level, due }
+  }
   const row = {
     date,
+    ...(card ? { direction } : {}),
     kind,
     id,
     right,
@@ -118,6 +141,8 @@ export function record(
   }
   state.totals = activityTotals()
   addActivity(state.totals, row)
+  state.issues ??= fromLog(state.log)
+  trackIssue(state.issues, row)
   state.log.push(row)
   state.log = state.log.slice(-3000)
   if (state.daily?.index === 0) state.daily = null
@@ -127,17 +152,52 @@ export function learningStatus(hanzi) {
   const review = state.reviews['Words|' + hanzi]
   return !review ? 'New' : review.level >= 4 ? 'Mastered' : 'Learning'
 }
+export function reviewFor(id, direction = 'read') {
+  return cardMap(state.reviews['Words|' + id])[direction]
+}
+export function reviewedCards() {
+  return Object.entries(state.reviews)
+    .filter(([k]) => k.startsWith('Words|'))
+    .flatMap(([k, summary]) =>
+      Object.entries(cardMap(summary)).map(([direction, review]) => ({
+        id: k.slice(6),
+        direction,
+        review,
+      })),
+    )
+}
+export function dueCards(level = preferences().level) {
+  const now = Date.now()
+  return reviewedCards()
+    .filter(
+      ({ id, review, direction }) =>
+        review.due <= now && !(levels[id] > level) && (direction !== 'listen' || hasRecording(id)),
+    )
+    .map(({ id, direction, review }) => ({ id, direction, due: review.due }))
+    .sort((a, b) => a.due - b.due)
+}
+export function remainingNew(settings = preferences()) {
+  const today = day()
+  const used = Object.entries(state.reviews).filter(
+    ([key, r]) => key.startsWith('Words|') && r.first === today,
+  ).length
+  return Math.max(0, (settings.newLimit ?? 10) - used)
+}
+export function mistakeInfo(kind, id, direction = 'read') {
+  return (state.issues ?? fromLog(state.log))[issueKey(kind, id, direction)]
+}
+/** @returns {[string,string|number,string?][]} */
+export function outstanding() {
+  return Object.values(state.issues ?? fromLog(state.log))
+    .reverse()
+    .filter((r) => skills.includes(r.kind) && r.kind !== 'Writing')
+    .map(asExercise)
+}
 export function missesFor(log) {
-  const seen = new Set(),
-    missed = []
-  for (const { kind, id, right } of [...log].reverse()) {
-    if (kind === 'Writing' || !skills.includes(kind)) continue
-    const key = kind + '|' + id
-    if (seen.has(key)) continue
-    seen.add(key)
-    if (!right) missed.push([kind, id])
-  }
-  return missed
+  return Object.values(fromLog(log))
+    .reverse()
+    .filter((r) => skills.includes(r.kind))
+    .map(asExercise)
 }
 export function dueWords(list = deck(), now = Date.now()) {
   const when = (w) => state.reviews['Words|' + wordKey(w)]?.due
@@ -148,13 +208,14 @@ export function dueWords(list = deck(), now = Date.now()) {
   return [...due, ...unseen.sort(savedFirst)]
 }
 export const durations = [5, 10, 15, 20]
-export const focuses = ['Balanced', 'Listening', 'Grammar', 'Vocabulary']
-/** @typedef {{level:number,minutes:number,focus:string}} Preferences */
+export const focuses = ['Balanced', 'Listening', 'Grammar', 'Vocabulary', 'Reading']
+/** @typedef {{level:number,minutes:number,focus:string,newLimit?:number}} Preferences */
 export function validPreferences(value) {
   return (
     !!value &&
     [1, 2].includes(value.level) &&
     durations.includes(value.minutes) &&
+    (value.newLimit === undefined || [0, 3, 5, 10, 15, 20].includes(value.newLimit)) &&
     focuses.includes(value.focus)
   )
 }
@@ -166,15 +227,14 @@ export function preferences() {
 }
 export function setPreferences(value) {
   if (!validPreferences(value)) throw Error('Invalid study plan')
-  state.preferences = { level: value.level, minutes: value.minutes, focus: value.focus }
+  state.preferences = {
+    level: value.level,
+    minutes: value.minutes,
+    focus: value.focus,
+    ...(value.newLimit !== undefined ? { newLimit: value.newLimit } : {}),
+  }
   if (!state.daily?.index) state.daily = null
   save()
-}
-const mixes = {
-  Balanced: ['Tones', 'Sentences', 'Writing', 'Dictation', 'Grammar', 'Writing'],
-  Grammar: ['Grammar', 'Sentences', 'Grammar', 'Sentences', 'Grammar'],
-  Listening: ['Dictation', 'Tones', 'Dictation', 'Dictation', 'Tones'],
-  Vocabulary: ['Dictation', 'Writing'],
 }
 export function planWords(level = preferences().level) {
   return deck().filter((w) => levels[wordKey(w)] === level)
@@ -182,78 +242,29 @@ export function planWords(level = preferences().level) {
 // Keep a daily session stable once started, including its original level and focus.
 /** @returns {StudyPlan} */
 export function createPlan(settings = preferences()) {
-  const { level, minutes, focus } = settings
-  const all = planWords(level)
-  const blocks = minutes / 5
-  const limit = blocks * { Balanced: 5, Listening: 3, Grammar: 3, Vocabulary: 6 }[focus]
-  const cards = dueWords(all).slice(0, limit)
-  const date = day()
-  const offset = Math.floor(Date.parse(date) / 86400000)
-  const rotate = (list) => list.slice(offset % list.length).concat(list.slice(0, offset % list.length))
-  const matches = (text) => cards.filter((w) => text.includes(w.hanzi)).length
-  const eligible = (p) => (p.course === 'HSK 2') === (level === 2)
-  const missed = new Set(missesFor(state.log).map(([kind, id]) => kind + '|' + id))
-  const ranked = (kind, ids, score = () => 0) => {
-    const rank = (id) => Number(missed.has(kind + '|' + id)) * 1000 + score(id)
-    return ids.sort((a, b) => rank(b) - rank(a))
-  }
-  const sentences = ranked(
-    'Sentences',
-    rotate(patterns.flatMap((p, i) => (eligible(p) ? [i] : []))),
-    (i) => matches(patterns[i].tokens),
+  return buildPlan(
+    settings,
+    day(),
+    deck(),
+    state,
+    outstanding(),
+    dueCards(settings.level),
+    remainingNew(settings),
   )
-  const grammarPool = grammar.filter(([id]) => id.startsWith('l2-') === (level === 2))
-  const lessons = ranked('Grammar', rotate(grammarPool.map(([id]) => id)), (id) =>
-    matches(grammarPool.find((row) => row[0] === id)[8]),
-  )
-  const sounds = { 学: 'xue2', 好: 'hao3', 是: 'shi4', 书: 'shu1', 水: 'shui3', 文: 'wen2' }
-  const linked = cards.filter((w) => patterns[sentences[0]]?.tokens.includes(w.hanzi))
-  const glyphs = (list) => list.flatMap((w) => [...w.hanzi])
-  const script = level === 2 ? recognitionTwo : recognition
-  const target = new Set(script)
-  const pools = {
-    Tones: ranked('Tones', [
-      ...new Set([
-        ...glyphs(cards)
-          .map((c) => sounds[c])
-          .filter(Boolean),
-        ...rotate(tones.flatMap((tone) => [1, 2, 3, 4].map((n) => tone + n))),
-      ]),
-    ]),
-    Sentences: sentences,
-    Grammar: lessons,
-    Writing: [
-      ...new Set(
-        [...glyphs(linked), ...glyphs(cards), ...rotate([...script])].filter((c) => target.has(c)),
-      ),
-    ],
-    Dictation: ranked('Dictation', [...new Set([...cards, ...rotate(all)].map(wordKey))]),
-  }
-  // When nothing is due, spend the extra time on skills without moving a future review.
-  const plan = cards.map((w) => ['Words', wordKey(w)])
-  const mix =
-    focus === 'Balanced' && level === 2
-      ? ['Dictation', 'Grammar', 'Writing', 'Tones', 'Sentences', 'Grammar']
-      : mixes[focus]
-  // A short balanced plan still has room for a missed skill, even when
-  // the default three exercises for this level would leave that skill out.
-  const retry = (kind) => missed.has(kind + '|' + pools[kind][0])
-  const cycle =
-    focus === 'Balanced'
-      ? [...new Set(mix)].sort((a, b) => Number(retry(b)) - Number(retry(a))).concat(mix.slice(5))
-      : mix
-  let step = 0
-  while (plan.length < blocks * 8) {
-    const kind = cycle[step++ % cycle.length]
-    const id = pools[kind].shift()
-    if (id !== undefined) plan.push([kind, id])
-    if (step > blocks * 8 * cycle.length) break
-  }
-  return { date, index: 0, plan, score: 0, settings: { ...settings } }
 }
+// Refresh unstarted plans as short-term reviews come due. Never reorder an active session.
+let preview, previewMinute
 export function daily() {
-  if (state.daily?.date !== day() || (!state.daily.index && !state.daily.settings))
+  const minute = Math.floor(Date.now() / 60000)
+  if (
+    state.daily?.date !== day() ||
+    (!state.daily.index &&
+      (!state.daily.settings || preview !== state.daily || previewMinute !== minute))
+  ) {
     state.daily = createPlan()
+    preview = state.daily
+    previewMinute = minute
+  }
   return state.daily
 }
 export function normalize(s) {

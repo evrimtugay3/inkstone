@@ -5,7 +5,7 @@ import { formatFor, paperNumber, partFor, score } from './exams.js'
  * @param {import('./exams.js').Run[]} history Completed reports, newest first.
  */
 export function readiness(history) {
-  const reports = history.slice(0, 30).filter((r) => r.ended && formatFor(r.paper).level === 1)
+  const reports = history.filter((r) => r.ended && formatFor(r.paper).level === 1).slice(0, 30)
   const full = reports.filter((r) => r.scope === 'full')
   const sample = full.slice(0, 5)
   const completed = new Set(full.filter((r) => !r.mix).map((r) => paperNumber(r.paper)))
@@ -43,7 +43,9 @@ export function readiness(history) {
   const reading = estimate('reading')
   const weakest = rows
     .filter((p) => p.correct < p.total)
-    .sort((a, b) => a.correct / a.total - b.correct / b.total || b.total - a.total || a.part - b.part)
+    .sort(
+      (a, b) => a.correct / a.total - b.correct / b.total || b.total - a.total || a.part - b.part,
+    )
     .slice(0, 3)
     .map((p) => ({ ...p, percent: Math.round((100 * p.correct) / p.total) }))
 

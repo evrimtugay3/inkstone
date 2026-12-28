@@ -1,3 +1,4 @@
+import { validMemory, moveWord } from './memory.js'
 import { validTests } from './exams.js'
 import { validCollection } from './collection.js'
 import { catalog as words, examples } from './glossary.js'
@@ -36,7 +37,13 @@ import { start, writing, reviewSet } from './sessions.js'
 import { showGuide } from './guide.js'
 import { picker } from './flash.js'
 import { chooseDictation, toneLab, modes } from './drills.js'
-import { signOut, setOffline, offlineEnabled, downloadLocalCopy } from './sync.js'
+import {
+  signOut,
+  setOffline,
+  offlineEnabled,
+  offlineDescription,
+  downloadLocalCopy,
+} from './sync.js'
 import { levels, wordKey } from './levels.js'
 function lookup(value = '') {
   return `<label class="lookup">${icon('Search', 20)}<input autocomplete="off" aria-label="Search vocabulary" type="search" id="search" placeholder="Hanzi, pinyin or English" value="${esc(value)}"></label>`
@@ -174,7 +181,7 @@ function edit(id) {
             cancel: () => edit(id),
             confirm: () => {
               state.extra.splice(state.extra.indexOf(w), 1)
-              if (!original) forget(w.hanzi)
+              if (!original) moveWord(state, w.hanzi, null)
               save()
               dialog.close()
             },
@@ -200,12 +207,11 @@ function edit(id) {
     if (deck().some((x) => x !== w && wordKey(x) === wordKey(next)))
       return toast('This word is already in your notebook.')
     next.topic =
-      [next.course, next.week ? 'Week ' + next.week : ''].filter(Boolean).join(' · ') || 'Class notes'
+      [next.course, next.week ? 'Week ' + next.week : ''].filter(Boolean).join(' · ') ||
+      'Class notes'
     if (personal) {
       if (w.hanzi !== next.hanzi) {
-        const keep = state.saved.includes(wordKey(w))
-        forget(w.hanzi)
-        if (keep) state.saved.push(wordKey(next))
+        moveWord(state, wordKey(w), wordKey(next))
       }
       Object.assign(w, next)
     } else state.extra.unshift(next)
@@ -217,16 +223,9 @@ function edit(id) {
     location.hash = 'notebook'
   }
 }
-function forget(h) {
-  state.saved = state.saved.filter((t) => t !== h)
-  delete state.reviews['Words|' + h]
-  delete state.reviews['Dictation|' + h]
-  for (const [k, list] of Object.entries(state.decks || {}))
-    state.decks[k] = list.filter((t) => t !== h)
-  state.log = state.log.filter((r) => !['Words', 'Dictation'].includes(r.kind) || r.id !== h)
-  if (state.daily?.plan.some(([k, id]) => k === 'Words' && id === h)) state.daily = null
-}
 function activity() {
+  const size = new Blob([JSON.stringify(state)]).size
+  const usage = Math.min(100, Math.ceil((size / (4 * 1024 * 1024)) * 100))
   const today = state.log.filter((r) => r.date === day())
   const scores = skills
     .map((k) => {
@@ -247,13 +246,13 @@ function activity() {
     <a class="secondary" href="#today/plan">Study plan</a>
     <section class="left stack offline-settings">
       <h3>Offline study</h3>
-      <p class="small">Keep lessons, illustrated books, the dictionary, audio and progress on this device. Only use this on a private device. Anyone using this browser can open the saved notebook offline.</p>
+      <p class="small">The first download includes about 37 MB of lessons, books, audio and dictionary data, plus any released Studio takes. Use a private device. Anyone using this browser profile can open the saved notebook offline.</p>
       ${btn('offline', offlineEnabled() ? 'Remove offline copy' : icon('Download', 16) + ' Download for offline use', 'secondary', 'id="offline"')}
-      <small id="offline-note" role="status">${offlineEnabled() ? 'Available offline until your session expires. Changes sync when you reconnect.' : ''}</small>
+      <small id="offline-note" role="status">${offlineEnabled() ? esc(offlineDescription()) : ''}</small>
     </section>
     <details class="left"><summary>First tries today</summary><div class="stack">${scores}</div></details>
     ${swaps.length ? '<p class="help">Last tone mix-up · You heard tone ' + esc(swaps.at(-1).id.slice(-1)) + ' and picked tone ' + esc(swaps.at(-1).answer) + '.</p>' : ''}
-    <p class="small">Progress syncs across signed-in devices. Keep your access key private.</p>
+    <p class="small">Notebook · ${(size / 1048576).toFixed(2)} of 4 MiB used. ${usage >= 85 ? 'Back up your changes before adding more material.' : 'Progress syncs across signed-in devices.'}</p>
     <div class="control">${btn('backup', icon('Download', 16) + 'Export data', 'secondary')}${btn('restore', icon('Upload', 16) + 'Import data', 'secondary')}</div><input type="file" accept=".json" id="file" hidden>
     ${location.protocol.startsWith('http') ? btn('logout', icon('LogOut', 16) + 'Sign out', 'text') : ''}`,
   )
@@ -286,6 +285,7 @@ function activity() {
             ),
         ) ||
         !Array.isArray(obj.log) ||
+        !validMemory(obj, skills) ||
         !obj.log.every(
           (r) =>
             r &&
@@ -297,7 +297,8 @@ function activity() {
         !obj.reviews ||
         typeof obj.reviews !== 'object' ||
         !Object.values(obj.reviews).every(
-          (x) => Number.isInteger(x.level) && x.level >= 0 && x.level <= 6 && Number.isFinite(x.due),
+          (x) =>
+            Number.isInteger(x.level) && x.level >= 0 && x.level <= 6 && Number.isFinite(x.due),
         )
       )
         throw Error()
@@ -320,7 +321,9 @@ function activity() {
           !Object.entries(obj.totals).every(
             ([key, row]) =>
               /^\d{4}-\d\d-\d\d$/.test(key) &&
-              [row.attempts, row.seconds, row.right].every((n) => Number.isSafeInteger(n) && n >= 0),
+              [row.attempts, row.seconds, row.right].every(
+                (n) => Number.isSafeInteger(n) && n >= 0,
+              ),
           ))
       )
         throw Error()
@@ -340,7 +343,9 @@ function activity() {
       )
         throw Error()
       if (
-        obj.extra.some((w) => ['week', 'course'].some((k) => w[k] != null && typeof w[k] !== 'string'))
+        obj.extra.some((w) =>
+          ['week', 'course'].some((k) => w[k] != null && typeof w[k] !== 'string'),
+        )
       )
         throw Error()
       if (obj.log.some((r) => r.kind === 'Tones' && typeof r.id !== 'string')) throw Error()
@@ -351,6 +356,7 @@ function activity() {
         {
           confirm: () => {
             for (const key of ['extra', 'reviews', 'saved', 'log']) state[key] = obj[key]
+            state.issues = obj.issues
             state.decks = obj.decks || {}
             state.shelf = obj.shelf || {}
             state.clips = obj.clips || []
@@ -371,11 +377,11 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.8</h2>
+    `<div class="stack left about"><h2>Inkstone 2.9</h2>
     <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Exam playback uses full recordings when available and word clips for remaining lines. Listening sets use complete spoken lines.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
     <p>Independent Mandarin study. The Library includes original readings and licensed editions. Open a book’s credits for its source and terms. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>
-    <p>Flashcard intervals depend on your rating and history. Missed words return in 10 minutes. Find unresolved items in the Mistake Notebook. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>
+    <p>Each flashcard direction uses <a href="/vendor/fsrs.LICENSE.txt" target="_blank" rel="noreferrer">FSRS</a> to schedule practice from your ratings. Recall percentages are estimates. Again schedules a ten-minute retry. Find unresolved items in the Mistake Notebook. For personal words, pronunciation depends on a Mandarin voice installed on your device.</p>
     <p>Pronunciation recordings from <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noreferrer">Audio-CMN</a> (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. The 你好 recording is by <a href="https://commons.wikimedia.org/wiki/File:Zh_n%C7%90_h%C7%8Eo.ogg" target="_blank" rel="noreferrer">Sjors Provoost</a> (CC BY-SA 3.0).</p>
     <p>Listening sets include AISHELL-3 speakers, Wen-Hua Teng’s Chinese Dialogues and stories narrated by Zhuo Sun. <a href="/VOICES.md" target="_blank" rel="noreferrer">Recording credits and licenses</a></p>
     <p><a href="/AUDIO.md" target="_blank" rel="noreferrer">Course audio credits</a> · <a href="/PRONUNCIATION.md" target="_blank" rel="noreferrer">Library vocabulary audio</a></p><p>Reading sources · <a href="/BOOKS.md" target="_blank" rel="noreferrer">Storybooks Canada</a> · <a href="/DAILY.md" target="_blank" rel="noreferrer">LIDA Stories</a> · <a href="/CULTURE.md" target="_blank" rel="noreferrer">Chinese culture</a></p><p>Handwriting uses <a href="https://hanziwriter.org/" target="_blank" rel="noreferrer">Hanzi Writer</a> with Make Me a Hanzi stroke data. Icons by Lucide. Type set in Newsreader and DM Sans.</p></div>`,
@@ -407,11 +413,11 @@ register({
       ? 'Downloading audio and lessons. Keep this window open.'
       : 'Removing offline data…'
     try {
-      await setOffline(enabled)
+      await setOffline(enabled, (pct) => {
+        msg.textContent = 'Downloading study materials · ' + Math.round(pct) + '%'
+      })
       b.textContent = offlineEnabled() ? 'Remove offline copy' : 'Download for offline use'
-      msg.textContent = offlineEnabled()
-        ? 'Available offline until your session expires. Changes sync when you reconnect.'
-        : 'Offline copy removed.'
+      msg.textContent = offlineEnabled() ? offlineDescription() : 'Offline copy removed.'
     } catch (error) {
       msg.textContent = error.message
     } finally {

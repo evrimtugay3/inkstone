@@ -1,0 +1,154 @@
+.review-forecast,
+.forecast-empty {
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--leaf) 58%, var(--paper)),
+    var(--paper)
+  );
+}
+.forecast-empty,
+.focus-review {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.forecast-empty h2 {
+  margin-bottom: 5px;
+}
+.focus-review h3 {
+  margin: 5px 0;
+}
+.forecast-empty button,
+.focus-review button {
+  flex: none;
+}
+.forecast-main {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1.25fr);
+  align-items: center;
+  gap: 28px;
+}
+.forecast-main h2 {
+  margin: 9px 0 3px;
+}
+.forecast-main .primary {
+  margin-top: 14px;
+}
+.review-forecast p,
+.forecast-empty p,
+.focus-review p {
+  font-size: 14px;
+}
+.forecast-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.forecast-days li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.forecast-days li:first-child :is(strong, small) {
+  color: var(--pine);
+  font-weight: 700;
+}
+.forecast-bar {
+  width: min(65%, 42px);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pine) 57%, var(--leaf));
+}
+.forecast-days li:first-child .forecast-bar {
+  background: var(--pine);
+}
+.forecast-detail {
+  margin: 16px 0 -10px;
+  border-top: 1px solid var(--line);
+}
+.forecast-detail summary,
+.direction-stats summary {
+  padding: 13px 0 10px;
+  cursor: pointer;
+  color: var(--pine);
+  font-weight: 600;
+  font-size: 14px;
+}
+.direction-stats {
+  font-size: 14px;
+}
+.direction-stats summary {
+  padding: 10px 0;
+}
+.direction-stats .split {
+  border-top: 1px solid var(--line);
+  padding: 7px 0;
+}
+.direction-stats small {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.forecast-detail[open] {
+  margin-bottom: 0;
+}
+.forecast-risk {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 14px;
+}
+.forecast-risk button {
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.forecast-risk button:hover {
+  border-color: var(--pine);
+}
+.forecast-risk .zh {
+  font-size: 22px;
+}
+.forecast-risk small {
+  display: block;
+}
+.forecast-recall {
+  font-weight: 650;
+  color: var(--rust);
+}
+.forecast-risk + small {
+  display: block;
+  margin-top: 10px;
+}
+@media (max-width: 860px) {
+  .forecast-risk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .forecast-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .forecast-empty,
+  .focus-review {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .forecast-empty .glyph,
+  .focus-review .glyph {
+    display: none;
+  }
+  .forecast-days small,
+  .forecast-days strong {
+    font-size: 12px;
+  }
+}

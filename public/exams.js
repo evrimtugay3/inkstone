@@ -136,7 +136,8 @@ const catalog = [
 ]
 export const formatFor = (paper) => catalog[paper].fmt
 export const paperNumber = (paper) => catalog[paper].number
-export const paperIds = (level) => catalog.flatMap((entry, i) => (entry.fmt.level === level ? [i] : []))
+export const paperIds = (level) =>
+  catalog.flatMap((entry, i) => (entry.fmt.level === level ? [i] : []))
 export const partFor = (q) => formatFor(q.paper).groups[q.part]
 function buildPaper(items, paper) {
   const fmt = formatFor(paper)
@@ -237,7 +238,9 @@ function phases(paper, scope, reviewClock) {
   const review = fmt === two || reviewClock
   return fmt.sections.flatMap((s, i) => {
     const regular = { ...s, transfer: false }
-    return i === 0 && review ? [regular, { ...s, transfer: true, minutes: fmt.transfer }] : [regular]
+    return i === 0 && review
+      ? [regular, { ...s, transfer: true, minutes: fmt.transfer }]
+      : [regular]
   })
 }
 function timeline(run) {
@@ -284,7 +287,8 @@ export function advance(run, now = Date.now(), submit = false) {
 }
 export function validAnswer(q, value) {
   if (value === null) return true
-  if (q.clue) return typeof value === 'string' && (/^\p{Script=Han}$/u.test(value) || validInk(value))
+  if (q.clue)
+    return typeof value === 'string' && (/^\p{Script=Han}$/u.test(value) || validInk(value))
   return Number.isInteger(value) && value >= 0 && value < q.choices.length
 }
 export function isCorrect(q, value) {
@@ -304,7 +308,12 @@ export function score(run) {
   const rows = indices(run.scope, run.paper).map((i) => {
     const question = questionAt(run, i),
       answer = run.answers[i]
-    return { question, answer, right: isCorrect(question, answer), flagged: run.flagged.includes(i) }
+    return {
+      question,
+      answer,
+      right: isCorrect(question, answer),
+      flagged: run.flagged.includes(i),
+    }
   })
   const correct = rows.filter((r) => r.right).length,
     skipped = rows.filter((r) => r.answer === null).length
@@ -372,7 +381,8 @@ function validRun(r, done) {
     const { steps, index } = timeline(r)
     if (index < 0 || r.ended > r.deadline || (done && index !== steps.length - 1)) return false
     const start = r.deadline - steps[index].minutes * 60000
-    const maxStart = r.started + steps.slice(0, index).reduce((sum, s) => sum + s.minutes * 60000, 0)
+    const maxStart =
+      r.started + steps.slice(0, index).reduce((sum, s) => sum + s.minutes * 60000, 0)
     if (start < r.started || start > maxStart || (done && r.ended < start)) return false
     allowed = allowed.filter((i) => i < steps[index].first + steps[index].count)
   }
@@ -389,12 +399,28 @@ function validRun(r, done) {
     r.activeMs.every((v, i) => integer(v, ok.has(i) ? 300000 : 0))
   )
 }
+// Keep the newest 30 per level, reserving up to five places for the latest
+// full papers so repeated short drills cannot erase a readiness estimate.
+export function retainReports(history) {
+  const keep = new Set()
+  for (const level of [1, 2]) {
+    const reports = history.filter((r) => formatFor(r.paper).level === level)
+    const reserved = new Set(reports.filter((r) => r.scope === 'full').slice(0, 5))
+    for (const r of reports) {
+      if (reserved.size === 30) break
+      reserved.add(r)
+    }
+    for (const r of reserved) keep.add(r)
+  }
+  return history.filter((r) => keep.has(r))
+}
 export function validTests(book) {
   if (book == null) return true
   if (
     !Array.isArray(book.history) ||
-    book.history.length > 30 ||
-    !book.history.every((r) => validRun(r, true))
+    book.history.length > 60 ||
+    !book.history.every((r) => validRun(r, true)) ||
+    retainReports(book.history).length !== book.history.length
   )
     return false
   if (book.current !== null && !validRun(book.current, false)) return false

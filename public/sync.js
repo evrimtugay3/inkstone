@@ -16,6 +16,8 @@ let version = 0,
   defaults,
   known = '',
   status = ''
+let merger,
+  canMerge = true
 let active = false,
   trusted = false,
   storageError = false
@@ -26,6 +28,31 @@ let until = 0,
 
 export const syncStatus = () => (storageError && status !== 'conflict' ? 'storage' : status)
 export const offlineEnabled = () => trusted
+const checkKey = 'inkstone.library.updated'
+function updatedLibrary() {
+  try {
+    localStorage.setItem(checkKey, JSON.stringify([notebook, Date.now()]))
+  } catch {}
+}
+export function offlineDescription() {
+  let checked = ''
+  try {
+    const [owner, time] = JSON.parse(localStorage.getItem(checkKey) || '[]')
+    if (owner === notebook && Number.isFinite(time))
+      checked =
+        ' Last updated ' +
+        new Date(time).toLocaleString('en-GB', {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }) +
+        '.'
+  } catch {}
+  return (
+    'Available offline until your session expires.' + checked + ' Changes sync when you reconnect.'
+  )
+}
 function signal(value = status) {
   status = value
   document.dispatchEvent(new Event('sync'))
@@ -80,6 +107,7 @@ function bindOwner(id, previous) {
   if (!shared) return
   if (old !== id) {
     localStorage.removeItem(offlineKey)
+    localStorage.removeItem(checkKey)
     try {
       sessionStorage.removeItem(pendingKey)
     } catch {}
@@ -134,19 +162,33 @@ function replica(value) {
 }
 
 function snapshot() {
-  return { version, data: JSON.parse(latest ?? known), dirty: !!latest, until }
+  return {
+    version,
+    data: JSON.parse(latest ?? known),
+    dirty: !!latest,
+    until,
+    ...(latest && canMerge ? { base: JSON.parse(known) } : {}),
+  }
 }
 function remember() {
   if (!active || !current()) return
   try {
-    if (latest)
-      sessionStorage.setItem(
-        pendingKey,
-        JSON.stringify({ notebook, version, data: JSON.parse(latest) }),
-      )
+    if (latest) sessionStorage.setItem(pendingKey, JSON.stringify({ notebook, ...snapshot() }))
     else sessionStorage.removeItem(pendingKey)
   } catch {
-    /* an opted-in device also has IndexedDB */
+    // Large notebooks may only fit one copy in session storage.
+    try {
+      if (latest)
+        sessionStorage.setItem(
+          pendingKey,
+          JSON.stringify({ notebook, version, data: JSON.parse(latest) }),
+        )
+    } catch {
+      if (!trusted) {
+        storageError = true
+        signal()
+      }
+    }
   }
   if (!trusted) return
   replica(snapshot()).then(
@@ -163,7 +205,7 @@ function remember() {
   )
 }
 
-async function worker(command) {
+async function worker(command, progress = undefined) {
   if (!navigator.serviceWorker)
     throw Error('Offline study needs a browser with service worker support.')
   const registration = await navigator.serviceWorker.getRegistration()
@@ -174,7 +216,7 @@ async function worker(command) {
   const { active: sw } = await navigator.serviceWorker.ready
   await new Promise((resolve, reject) => {
     const pair = new MessageChannel()
-    const timer = setTimeout(() => finish(false), 120000)
+    let timer = setTimeout(() => finish(false), 120000)
     function finish(ok) {
       clearTimeout(timer)
       pair.port1.close()
@@ -184,8 +226,14 @@ async function worker(command) {
           Error('Could not update offline study. Check your connection and available storage.'),
         )
     }
-    pair.port1.onmessage = (e) => finish(e.data.ok)
-    sw.postMessage({ inkstone: command }, [pair.port2])
+    pair.port1.onmessage = (e) => {
+      if (Number.isFinite(e.data.progress)) {
+        clearTimeout(timer)
+        timer = setTimeout(() => finish(false), 120000)
+        progress?.(e.data.progress)
+      } else finish(e.data.ok)
+    }
+    sw.postMessage({ inkstone: command, progress: !!progress }, [pair.port2])
   })
 }
 
@@ -194,10 +242,11 @@ async function forgetDevice() {
   trusted = false
   storageError = false
   localStorage.removeItem(offlineKey)
+  localStorage.removeItem(checkKey)
   await Promise.all([replica(null), worker('disable')])
   signal()
 }
-export async function setOffline(enabled) {
+export async function setOffline(enabled, progress) {
   checkOwner()
   if (trusted === enabled) return
   if (!active || !(await flush())) throw Error('Sync your changes before updating offline study.')
@@ -206,11 +255,12 @@ export async function setOffline(enabled) {
   if (!shared || !window.isSecureContext || !navigator.serviceWorker || !window.indexedDB)
     throw Error('This browser cannot store an offline copy.')
   try {
-    await worker('enable')
+    await worker('enable', progress)
     if (!active) throw Error('Signed out')
     await replica(snapshot())
     checkOwner()
     localStorage.setItem(offlineKey, notebook)
+    updatedLibrary()
     trusted = true
     remember()
     signal()
@@ -290,7 +340,10 @@ export function connectLibrary() {
   const attempt = ++refreshId
   worker('enable').then(
     () => {
-      if (active && trusted && attempt === refreshId && storageError) remember()
+      if (active && trusted && attempt === refreshId && current()) {
+        updatedLibrary()
+        if (storageError) remember()
+      }
     },
     () => {
       if (active && trusted && attempt === refreshId && navigator.onLine) {
@@ -311,7 +364,29 @@ function replaceData(data) {
   }
 }
 
-export async function initialize(state) {
+// Preserve references to any open local exercise while incorporating independent edits.
+function integrate(server) {
+  if (!merger || !canMerge || !latest || server.version <= version || !server.data) return false
+  const merged = merger(JSON.parse(known), JSON.parse(latest), server.data)
+  if (!merged) return false
+  for (const key of Object.keys(merged)) {
+    if (JSON.stringify(merged[key]) === JSON.stringify(target[key])) merged[key] = target[key]
+  }
+  if (merged.extra && target.extra) {
+    const existing = new Map(target.extra.map((w) => [JSON.stringify(w), w]))
+    merged.extra = merged.extra.map((w) => existing.get(JSON.stringify(w)) ?? w)
+  }
+  replaceData(merged)
+  version = server.version
+  known = JSON.stringify(server.data)
+  latest = JSON.stringify(target)
+  remember()
+  document.dispatchEvent(new Event('refresh'))
+  return true
+}
+/** @param {any} state @param {((base:any,local:any,remote:any)=>any)=} merge */
+export async function initialize(state, merge = undefined) {
+  merger = merge
   target = state
   defaults = JSON.stringify(state)
   // Unlabelled v1/v2 state cannot be safely attributed, even with a matching
@@ -374,7 +449,9 @@ export async function initialize(state) {
     replaceData(pending.data)
     latest = JSON.stringify(target)
     version = pending.version
-    if (remote && version !== remote.version) signal('conflict')
+    if (pending.base) known = JSON.stringify(pending.base)
+    else canMerge = !!remote && version === remote.version
+    if (remote && version !== remote.version && !integrate(remote)) signal('conflict')
   }
   remember()
   if (!remote) signal('offline')
@@ -446,6 +523,7 @@ export function enqueue(state) {
 async function send() {
   signal('saving')
   try {
+    let merges = 0
     while (latest && active) {
       checkOwner()
       const data = latest
@@ -461,6 +539,7 @@ async function send() {
       if (r.status === 409) {
         const server = await read()
         if (JSON.stringify(server.data) !== data) {
+          if (++merges <= 2 && integrate(server)) continue
           signal('conflict')
           return false
         }
@@ -472,6 +551,7 @@ async function send() {
       } else version = (await r.json()).version
       checkOwner()
       known = data
+      canMerge = true
       if (latest === data) latest = null
       remember()
     }

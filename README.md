@@ -6,13 +6,23 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library.png) and [sentence breakdown](docs/translate.png).
 
+## Adaptive study in Inkstone 2.9
+
+Open **Today → [Edit plan](docs/adaptive-plan.png)** to choose a level, duration and focus. Listening includes human recordings, dictation and tones. Reading brings Library comprehension checks into the session. Balanced rotates skills and looks at up to 16 recent first tries per skill in the last 120 attempts. After four tries, a skill below 80% can get extra practice. The preview shows the mix before you save.
+
+- **Daily reviews** include due cards from earlier levels and your own notebook. Today and Daily mix share a limit of 10 new words by default. Choose 0, 3, 5, 10, 15 or 20. Manual decks remain available, and learning a new word there counts toward the shared limit. A started plan keeps its place and settings for the day.
+- **[Flashcards](docs/flashcards-29.png)** track Chinese to English, English to Chinese, listening to meaning, Chinese to Pinyin and Pinyin to Chinese independently. Mixed sessions select a direction per card. Reveal the answer to see the next interval for each grade. Expand an example for optional Pinyin or the review summary for the five most recent ratings. [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) runs locally with a target retention of 90% and a ten-minute retry. [License notices](public/vendor/fsrs.LICENSE.txt) ship with the app.
+- **[Progress](docs/review-forecast.png)** shows seven calendar days of reviews. Today includes overdue cards. At-risk cards are due with estimated recall below 90%. A practice suggestion uses unresolved mistakes and first tries during the selected period. Screenshots use simulated study data.
+- **Mistake Notebook** keeps unresolved items independently of the 3,000-attempt activity window. The same card direction must succeed to clear a miss. Handwriting stays in Progress. Correcting a personal word preserves its reviews, deck membership and study history.
+- **Existing notebooks** keep legacy due dates in the Chinese-to-English direction. Older attempts with no recorded direction appear separately in the accuracy breakdown. New ratings start recall estimates. Expired log entries that were already gone before the upgrade cannot be recovered.
+
 ## Studying
 
-- **Today** starts with a five-minute balanced HSK 1 session. Open **Edit plan** to choose HSK 1 or 2, set a goal of 5, 10, 15 or 20 minutes and focus on listening, grammar or vocabulary. The preview updates as you choose. Due reviews come first, followed by saved and unseen words at your level. Practice draws on recent mistakes and the session’s vocabulary. Your choices and place sync across devices. Once you answer the first question, plan changes take effect the following day.
+- **Today** starts with a five-minute balanced HSK 1 session. Open **Edit plan** to choose HSK 1 or 2, set a goal of 5, 10, 15 or 20 minutes and focus on listening, reading, grammar or vocabulary. The preview updates as you choose. Due reviews come first, followed by saved and unseen words at your level. Practice draws on recent mistakes and the session’s vocabulary. Your choices and place sync across devices. Once you answer the first question, plan changes take effect the following day.
 - **Learn** groups vocabulary into 28 HSK 1 topics and 16 HSK 2 topics. Explore 89 grammar lessons and five introductory study guides. The HSK 2 course links to 55 grammar lessons, 42 sentence-building exercises, dialogues and handwriting practice. Hide Pinyin or meanings, play a list, bookmark words or save your selection as a deck.
 - **Library** offers 75 readings, from short HSK dialogues to illustrated stories with Mandarin narration. Return to a bookmarked line, preview words, save a sentence or check your understanding with three questions per book.
 - **Translate** matches Chinese and English course examples and beginner sentence patterns. For unfamiliar Chinese it segments the text and shows individual definitions. Look up simplified or traditional characters, English words, or Pinyin with or without tones. The dictionary loads locally when first used. Input stays in the browser. Saving a word or sentence adds it to the synced notebook.
-- **Practice** offers six flashcard directions, single and paired tones, dictation, stroke order and sentence building. Confusing words compares 15 pairs of similar characters and 10 pairs of words in context. Flashcards put the translation first. Use Space to reveal and 1–4 to rate. After revealing, swipe left for Again or right for Good. Again schedules a ten-minute retry. Hard, Good and Easy use the card’s review history.
+- **Practice** offers five flashcard directions and a mixed mode, single and paired tones, dictation, stroke order and sentence building. Confusing words compares 15 pairs of similar characters and 10 pairs of words in context. Flashcards put the translation first. Use Space to reveal and 1–4 to rate. After revealing, swipe left for Again or right for Good. Again schedules a ten-minute retry. Hard, Good and Easy use the card’s review history.
 - **Mistake Notebook** groups unresolved misses by skill. A successful first try clears the item. Pen exercises, including handwritten dictation, count toward writing statistics only.
 - **Notebook** supports simplified and traditional characters, Pinyin and English search. Add examples and class notes or create a new deck from your results. Open Saved sentences to rebuild a line from its words.
 - **Progress** shows active study time, first tries by skill, difficult topics, HSK coverage and a year of activity. Skill details use the most recent 3,000 attempts. Daily totals persist independently. Active time starts with v2 and counts the time a completed question was visible, capped at five minutes per question.
@@ -77,7 +87,7 @@ Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a f
 
 **[Random mock exam](docs/hsk1-random.png)** draws 40 questions from the same 400, five per part. It keeps shared choice banks together, favors topics and words that are underrepresented in that mix, and gives recent questions lower priority. The notebook saves the exact selection and order. Answer review and retries use the original question IDs. A random attempt does not mark any numbered paper as completed.
 
-**[Exam readiness](docs/hsk1-readiness.png)** estimates a score out of 200 from up to five recent full HSK 1 exams. It includes timed, self-paced and random exams. Only the first encounter with each question in that sample counts. Skipped answers count as misses, and each of the four parts in a skill carries equal weight. Choose a weaker part to practice it. The vocabulary and completed paper counters use the last 30 reports across both levels. Coverage measures which focus words you have answered questions about, regardless of accuracy. Search **Words to cover** by character or pinyin to open a word card or find a five-question exercise.
+**[Exam readiness](docs/hsk1-readiness.png)** estimates a score out of 200 from up to five recent full HSK 1 exams. It includes timed, self-paced and random exams. Only the first encounter with each question in that sample counts. Skipped answers count as misses, and each of the four parts in a skill carries equal weight. Choose a weaker part to practice it. The vocabulary and completed paper counters use up to 30 saved HSK 1 reports. Coverage measures which focus words you have answered questions about, regardless of accuracy. Search **Words to cover** by character or pinyin to open a word card or find a five-question exercise.
 
 **[Official resources](docs/hsk1-resources.png)** links to the [Chinese Tests Service Website](https://www.chinesetest.cn/HSK/1?type=3) for the official HSK 1 sample paper, answer key, listening track, simulation and syllabus. These materials require a connection and open on the provider's site. External scores stay there.
 
@@ -89,7 +99,7 @@ Open **Practice → Practice tests** and choose HSK 1 or HSK 2. You can take a f
 
 **Results** show accuracy, explanations and a breakdown by skill and part. Unanswered questions count as misses. Full results show an estimated score with each skill worth 100 points. The practice targets are 120 out of 200 for HSK 1 and 180 out of 300 for HSK 2. Official scoring may differ. Retry mistakes or create a deck from focus words. Writing mistakes stay in the report and do not enter the Mistake Notebook.
 
-Each learner keeps one active attempt and up to 30 completed reports across both levels. Enable offline study before disconnecting to keep working with the bundled recordings. Reconnect to sync saved answers and reports.
+Each learner keeps one active attempt and up to 30 reports per level, with space reserved for the latest five full papers at each level. Enable offline study before disconnecting to keep working with the bundled recordings. Reconnect to sync saved answers and reports.
 
 ## Dictionary
 
@@ -99,7 +109,7 @@ The [CC-CEDICT contributors](https://www.mdbg.net/chinese/dictionary?page=cc-ced
 
 Sign in on a **private device**. Choose **Settings → Download for offline use** and wait for confirmation before disconnecting. The app caches lessons, licensed books and illustrations, credits, the dictionary, fonts, recordings and a browser-local copy of the notebook. Anyone using this browser profile can access that copy during the session. Offline access expires with the login session. A disconnected device cannot learn about a server-side revocation until it reconnects.
 
-Changes sync when the app reconnects. If another device saved the same revision first, export your changes before loading the server copy. Settings also offers JSON export and import, including v1 backups. Signing out requires a connection and removes downloaded study data. Clearing browser storage manually can erase unsynced edits.
+Changes sync when the app reconnects. Independent edits with a shared base can merge automatically. If the same note, exercise or active attempt has conflicting edits, keep the exported backup before loading the server copy. On updates the app verifies cached media before reusing it. A missing, expired or mismatched copy requires a new download. Settings also offers JSON export and import, including v1 backups. Signing out requires a connection and removes downloaded study data. Clearing browser storage manually can erase unsynced edits.
 
 ## Running a private instance
 
@@ -116,7 +126,7 @@ For multiple learners, put one `<profile-id>:<sha256-hex>` entry per line in the
 
 Each learner has separate notes, decks, progress and sync revisions. To switch on the same device, sync first, then choose **Settings → Sign out** and enter the other key. The browser keeps one active profile at a time. Earlier offline copies without a profile identifier must be downloaded again.
 
-SQLite persists in the `study` volume. Updates check the last saved revision. If two devices edit the same version, the app offers to export the unsaved changes before loading the server copy. Login sessions expire after 30 days or when the container restarts. To revoke access, replace the digest with a newly generated one and recreate the container. Keep backups and keys outside git.
+SQLite persists in the `study` volume. Updates check the last saved revision. If two devices have incompatible edits, the app offers to export the unsaved changes before loading the server copy. Login sessions expire after 30 days or when the container restarts. To revoke access, replace the digest with a newly generated one and recreate the container. Keep backups and keys outside git.
 
 ## Local development
 

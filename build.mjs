@@ -32,6 +32,7 @@ const assets = [
   'vendor/dm-sans.LICENSE.txt',
   'vendor/newsreader.LICENSE.txt',
   'vendor/lucide.LICENSE.txt',
+  'vendor/fsrs.LICENSE.txt',
   'vendor/hanzi-writer.LICENSE.txt',
 ]
 for (const file of [...assets, ...media]) {
@@ -60,6 +61,9 @@ const css = await Promise.all(
     'public/translate.css',
     'public/exams.css',
     'public/plan.css',
+    'public/adaptive.css',
+    'public/progress29.css',
+    'public/flash29.css',
     'public/voices.css',
     'public/studio.css',
     'public/recorder.css',

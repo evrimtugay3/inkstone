@@ -139,7 +139,9 @@ export function TestStats() {
   const full = history.filter((r) => r.scope === 'full')
   const run = full[0] || history[0]
   const marks = score(run)
-  const same = full.filter((r) => formatFor(r.paper) === formatFor(run.paper) && r.timed === run.timed)
+  const same = full.filter(
+    (r) => formatFor(r.paper) === formatFor(run.paper) && r.timed === run.timed,
+  )
   return (
     <>
       <a href={resultUrl(run.id)} className="row exam-progress">
@@ -150,7 +152,9 @@ export function TestStats() {
           </strong>
           <small>
             {runName(run)} · {scopeTitle(run.scope, run.paper)} · {dateLabel(run.ended)}
-            {same.length > 1 ? ' · Best ' + Math.max(...same.map((r) => score(r).percent)) + '%' : ''}
+            {same.length > 1
+              ? ' · Best ' + Math.max(...same.map((r) => score(r).percent)) + '%'
+              : ''}
           </small>
         </span>
         <Icon name="ChevronRight" />
@@ -335,8 +339,8 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
                   <div className="eyebrow">400-question pool</div>
                   <h2>A fresh mix</h2>
                   <p>
-                    Get five questions from each of the eight parts. Recent questions are less likely to
-                    return, and matching sets stay together.
+                    Get five questions from each of the eight parts. Recent questions are less
+                    likely to return, and matching sets stay together.
                   </p>
                   <small>Your mix stays the same when you resume.</small>
                 </div>
@@ -508,7 +512,8 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
           <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">
             HSK 3.0 sample format
           </a>
-          . Timed full tests include a 3-minute listening review. Complete spoken lines are used where available, with word clips for the rest. Scores are for practice only.
+          . Timed full tests include a 3-minute listening review. Complete spoken lines are used
+          where available, with word clips for the rest. Scores are for practice only.
         </span>
       </div>
       <section className="test-history">
@@ -521,7 +526,7 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
           )}
         </div>
         {history.length ? (
-          history.slice(0, all ? 30 : 5).map((r) => {
+          history.slice(0, all ? history.length : 5).map((r) => {
             const marks = score(r)
             return (
               <a href={resultUrl(r.id)} key={r.id} className="test-history-row">
@@ -544,7 +549,9 @@ function Lobby({ level, preset, part }: { level: number; preset?: string; part?:
         ) : (
           <p>Completed tests and answer explanations will appear here.</p>
         )}
-        {history.length > 0 && <small>Your last 30 results are available here.</small>}
+        {history.length > 0 && (
+          <small>Up to 30 reports per level, including your five most recent full tests.</small>
+        )}
       </section>
     </div>
   )
@@ -705,7 +712,12 @@ function Runner({ run }: { run: Run }) {
           )}
         </div>
         <div className="test-track">
-          <progress className="track" max={list.length} value={count} aria-label="Questions answered" />
+          <progress
+            className="track"
+            max={list.length}
+            value={count}
+            aria-label="Questions answered"
+          />
         </div>
       </div>
       {notice && (
@@ -796,7 +808,8 @@ function Runner({ run }: { run: Run }) {
                 </button>
                 {(!question.audio || !question.pictures) && (
                   <label>
-                    <input type="checkbox" checked={pin} onChange={() => setPin(!pin)} /> Show pinyin
+                    <input type="checkbox" checked={pin} onChange={() => setPin(!pin)} /> Show
+                    pinyin
                   </label>
                 )}
               </div>
@@ -926,7 +939,9 @@ function Results({ run }: { run: Run }) {
   const delta = prior ? percent - score(prior).percent : 0
   const items = rows.filter(
     (row) =>
-      filter === 'All' || (filter === 'Missed' && !row.right) || (filter === 'Flagged' && row.flagged),
+      filter === 'All' ||
+      (filter === 'Missed' && !row.right) ||
+      (filter === 'Flagged' && row.flagged),
   )
   const playAgain = (ids: string[]) =>
     start(
@@ -1043,7 +1058,10 @@ function Results({ run }: { run: Run }) {
               <Icon name="Plus" size={17} />
               Deck · {wrongWords.length}
             </button>
-            <button className="primary" onClick={() => playAgain(missed.map((row) => row.question.id))}>
+            <button
+              className="primary"
+              onClick={() => playAgain(missed.map((row) => row.question.id))}
+            >
               Retry missed · {missed.length}
               <Icon name="RotateCcw" size={16} />
             </button>
