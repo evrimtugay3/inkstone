@@ -1,3 +1,4 @@
+import {ReadingPulse} from './reading-tools'
 import { Grammar, questionTitle } from './grammar'
 import { TestStats } from './exams'
 import {
@@ -326,7 +327,7 @@ function Vocabulary({ title, sub, list }: { title: string; sub: string; list: Wo
           <a href="#library/hsk2">
             <Icon name="Library" />
             <span>
-              Reading<small>{readings.filter((r) => r.level === 'HSK 2').length} dialogues</small>
+              Reading<small>{readings.filter((r) => r.level === 'HSK 2').length} readings</small>
             </span>
           </a>
           <button data-action="sentence:2">
@@ -1020,6 +1021,7 @@ export function Progress() {
             </button>
           </article>
         )}
+        <ReadingPulse/>
         <TestStats />
         <div className="grid list">
           <article className="panel stack">

@@ -41,3 +41,20 @@ These modern classroom and family scenes introduce three works of Chinese philos
 | One moon, two skies | [Su Shi’s Mid-Autumn lyric of 1076](https://zh.wikisource.org/zh-hans/水調歌頭_%28明月幾時有%29), to the tune 水调歌头 |
 
 Ancient works are in the public domain. The links point to published editions for further reading. Modern editorial annotations, translations and recordings from the linked pages are excluded from this collection. The app’s own pronunciation clips have separate [audio credits](AUDIO.md).
+
+## History and traditions in Inkstone 2.11
+
+Ten original readings add five visits to historic places and five encounters with living traditions. The conversations are fictional. Each culture note links to UNESCO for background. The Chinese passages, English translations, pinyin, glosses, questions and cover illustrations were created for Inkstone.
+
+| Reading | Background |
+| --- | --- |
+| The next mountain | [UNESCO · The Great Wall](https://whc.unesco.org/en/list/438/) |
+| Behind the gate | [UNESCO · Imperial Beijing](https://whc.unesco.org/en/list/439/) |
+| Boats full of rice | [UNESCO · The Grand Canal](https://whc.unesco.org/en/list/1443/) |
+| A mountain by the window | [UNESCO · Gardens of Suzhou](https://whc.unesco.org/en/list/813/) |
+| A question in Pingyao | [UNESCO · Old trading towns](https://whc.unesco.org/en/list/812/) |
+| Two cups, two guests | [UNESCO · Serving tea](https://ich.unesco.org/en/RL/traditional-tea-processing-techniques-and-associated-social-practices-in-china-01884) |
+| A bird in the window | [UNESCO · Paper cutting](https://ich.unesco.org/en/RL/chinese-paper-cutting-00219) |
+| The first stroke | [UNESCO · Chinese calligraphy](https://ich.unesco.org/en/RL/chinese-calligraphy-00216) |
+| A familiar voice | [UNESCO · Peking opera](https://ich.unesco.org/en/RL/peking-opera-00418) |
+| Hands behind the light | [UNESCO · Shadow theatre](https://ich.unesco.org/en/RL/chinese-shadow-puppetry-00421) |

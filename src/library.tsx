@@ -1,7 +1,8 @@
+import { ReadingActivity, useReadingTimer, Warmup } from './reading-tools'
 import { wordKey } from '../public/levels.js'
 import React, { useState, useEffect, useRef } from 'react'
 import { Icon, Glyph } from './components'
-import { shelfItem, updateStory, readingChecks } from '../public/collection.js'
+import { completeReading, shelfItem, updateStory, readingChecks } from '../public/collection.js'
 
 import { createDeck } from '../public/flash.js'
 import { start } from '../public/sessions.js'
@@ -27,22 +28,23 @@ import { editionKeys, isText, sequenceFor, nextRead, courseLevel } from '../publ
 
 export function Library() {
   const [, section, detail] = location.hash.split('/')
+  if (section === 'activity') return <ReadingActivity />
   const page = books.find((b) => b.id === section)
   if (page && detail === 'preview') return <Preview page={page} />
   if (page) {
     const line = /^line-(\d+)$/.exec(detail || '')
-    return <Pages page={page} target={line ? Number(line[1]) - 1 : undefined} />
+    return <Pages key={page.id} page={page} target={line ? Number(line[1]) - 1 : undefined} />
   }
   return <Shelf route={section || ''} part={detail || ''} />
 }
 export function Reader({ id }: { id: string }) {
   const page = books.find((r) => r.id === id)
   if (!page) return <LibraryLink />
-  return <Pages page={page} />
+  return <Pages key={page.id} page={page} />
 }
 function Pages({ page, target }: { page: Story; target?: number }) {
   const { id, title, lines, level, genre } = page
-  const { list, fresh, minutes, count, percent, reviewed } = statsFor(page)
+  const { list, fresh, minutes, count, percent, reviewed, chars } = statsFor(page)
   const hasPictures = !!lines[0].image
   const [pictures, togglePictures] = useState(hasPictures)
   const [showAllWords, setAllWords] = useState(false)
@@ -53,6 +55,8 @@ function Pages({ page, target }: { page: Story; target?: number }) {
   const item = shelfItem(id)
   const [pin, setPin] = useState(false)
   const [en, setEn] = useState(false)
+  const [parallel, setParallel] = useState(false)
+  const timer = useReadingTimer(page, chars, stop)
   const [large, setLarge] = useState(false)
   const [slow, setSlow] = useState(false)
   const [shown, setShown] = useState<number[]>([])
@@ -63,7 +67,9 @@ function Pages({ page, target }: { page: Story; target?: number }) {
   const jump = (i: number) => {
     const node = nodes.current[i]
     if (node)
-      node.scrollIntoView({ block: node.offsetHeight > window.innerHeight * 0.7 ? 'start' : 'center' })
+      node.scrollIntoView({
+        block: node.offsetHeight > window.innerHeight * 0.7 ? 'start' : 'center',
+      })
   }
   useEffect(() => {
     if (target !== undefined && lines[target]) jump(target)
@@ -83,6 +89,7 @@ function Pages({ page, target }: { page: Story; target?: number }) {
   }
   async function listen(i: number, rest: boolean) {
     stop()
+    timer.pause()
     const turn = sequence.current
     for (let j = i; j < (rest ? lines.length : i + 1); j++) {
       if (turn !== sequence.current) return
@@ -116,7 +123,13 @@ function Pages({ page, target }: { page: Story; target?: number }) {
     if (turn === sequence.current) setSpeaking('')
   }
   return (
-    <div className="reader-view">
+    <div
+      className={
+        'reader-view' +
+        (parallel ? ' rp-parallel' : '') +
+        (page.genre === 'Messages' ? ' rp-chat' : '')
+      }
+    >
       <div className="split">
         <a className="back" href={backLink(page)}>
           <Icon name="ChevronLeft" size={17} />
@@ -127,7 +140,7 @@ function Pages({ page, target }: { page: Story; target?: number }) {
       <div className="reader-heading">
         <div className="eyebrow">
           {group
-            ? group.title + ' · Part ' + (Number(part) + 1) + ' of ' + group.ids.length
+            ? group.title + ' · Chapter ' + (Number(part) + 1) + ' of ' + group.ids.length
             : (courseLevel(page) || level) + ' · ' + genre}{' '}
           · {minutes} min read
         </div>
@@ -139,23 +152,50 @@ function Pages({ page, target }: { page: Story; target?: number }) {
         )}
         <p>{page.intro}</p>
       </div>
-      <a className="reader-preview" href={'#library/' + id + '/preview'} onClick={stop}>
-        {reviewed ? (
-          <>
-            <span className="level-track">
-              <i style={{ width: percent + '%' }} />
-            </span>
+      {group && (
+        <details className="rp-chapters">
+          <summary>
+            <Icon name="BookOpen" size={16} />
+            Chapters{' '}
             <span>
-              {percent}% familiar · {count} to learn
+              {Number(part) + 1} / {group.ids.length}
             </span>
-          </>
-        ) : (
-          <span>{list.length} distinct words</span>
-        )}
-        <strong>
-          Preview words <Icon name="ChevronRight" size={14} />
-        </strong>
-      </a>
+            <Icon name="ChevronRight" size={15} />
+          </summary>
+          {group.ids.map((key: string, n: number) => (
+            <a
+              key={key}
+              href={'#library/' + key}
+              onClick={() => rememberNext(key)}
+              aria-current={key === id ? 'page' : undefined}
+            >
+              <small>{n + 1}</small>
+              {books.find((b) => b.id === key)?.title}
+              {shelfItem(key).finished && <Icon name="CircleCheck" size={16} />}
+            </a>
+          ))}
+        </details>
+      )}
+      <div className="rp-prep">
+        <a className="reader-preview" href={'#library/' + id + '/preview'} onClick={stop}>
+          {reviewed ? (
+            <>
+              <span className="level-track">
+                <i style={{ width: percent + '%' }} />
+              </span>
+              <span>
+                {percent}% familiar · {count} to learn
+              </span>
+            </>
+          ) : (
+            <span>{list.length} distinct words</span>
+          )}
+          <strong>
+            Preview words <Icon name="ChevronRight" size={14} />
+          </strong>
+        </a>
+        <Warmup page={page} fresh={fresh} before={stop} />
+      </div>
       <BookNote page={page} />
       {hasPictures && (
         <div className="reading-options">
@@ -180,13 +220,23 @@ function Pages({ page, target }: { page: Story; target?: number }) {
           ) : (
             <small>Word audio</small>
           )}
-          <button className="text" aria-pressed={pictures} onClick={() => togglePictures(!pictures)}>
+          <button
+            className="text"
+            aria-pressed={pictures}
+            onClick={() => togglePictures(!pictures)}
+          >
             <Icon name="Eye" size={15} />
             {pictures ? 'Hide pictures' : 'Show pictures'}
           </button>
         </div>
       )}
       <div className="reader-tools">
+        {timer.active && (
+          <div className="rp-running">
+            <span>Timed reading</span>
+            {timer.control}
+          </div>
+        )}
         <div className="flex">
           <button
             className="pill"
@@ -212,14 +262,26 @@ function Pages({ page, target }: { page: Story; target?: number }) {
             Pinyin
           </button>
           <button
-            aria-pressed={en}
-            className={en ? 'active' : ''}
+            aria-pressed={en && !parallel}
+            className={en && !parallel ? 'active' : ''}
             onClick={() => {
-              setEn(!en)
+              setEn(!en || parallel)
+              setParallel(false)
               setShown([])
             }}
           >
             English
+          </button>
+          <button
+            className={parallel ? 'active' : ''}
+            aria-pressed={parallel}
+            onClick={() => {
+              setParallel(!parallel)
+              setEn(!parallel)
+              setShown([])
+            }}
+          >
+            Parallel
           </button>
           <button
             aria-pressed={large}
@@ -231,9 +293,16 @@ function Pages({ page, target }: { page: Story; target?: number }) {
           </button>
         </div>
       </div>
-      <p className="reading-tip">Tap a word for meaning or a number to save your place.</p>
+      <div className="rp-timing">
+        <p className="reading-tip">
+          {timer.active
+            ? 'Time pauses for audio, pop-ups and hidden tabs.'
+            : 'Tap a word for meaning or a number to save your place.'}
+        </p>
+        {!timer.active && timer.control}
+      </div>
       <div className={'folio' + (large ? ' large' : '')}>
-        {lines.map(({ tokens, py, en: meaning, image, alt }, i) => {
+        {lines.map(({ tokens, py, en: meaning, image, alt, speaker }, i) => {
           const text = tokens.join('')
           const keys = editionKeys(page, tokens)
           const visible = en || shown.includes(i)
@@ -248,7 +317,8 @@ function Pages({ page, target }: { page: Story; target?: number }) {
               }}
               className={
                 (current ? 'here ' : target === i ? 'referenced ' : '') +
-                (pictures && image ? 'with-art' : '')
+                (pictures && image ? 'with-art' : '') +
+                (speaker && speaker !== lines[0].speaker ? ' rp-reply' : '')
               }
             >
               <button
@@ -266,27 +336,32 @@ function Pages({ page, target }: { page: Story; target?: number }) {
                 <img className="page-art" src={image} alt={alt || ''} loading="lazy" />
               )}
               <div className="grow">
-                {pin && <p className="py">{py}</p>}
-                <div className="script zh" lang="zh-Hans">
-                  {tokens.map((t, n) => {
-                    if (!isText(t)) return <React.Fragment key={n}>{t}</React.Fragment>
-                    return (
-                      <span key={n} className="word-group">
-                        <button
-                          className={speaking === i + '-' + n ? 'voiced' : ''}
-                          data-action={'details:' + encodeURIComponent(keys[n])}
-                          onClick={() => {
-                            stop()
-                            mark(i)
-                          }}
-                        >
-                          {t}
-                        </button>
-                      </span>
-                    )
-                  })}
+                {speaker && <strong className="rp-speaker">{speaker}</strong>}
+                <div className="rp-copy">
+                  <div>
+                    {pin && <p className="py">{py}</p>}
+                    <div className="script zh" lang="zh-Hans">
+                      {tokens.map((t, n) => {
+                        if (!isText(t)) return <React.Fragment key={n}>{t}</React.Fragment>
+                        return (
+                          <span key={n} className="word-group">
+                            <button
+                              className={speaking === i + '-' + n ? 'voiced' : ''}
+                              data-action={'details:' + encodeURIComponent(keys[n])}
+                              onClick={() => {
+                                stop()
+                                mark(i)
+                              }}
+                            >
+                              {t}
+                            </button>
+                          </span>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  {visible && <p className="rp-english">{meaning}</p>}
                 </div>
-                {visible && <p>{meaning}</p>}
                 <div className="line-actions">
                   <button
                     className="icon"
@@ -319,27 +394,42 @@ function Pages({ page, target }: { page: Story; target?: number }) {
                     <Icon name="Languages" size={16} />
                     Explore
                   </button>
-                  <ClipButton clip={{ hanzi: text, pinyin: py, english: meaning, tokens }} compact />
+                  <ClipButton
+                    clip={{ hanzi: text, pinyin: py, english: meaning, tokens }}
+                    compact
+                  />
                 </div>
               </div>
             </section>
           )
         })}
       </div>
+      {timer.notice && (
+        <div className="rp-result" role="status">
+          {timer.notice}
+          <a href="#library/activity">
+            Reading activity <Icon name="ChevronRight" size={15} />
+          </a>
+        </div>
+      )}
       <div className="split flex-wrap reader-end">
         <button
           className="secondary"
           onClick={() => {
             stop()
-            updateStory(id, {
-              place: item.finished ? 0 : lines.length - 1,
-              finished: !item.finished,
-              recent: Date.now(),
-            })
+            if (timer.active) timer.finish()
+            else if (item.finished) {
+              timer.reset()
+              updateStory(id, { place: 0, finished: false, recent: Date.now() })
+            } else completeReading(page)
           }}
         >
-          <Icon name={item.finished ? 'CircleCheck' : 'Check'} size={17} />
-          {item.finished ? 'Finished · Mark unread' : 'Mark as read'}
+          <Icon name={item.finished && !timer.active ? 'CircleCheck' : 'Check'} size={17} />
+          {timer.active
+            ? 'Finish timed read'
+            : item.finished
+              ? 'Finished · Mark unread'
+              : 'Mark as read'}
         </button>
         <button
           className="primary"
@@ -406,7 +496,7 @@ function Pages({ page, target }: { page: Story; target?: number }) {
         <a className="row" href={'#library/' + next.id} onClick={() => rememberNext(next.id)}>
           <Glyph name="BookOpenText" />
           <span className="grow">
-            <small>Read next</small>
+            <small>{group ? 'Next chapter' : 'Read next'}</small>
             <strong>{next.title}</strong>
           </span>
           <Icon name="ArrowRight" />

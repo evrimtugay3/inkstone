@@ -4,7 +4,18 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 ![Inkstone in dark mode with the daily session and practice tools](docs/inkstone.png)
 
-See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library.png) and [sentence breakdown](docs/translate.png).
+See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
+
+## Library 3.0 in Inkstone 2.11
+
+Open **Library → New · 50** for 10 HSK 1 stories, 15 HSK 2 stories, five diaries and letters, five message threads, five campus readings and ten [history and culture readings](CULTURE.md). The short stories include two new [chapter books](docs/chapters-211.png), *The red bird* and *A birthday trip*. Each chapter has its own vocabulary, reading position and three questions.
+
+The 83 graded readings now use all 500 syllabus entries at their respective levels. The reader distinguishes the two meanings of each of 点, 过 and 花. **Discover** prioritizes an unfinished text, then recommends books based on familiar vocabulary. It suggests the next unread chapter in a series.
+
+- **Learn words** opens a short flashcard session before reading. It includes up to eight unfamiliar words and prioritizes previous misses and bookmarks.
+- **[Parallel](docs/parallel-211.png)** puts English beside the Chinese text. Pinyin, large text and audio remain available. The [message reader](docs/chat-211.png) distinguishes the two speakers.
+- **Reading activity** tracks consecutive days and shows where each HSK entry occurs. Mark a text as read to count the day. Previous completions count toward words seen in context. Streaks begin with recorded completions in 2.11.
+- **Time reading** starts an optional stopwatch. It pauses for audio, pop-ups and hidden tabs. Select **Finish timed read** to save a sample. Speed uses Chinese characters per minute across the last five samples. One sample per title per local day is retained. Times under five seconds, above 600 characters per minute or over three hours count as a completion without a speed sample.
 
 ## Grammar and HSK 2 in Inkstone 2.10
 
@@ -28,27 +39,27 @@ Open **Today → [Edit plan](docs/adaptive-plan.png)** to choose a level, durati
 
 - **Today** starts with a five-minute balanced HSK 1 session. Open **Edit plan** to choose HSK 1 or 2, set a goal of 5, 10, 15 or 20 minutes and focus on listening, reading, grammar or vocabulary. The preview updates as you choose. Due reviews come first, followed by saved and unseen words at your level. Practice draws on recent mistakes and the session’s vocabulary. Your choices and place sync across devices. Once you answer the first question, plan changes take effect the following day.
 - **Learn** groups vocabulary into 28 HSK 1 topics and 16 HSK 2 topics. Explore 89 grammar lessons and five introductory study guides. The HSK 2 course links to 55 grammar lessons, 42 sentence-building exercises, dialogues and handwriting practice. Hide Pinyin or meanings, play a list, bookmark words or save your selection as a deck.
-- **Library** offers 75 readings, from short HSK dialogues to illustrated stories with Mandarin narration. Return to a bookmarked line, preview words, save a sentence or check your understanding with three questions per book.
+- **Library** offers 125 readings, from short HSK dialogues to illustrated stories with Mandarin narration. Return to a bookmarked line, preview words, save a sentence or check your understanding with three questions per book.
 - **Translate** matches Chinese and English course examples and beginner sentence patterns. For unfamiliar Chinese it segments the text and shows individual definitions. Look up simplified or traditional characters, English words, or Pinyin with or without tones. The dictionary loads locally when first used. Input stays in the browser. Saving a word or sentence adds it to the synced notebook.
 - **Practice** offers five flashcard directions and a mixed mode, single and paired tones, dictation, stroke order and sentence building. Confusing words compares 15 pairs of similar characters and 10 pairs of words in context. Flashcards put the translation first. Use Space to reveal and 1–4 to rate. After revealing, swipe left for Again or right for Good. Again schedules a ten-minute retry. Hard, Good and Easy use the card’s review history.
 - **Mistake Notebook** groups unresolved misses by skill. A successful first try clears the item. Pen exercises, including handwritten dictation, count toward writing statistics only.
 - **Notebook** supports simplified and traditional characters, Pinyin and English search. Add examples and class notes or create a new deck from your results. Open Saved sentences to rebuild a line from its words.
 - **Progress** shows active study time, first tries by skill, difficult topics, HSK coverage and a year of activity. Skill details use the most recent 3,000 attempts. Daily totals persist independently. Active time starts with v2 and counts the time a completed question was visible, capped at five minutes per question.
 
-The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) and the [legacy HSK 2.0 list](https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx) share 146 headwords at Level 1. Inkstone includes all 300 current Level 1 entries, 200 additional Level 2 entries and the full 150-word legacy Level 1 list. The course has 503 cards including three supplementary words. Another 438 vocabulary cards come from the Library and leave the two course lists unchanged. Different senses of 点, 过 and 花 have independent bookmarks, notes and review schedules. The handwriting picker includes the 246 Level 1 and 125 Level 2 recognition characters and the 100 writing characters shared across both levels. Lessons are independent practice materials.
+The [HSK 3.0 syllabus](https://www.chinesetest.cn/hsk) and the [legacy HSK 2.0 list](https://admin.chinesetest.cn/userfiles/file/HSK/HSK-2015.xlsx) share 146 headwords at Level 1. Inkstone includes all 300 current Level 1 entries, 200 additional Level 2 entries and the full 150-word legacy Level 1 list. The course has 503 cards including three supplementary words. Another 480 vocabulary cards come from the Library and leave the two course lists unchanged. Different senses of 点, 过 and 花 have independent bookmarks, notes and review schedules. The handwriting picker includes the 246 Level 1 and 125 Level 2 recognition characters and the 100 writing characters shared across both levels. Lessons are independent practice materials.
 
 All course vocabulary has bundled [recordings](AUDIO.md). Twenty-five compound clips combine recordings by the same speaker. Personal additions may use a locally installed Mandarin voice. In Record and compare, microphone access begins only on request. Your recording stays in browser memory and is discarded on closing the panel.
 
-## Reading in Inkstone 2.4
+## Reading in Inkstone
 
-**Discover** reopens your last unfinished book or offers a short starter story. Browse picture books, Chinese culture, mini books and everyday life, or try one of three picks from your current HSK level. **All books** searches English, Pinyin and Chinese across titles and passages. Filter by collection or level and sort by reading time, title or familiar vocabulary. **My shelf** separates books in progress, bookmarks and finished readings.
+**Discover** reopens your last unfinished book or offers a short starter story. Browse picture books, Chinese culture, chapter books and everyday life, or try one of three picks from your current HSK level. **All books** searches English, Pinyin and Chinese across titles and passages. Filter by collection or level and sort by reading time, title or familiar vocabulary. **My shelf** separates books in progress, bookmarks and finished readings.
 
-![The illustrated Library and featured reading](docs/library.png)
+![The illustrated Library and featured reading](docs/library-211.png)
 
 - **[Preview words](docs/preview.png)** counts distinct vocabulary items. Successful flashcard reviews count as familiar until a rating of Again. A saved word or a writing score alone does not count. Review just the unfamiliar words or make a deck. Open a Library word to jump to its source line. The HSK breakdown shows course membership separately from your review history.
-- **[Read and listen](docs/reader.png)** lets you switch pictures, Pinyin, English and larger text on or off. Choose normal or slower playback. The 12 [Storybooks Canada editions](BOOKS.md) have 110 illustrated pages with native Mandarin narration. Switch to **Word audio** to follow individual words. The eight [LIDA Stories editions](DAILY.md) have 58 illustrated pages and use local word recordings. The [pronunciation credits](PRONUNCIATION.md) document 265 direct clips and 172 adaptations assembled from human speech. The assembled clips can sound more deliberate.
-- **[Chinese culture](docs/culture.png)** includes 12 original readings with [background notes and sources](CULTURE.md). Follow three festivals in *A year at Grandma’s*, explore traditional tales and idioms, or read about Confucius, Li Bai and Su Shi. *The bookshop* is a four-part series from the original collection.
-- **Graded readers** keeps the original 26 HSK 1 texts and 17 HSK 2 dialogues. Starter, Core and Stretch are editorial reading bands. Estimated reading time uses 70 Han characters per minute. Each of the 225 questions points back to a line in the reading.
+- **[Read and listen](docs/reader.png)** lets you switch pictures, Pinyin, English and larger text on or off. Choose normal or slower playback. The 12 [Storybooks Canada editions](BOOKS.md) have 110 illustrated pages with native Mandarin narration. Switch to **Word audio** to follow individual words. The eight [LIDA Stories editions](DAILY.md) have 58 illustrated pages and use local word recordings. The [pronunciation credits](PRONUNCIATION.md) document 301 direct clips and 178 adaptations assembled from human speech. The assembled clips can sound more deliberate.
+- **[Chinese culture](docs/culture.png)** includes 22 original readings with [background notes and sources](CULTURE.md). Follow three festivals in *A year at Grandma’s*, explore traditional tales and idioms, or read about Confucius, Li Bai and Su Shi. *The bookshop* is a four-part series from the original collection.
+- **Graded readers** includes 36 HSK 1 readings and 47 HSK 2 readings. Starter, Core and Stretch are editorial reading bands. Estimated reading time uses 70 Han characters per minute. Each of the 375 questions points back to a line in the reading.
 
 ## Recording Studio in Inkstone 2.8
 

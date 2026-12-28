@@ -19,6 +19,7 @@ test('existing reading IDs and the first comprehension question work in review p
 test('each reading has a grade, a genre, a short hook and a complete passage', () => {
   const grades = ['Starter', 'Core', 'Stretch']
   const genres = ['Story', 'Dialogue']
+  const secondGenres = [...genres, 'Diary', 'Letter', 'Messages', 'Campus']
   for (const level of grades) {
     for (const genre of genres) {
       assert.ok(
@@ -28,7 +29,12 @@ test('each reading has a grade, a genre, a short hook and a complete passage', (
     }
   }
   for (const { id, level, genre, title, topic, intro, lines } of readings) {
-    assert.ok((grades.includes(level) || level === 'HSK 2') && genres.includes(genre), id)
+    assert.ok(
+      level === 'HSK 2'
+        ? secondGenres.includes(genre)
+        : grades.includes(level) && genres.includes(genre),
+      id,
+    )
     assert.ok(title.trim() && topic.trim(), id)
     assert.match(intro, /^[A-Z].{1,99}$/, id)
     const minimum = level === 'HSK 2' ? 3 : originalIds.includes(id) ? 4 : 5

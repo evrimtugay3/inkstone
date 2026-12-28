@@ -73,7 +73,8 @@ export function reviewSet() {
       valid[kind]?.includes(id) && (direction !== 'listen' || hasRecording(id)),
   )
 }
-export function start(plan, title, progress = { index: 0, score: 0 }) {
+/** @param {(()=>void)=} onRead */
+export function start(plan, title, progress = { index: 0, score: 0 }, onRead = undefined) {
   if (!plan.length) return
   const misses = []
   function show() {
@@ -85,9 +86,15 @@ export function start(plan, title, progress = { index: 0, score: 0 }) {
         'Session complete',
         `<div class="focus">${icon('CircleCheck', 46)}<h2>Session complete</h2>
         <p>${progress.score} of ${plan.length} on the first try.</p>
-        <p class="small">${progress.score < plan.length ? 'Try these skills again in Practice.' : 'Take a break or try another skill.'}</p></div>
-        <div class="control">${retry}${btn('close', 'Done')}</div>`,
-        { retry: () => start(misses, 'Try again') },
+        <p class="small">${onRead ? 'Read the text now, or review any words you missed.' : progress.score < plan.length ? 'Try these skills again in Practice.' : 'Take a break or try another skill.'}</p></div>
+        <div class="control">${retry}${onRead ? btn('readnow', 'Start reading') : btn('close', 'Done')}</div>`,
+        {
+          retry: () => start(misses, 'Try again', undefined, onRead),
+          readnow: () => {
+            dialog.close()
+            onRead?.()
+          },
+        },
       )
       return
     }

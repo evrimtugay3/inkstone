@@ -231,13 +231,14 @@ test('all two-syllable tone prompts agree with the lexicon, including unstressed
 test('all graded reading passages use level-appropriate vocabulary and support each answer', async () => {
   const { courseReadings: readings } = await import('../public/readings.js')
   const { levels } = await import('../public/levels.js')
-  assert.equal(readings.filter((r) => r.level !== 'HSK 2').length, 26)
-  assert.equal(readings.length, 43)
+  const { editionKeys } = await import('../public/shelves.js')
+  assert.equal(readings.filter((r) => r.level !== 'HSK 2').length, 36)
+  assert.equal(readings.length, 83)
   assert.equal(new Set(readings.map((r) => r.id)).size, readings.length)
   for (const page of readings) {
     for (const { tokens, py, en } of page.lines) {
       assert.ok(py.trim() && en.trim(), page.id)
-      for (const token of tokens) {
+      for (const token of editionKeys(page, tokens)) {
         if (!/^\p{P}$/u.test(token))
           assert.ok(
             page.level === 'HSK 2' ? [1, 2].includes(levels[token]) : levels[token] === 1,

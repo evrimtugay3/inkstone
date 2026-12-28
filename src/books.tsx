@@ -1,3 +1,5 @@
+import { ReadingCover } from './reading-cover'
+import { ReadingPulse, Warmup } from './reading-tools'
 import { CultureCover } from './culture-cover'
 import React, { useState, useEffect } from 'react'
 import { Icon, Glyph, Sound, Save, type Word } from './components'
@@ -12,6 +14,7 @@ import {
   sections,
   courseLevel,
   findBooks,
+  suggestions,
   lastRead,
   series,
   inSection,
@@ -40,10 +43,21 @@ export type Story = {
     license: string
     source: string
   }
-  lines: { tokens: string[]; py: string; en: string; audio?: string; image?: string; alt?: string }[]
+  lines: {
+    tokens: string[]
+    py: string
+    en: string
+    audio?: string
+    image?: string
+    alt?: string
+    speaker?: string
+  }[]
 }
 export const books = readings as Story[]
-type Stats = Omit<ReturnType<typeof readingStats>, 'list' | 'fresh'> & { list: Word[]; fresh: Word[] }
+type Stats = Omit<ReturnType<typeof readingStats>, 'list' | 'fresh'> & {
+  list: Word[]
+  fresh: Word[]
+}
 export function statsFor(page: Story): Stats {
   return readingStats(page)
 }
@@ -112,6 +126,7 @@ const palettes = [
   ['#f2d6c9', '#c38476', '#653a4b', '#d85844'],
 ]
 export function Cover({ page }: { page: Story }) {
+  if (/^(one|two|life|heritage)-/.test(page.id)) return <ReadingCover page={page} />
   if (page.id.startsWith('culture-'))
     return <CultureCover id={page.id.slice(8)} glyph={prints[page.id]} />
   const illustration = page.cover || page.lines[0].image
@@ -213,7 +228,8 @@ export function rememberNext(id: string) {
 }
 function metadata(page: Story) {
   const series = sequenceFor(page.id)
-  if (series) return series.title + ' · ' + (series.ids.indexOf(page.id) + 1) + '/' + series.ids.length
+  if (series)
+    return series.title + ' · ' + (series.ids.indexOf(page.id) + 1) + '/' + series.ids.length
   return (
     (courseLevel(page) || page.level) +
     ' · ' +
@@ -229,7 +245,10 @@ function Rating({ info }: { info: Stats }) {
       </span>
     )
   return (
-    <span className="rating-line" title={info.known + ' of ' + info.total + ' distinct words recalled'}>
+    <span
+      className="rating-line"
+      title={info.known + ' of ' + info.total + ' distinct words recalled'}
+    >
       <span className="level-track">
         <i style={{ width: info.percent + '%' }} />
       </span>
@@ -248,14 +267,22 @@ function Card({ page, info, pick }: { page: Story; info: Stats; pick: Pick }) {
           <small>
             {metadata(page)}
             {page.audioSeconds && info.reviewed ? (
-              <span className="narrated" title="Narrated in Mandarin" aria-label="Narrated in Mandarin">
+              <span
+                className="narrated"
+                title="Narrated in Mandarin"
+                aria-label="Narrated in Mandarin"
+              >
                 <Icon name="Headphones" size={13} />
               </span>
             ) : null}
           </small>
           <h3>{page.title}</h3>
           <small>
-            {saved.finished ? '✓ Finished' : saved.recent ? progress(page) : info.minutes + ' min read'}
+            {saved.finished
+              ? '✓ Finished'
+              : saved.recent
+                ? progress(page)
+                : info.minutes + ' min read'}
             {info.reviewed
               ? ' · ' + (info.count ? info.count + ' to learn' : 'All familiar')
               : page.audioSeconds
@@ -281,6 +308,7 @@ function Card({ page, info, pick }: { page: Story; info: Stats; pick: Pick }) {
 }
 function Feature({ page, info, pick }: { page: Story; info: Stats; pick: Pick }) {
   const item = shelfItem(page.id)
+  const group = sequenceFor(page.id)
   const middle = books.find((b) => b.id === 'culture-moon')!
   const last = books.find((b) => b.id === 'daily-0018')!
   const stack = [middle, last, books[0]].filter((b) => b && b !== page).slice(0, 2)
@@ -320,12 +348,23 @@ function Feature({ page, info, pick }: { page: Story; info: Stats; pick: Pick })
       </div>
       <div className="feature-copy">
         <div className="eyebrow">
-          {item.recent && !item.finished ? 'Continue reading · ' + progress(page) : 'Featured reading'}
+          {item.recent && !item.finished
+            ? 'Continue reading · ' + progress(page)
+            : info.reviewed
+              ? 'Picked for your vocabulary'
+              : 'Featured reading'}
         </div>
         <h2>{page.title}</h2>
         <p>{page.intro}</p>
         <div className="feature-meta">
           {courseLevel(page) || page.level}
+          <span /> {group ? 'Chapter ' + (group.ids.indexOf(page.id) + 1) : page.genre}
+          {info.reviewed && (
+            <>
+              <span />
+              {info.count ? info.count + ' to learn' : 'All familiar'}
+            </>
+          )}
           <span /> {info.minutes} min read
           {page.audioSeconds ? (
             <>
@@ -349,9 +388,13 @@ function Feature({ page, info, pick }: { page: Story; info: Stats; pick: Pick })
 }
 
 const shelves = [
+  ['stories', 'Short stories', 'BookOpenText', 'pine'],
+  ['letters', 'Diaries & letters', 'NotebookPen', 'honey'],
+  ['messages', 'Messages', 'Rows3', 'blue'],
+  ['campus', 'Campus life', 'GraduationCap', 'rose'],
   ['illustrated', 'Picture books', 'BookOpen', 'honey'],
   ['culture', 'Chinese culture', 'ScrollText', 'rose'],
-  ['series', 'Mini books', 'Library', 'blue'],
+  ['series', 'Chapter books', 'Library', 'blue'],
   ['daily', 'Daily life', 'Sun', 'pine'],
 ]
 export function Shelf({ route, part }: { route: string; part: string }) {
@@ -388,22 +431,19 @@ export function Shelf({ route, part }: { route: string; part: string }) {
   const metrics = new Map<string, Stats>(books.map((b) => [b.id, readingStats(b, wordMap)]))
   const info = (b: Story) => metrics.get(b.id)!
   const finished = books.filter((b) => shelfItem(b.id).finished).length
-  const feature =
-    (lastRead() as Story | undefined) ||
-    ['world-0087', 'daily-0018', 'culture-newyear', 'world-0001']
-      .map((id) => books.find((b) => b.id === id))
-      .find((b) => b && !shelfItem(b.id).finished) ||
-    books[0]
   const discover = explore && !query.trim() && !section && !level && !order
   const visible = findBooks(settings, metrics) as Story[]
   const shown = visible.length <= limit + 8 ? visible.length : limit
   const levelName = 'HSK ' + preferences().level
-  const matches = books
-    .filter((b) => courseLevel(b) === levelName && !shelfItem(b.id).finished && b !== feature)
-    .sort((a, b) => info(b).percent - info(a).percent || info(a).count - info(b).count)
-  const picks = (
-    matches.length ? matches : books.filter((b) => !shelfItem(b.id).finished && b !== feature)
-  ).slice(0, 3)
+  const resume = lastRead() as Story | undefined
+  const ranked = suggestions(books, metrics, levelName, resume?.id) as Story[]
+  const personalMatch = ranked.some((b) => info(b).reviewed)
+  const first = books.find(
+    (b) => b.id === (levelName === 'HSK 1' ? 'one-puppies' : 'two-bird-book'),
+  )
+  const feature = resume ?? (!personalMatch && !finished && first ? first : ranked[0]) ?? books[0]
+  const matches = ranked.filter((b) => b !== feature)
+  const picks = matches.slice(0, 3)
   const show = (page: Story) => <Card page={page} key={page.id} info={info(page)} pick={pick} />
   const reset = () => {
     set({ ...defaults, status })
@@ -458,11 +498,17 @@ export function Shelf({ route, part }: { route: string; part: string }) {
       {discover ? (
         <>
           <Feature page={feature} info={info(feature)} pick={pick} />
+          <ReadingPulse />
           <div className="shelf-heading">
             <h2>Collections</h2>
-            <a className="text" href="#library/all">
-              Browse all <Icon name="ArrowRight" size={16} />
-            </a>
+            <div className="ra-shelf-links">
+              <a className="text" href="#library/all/new">
+                New · 50
+              </a>
+              <a className="text" href="#library/all">
+                Browse all <Icon name="ArrowRight" size={16} />
+              </a>
+            </div>
           </div>
           <div className="collections">
             {shelves.map(([key, label, icon, c]) => (
@@ -485,10 +531,10 @@ export function Shelf({ route, part }: { route: string; part: string }) {
           {picks.length > 0 && (
             <>
               <div className="shelf-heading">
-                <h2>{matches.length ? levelName + ' picks' : 'More to read'}</h2>
+                <h2>{personalMatch ? 'For your vocabulary' : levelName + ' picks'}</h2>
                 <a
                   href={
-                    matches.length
+                    matches.some((b) => b.course === levelName)
                       ? levelName === 'HSK 2'
                         ? '#library/hsk2'
                         : '#library/hsk1'
@@ -609,6 +655,23 @@ export function Shelf({ route, part }: { route: string; part: string }) {
                 </a>
               )}
             </section>
+          ) : section === 'series' && !order && !status ? (
+            series.map((group) => {
+              const chapters = visible.filter((page) => group.ids.includes(page.id))
+              if (!chapters.length) return null
+              const read = group.ids.filter((id: string) => shelfItem(id).finished).length
+              return (
+                <section className="ra-volume" key={group.title}>
+                  <div className="shelf-heading">
+                    <h2>{group.title}</h2>
+                    <small>
+                      {read} of {group.ids.length} read
+                    </small>
+                  </div>
+                  <div className="shelf">{chapters.map(show)}</div>
+                </section>
+              )
+            })
           ) : (
             <div className="shelf">{visible.slice(0, shown).map(show)}</div>
           )}
@@ -645,8 +708,8 @@ export function BookNote({ page }: { page: Story }) {
             {c.translator}.{c.narrator ? ' Narrated by ' + c.narrator + '.' : ''}
           </p>
           <p>
-            Inkstone added pinyin, vocabulary links and reading checks. Images are optimized for small
-            screens.{!c.narrator ? ' This edition uses Inkstone word recordings.' : ''}
+            Inkstone added pinyin, vocabulary links and reading checks. Images are optimized for
+            small screens.{!c.narrator ? ' This edition uses Inkstone word recordings.' : ''}
           </p>
           <div className="note-links">
             <a href={c.source} target="_blank" rel="noreferrer">
@@ -700,10 +763,15 @@ export function Preview({ page }: { page: Story }) {
           <div className="eyebrow">{metadata(page)}</div>
           <h1>{page.title}</h1>
           <p>{page.intro}</p>
-          <a className="primary" href={'#library/' + page.id}>
-            {shelfItem(page.id).recent && !shelfItem(page.id).finished ? 'Resume' : 'Start reading'}{' '}
-            <Icon name="ArrowRight" size={15} />
-          </a>
+          <div className="ra-actions">
+            <a className="primary" href={'#library/' + page.id}>
+              {shelfItem(page.id).recent && !shelfItem(page.id).finished
+                ? 'Resume'
+                : 'Start reading'}{' '}
+              <Icon name="ArrowRight" size={15} />
+            </a>
+            <Warmup page={page} fresh={info.fresh} />
+          </div>
         </div>
       </div>
       <section className="panel coverage">
@@ -737,14 +805,21 @@ export function Preview({ page }: { page: Story }) {
           )}
         </div>
         <p>
-          Each word counts once. A successful flashcard review makes a word familiar. “Again” puts it
-          back on your study list.
+          {info.fresh.length > 8
+            ? 'Start with eight unfamiliar words. Saved words and previous misses come first. '
+            : ''}
+          Each word counts once. A successful flashcard review makes a word familiar. “Again” puts
+          it back on your study list.
         </p>
       </section>
       <BookNote page={page} />
       <div className="preview-tools">
         <div className="tabs">
-          <button aria-pressed={fresh} className={fresh ? 'active' : ''} onClick={() => setFresh(true)}>
+          <button
+            aria-pressed={fresh}
+            className={fresh ? 'active' : ''}
+            onClick={() => setFresh(true)}
+          >
             To learn · {info.count}
           </button>
           <button

@@ -1,3 +1,6 @@
+import {shortOne} from './short-one.js'
+import {shortTwo} from './short-two.js'
+import {lifeReads} from './life-reads.js'
 import { editions } from './editions.js'
 import { dialogues } from './level2-dialogues.js'
 // Spaces mark tappable vocabulary. Punctuation is its own token.
@@ -1230,14 +1233,21 @@ function reading({ lines, questions, ...page }, course = '') {
     ...questions[0],
     course,
     questions,
-    lines: lines.map(([cn, py, en, audio, image, alt]) => ({
-      tokens: cn.trim().split(/\s+/u), py, en, audio, image, alt,
-    })),
+    lines: lines.map(([cn, py, en, audio, image, alt]) => {
+      // Keep stable vocabulary keys separate from display, clips and search.
+      const keys = cn.trim().split(/\s+/u)
+      const tokens = keys.map(k=>k.split('~')[0])
+      const message=page.genre==='Messages'
+      return {tokens,py,en,audio:message?undefined:audio,image,alt,
+        speaker:message?audio:undefined, keys:keys.some(k=>k.includes('~'))?keys:undefined}
+    }),
   }
 }
 
 export const courseReadings = [
   ...library.map((book) => reading(book, 'HSK 1')),
   ...dialogues.map((book) => reading(book, 'HSK 2')),
+  ...shortOne.map(book=>reading(book,'HSK 1')),
+  ...[...shortTwo,...lifeReads].map(book=>reading(book,'HSK 2')),
 ]
 export const readings = [...courseReadings, ...editions.map((book) => reading(book))]

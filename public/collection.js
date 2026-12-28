@@ -1,4 +1,5 @@
-import { state, save, deck } from './study.js'
+import { addRead, validReadingDays } from './reading-log.js'
+import { state, save, deck, day } from './study.js'
 import { readings } from './readings.js'
 import { patterns } from './lessons.js'
 
@@ -71,7 +72,12 @@ export function practiceSentence(id) {
   }
 }
 
-export function validCollection({ shelf, clips }) {
+export function completeReading(page, ms = 0, now = new Date()) {
+  state.readingDays = addRead(state.readingDays, day(now), page.id, ms)
+  updateStory(page.id, { place: page.lines.length - 1, finished: true, recent: now.getTime() })
+}
+export function validCollection({ shelf, clips, readingDays }) {
+  if (!validReadingDays(readingDays)) return false
   if (
     shelf != null &&
     (typeof shelf !== 'object' ||

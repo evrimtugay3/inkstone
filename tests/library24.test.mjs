@@ -29,10 +29,10 @@ beforeEach(() => {
   Object.assign(state, structuredClone(initial))
 })
 
-test('all 75 readings have unique review IDs and each answer can be found on its cited line', () => {
-  assert.equal(readings.length, 75)
-  assert.equal(new Set(readings.map((p) => p.id)).size, 75)
-  assert.equal(new Set(readings.flatMap(readingChecks)).size, 225)
+test('all 125 readings have unique review IDs and each answer can be found on its cited line', () => {
+  assert.equal(readings.length, 125)
+  assert.equal(new Set(readings.map((p) => p.id)).size, 125)
+  assert.equal(new Set(readings.flatMap(readingChecks)).size, 375)
   for (const page of readings) {
     assert.deepEqual(readingChecks(page), [page.id, page.id + '~1', page.id + '~2'])
     for (const { answer, other, evidence } of page.questions) {
@@ -44,14 +44,16 @@ test('all 75 readings have unique review IDs and each answer can be found on its
     }
   }
   const lines = readings.flatMap((p) => p.lines)
-  assert.equal(lines.length, 504)
+  assert.equal(lines.length, 845)
   assert.equal(lines.filter((l) => l.image).length, 168)
   assert.equal(lines.filter((l) => l.audio).length, 110)
   assert.equal(readings.filter((p) => p.credit).length, 20)
   for (const p of readings.filter((p) => p.credit)) {
     assert.ok(p.credit.source && p.credit.author && p.credit.translator && p.credit.illustrator)
     assert.match(p.credit.license, /^CC BY [34]\.0$/)
-    assert.ok(p.lines.every((l) => l.image && l.alt && Boolean(l.audio) === Boolean(p.credit.narrator)))
+    assert.ok(
+      p.lines.every((l) => l.image && l.alt && Boolean(l.audio) === Boolean(p.credit.narrator)),
+    )
   }
 })
 
@@ -159,17 +161,17 @@ test('search, sections and level filters compose without labeling supplemental b
     assert.deepEqual(find({ query, section: 'culture' }), [])
   }
   assert.equal(find({ section: 'illustrated' }).length, 20)
-  assert.equal(find({ section: 'culture' }).length, 12)
+  assert.equal(find({ section: 'culture' }).length, 22)
   assert.equal(find({ section: 'world', level: 'Starter' }).length, 5)
   assert.equal(find({ section: 'daily' }).length, 8)
   assert.equal(find({ section: 'idioms' }).length, 3)
   assert.equal(find({ section: 'tales' }).length, 3)
-  assert.equal(find({ level: 'HSK 1' }).length, 26)
-  assert.equal(find({ level: 'HSK 2' }).length, 17)
+  assert.equal(find({ level: 'HSK 1' }).length, 36)
+  assert.equal(find({ level: 'HSK 2' }).length, 47)
   assert.deepEqual(find({ query: 'HSK2' }), find({ level: 'HSK 2' }))
   assert.deepEqual(find({ query: 'hsk 1' }), find({ level: 'HSK 1' }))
-  assert.equal(find({ section: 'course' }).length, 43)
-  assert.ok(readings.slice(43).every((page) => !courseLevel(page)))
+  assert.equal(find({ section: 'course' }).length, 83)
+  assert.ok(readings.slice(83).every((page) => !courseLevel(page)))
 })
 
 test('sorting uses reading time, title or personal coverage without reordering the source library', () => {
@@ -190,21 +192,24 @@ test('sorting uses reading time, title or personal coverage without reordering t
   assert.deepEqual(readings, original)
 })
 
-test('both mini books follow chapter order and stop at their own final chapter', () => {
+test('all four chapter books follow chapter order and stop at their own final chapter', () => {
+  const bird = ['two-bird-book', 'two-bird-door', 'two-bird-shirt', 'two-bird-flight']
+  const trip = ['two-trip-tickets', 'two-trip-table', 'two-trip-watch']
   const shop = ['bookshop', 'seat', 'bookcat', 'readingclub']
   const year = ['culture-newyear', 'culture-boats', 'culture-moon']
   assert.deepEqual(
     find({ section: 'series' }).map((b) => b.id),
-    [...shop, ...year],
+    [...bird, ...trip, ...shop, ...year],
   )
-  for (const ids of [shop, year]) {
+  for (const ids of [bird, trip, shop, year]) {
     for (const [i, id] of ids.entries()) {
       assert.deepEqual(sequenceFor(id).ids, ids)
       assert.equal(nextRead(book(id))?.id, ids[i + 1])
     }
   }
   assert.equal(nextRead(featured).id, 'world-0008')
-  assert.equal(nextRead(book('hsk2-address')), undefined)
+  assert.equal(nextRead(book('hsk2-address')).id, 'two-race')
+  assert.equal(nextRead(book('life-shelf')), undefined)
 })
 
 test('saved, finished and in-progress shelves overlap only where intended and resume the latest open book', () => {
@@ -231,7 +236,7 @@ test('saved, finished and in-progress shelves overlap only where intended and re
 })
 
 test('every supplemental word opens the line that illustrates it and all unique passages fit a notebook', () => {
-  assert.equal(examples.size, 438)
+  assert.equal(examples.size, 480)
   for (const [key, { id, line }] of examples) {
     const page = book(id)
     const entry = words.get(key)
@@ -247,8 +252,14 @@ test('every supplemental word opens the line that illustrates it and all unique 
   for (const { lines } of readings)
     for (const { tokens, py, en } of lines) {
       const hanzi = tokens.join('')
-      unique.set(hanzi, { id: 'saved-' + crypto.randomUUID(), hanzi, pinyin: py, english: en, tokens })
+      unique.set(hanzi, {
+        id: 'saved-' + crypto.randomUUID(),
+        hanzi,
+        pinyin: py,
+        english: en,
+        tokens,
+      })
     }
   assert.ok(validCollection({ clips: [...unique.values()] }))
-  assert.ok(unique.size > 480)
+  assert.equal(unique.size, 842)
 })

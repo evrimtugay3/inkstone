@@ -46,6 +46,10 @@ export function mergeNotebook(base, local, remote) {
         result[k] = combine(b, l, r, wordKey)
       } else if (k === 'saved') result[k] = combine(b, l, r)
       else if (k === 'clips') result[k] = combine(b, l, r, (c) => c.id)
+      else if (k === 'readingDays')
+        result[k] = entries(b, l, r, (day, left, right) =>
+          left && right ? entries(day, left, right) : pick(day, left, right),
+        )
       else if (k === 'log' || k === 'totals') continue
       else if (['reviews', 'decks', 'shelf'].includes(k)) result[k] = entries(b, l, r)
       else result[k] = pick(b, l, r)

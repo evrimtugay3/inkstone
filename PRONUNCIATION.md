@@ -1,17 +1,34 @@
 # Library pronunciation credits
 
-Inkstone’s illustrated and cultural readings add 437 word recordings to the original [course recordings](AUDIO.md). The character 中 reuses the existing course clip. The separate file `53ea-only.mp3` pronounces 只 as zhǐ, meaning “only”. The classifier zhī retains its original file, `53ea.mp3`. These credits cover word pronunciations. Story narrators and artwork are credited with their individual readings.
+Inkstone’s illustrated and cultural readings add 479 word recordings to the original [course recordings](AUDIO.md). The character 中 reuses the existing course clip. The separate file `53ea-only.mp3` pronounces 只 as zhǐ, meaning “only”. The classifier zhī retains its original file, `53ea.mp3`. These credits cover word pronunciations. Story narrators and artwork are credited with their individual readings.
 
 ## Source and licenses
 
-[Audio-CMN](https://github.com/hugolpz/audio-cmn/) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. The 505 source MP3s are from the [64k directory at revision 3b48e38](https://github.com/hugolpz/audio-cmn/tree/3b48e380c5eb5d23c1d3d815d52c182a812c81c8/64k). All came from human speakers.
+[Audio-CMN](https://github.com/hugolpz/audio-cmn/) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. The original 505 source MP3s are from the [64k directory at revision 3b48e38](https://github.com/hugolpz/audio-cmn/tree/3b48e380c5eb5d23c1d3d815d52c182a812c81c8/64k). All came from human speakers.
 
 - **Yue Tan** recorded the words in the [HSK collection](https://github.com/hugolpz/audio-cmn/tree/3b48e380c5eb5d23c1d3d815d52c182a812c81c8/64k/hsk) for the Shtooka project at Université de Caen. Original recordings © 2009 Yue Tan, [CC BY-SA 3.0 US](https://creativecommons.org/licenses/by-sa/3.0/us/). Each Chinese source name below expands to `hsk/cmn-{text}.mp3`.
 - **Chen Wang** recorded the [individual syllables](https://github.com/hugolpz/audio-cmn/tree/3b48e380c5eb5d23c1d3d815d52c182a812c81c8/64k/syllabs). Original recordings © 2013 Wang Chen, Lopez Hugo and Vion Nicolas, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Each numbered source syllable below expands to `syllabs/cmn-{syllable}{tone}.mp3`. The letter v stands for ü.
 
-All 172 adaptations are distributed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). For each adaptation, Inkstone used one speaker, selected and trimmed the recordings, adjusted tempo and level, faded edges, joined the parts and encoded the result as a mono MP3. The deliberate, syllable-by-syllable pacing can differ from connected speech. Source names and changes are listed below. The original contributors do not endorse this edition.
+All 172 original adaptations are distributed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). For each adaptation, Inkstone used one speaker, selected and trimmed the recordings, adjusted tempo and level, faded edges, joined the parts and encoded the result as a mono MP3. The deliberate, syllable-by-syllable pacing can differ from connected speech. Source names and changes are listed below. The original contributors do not endorse this edition.
 
-## Unmodified recordings
+## History and traditions in Inkstone 2.11
+
+The 42 additional recordings use the same Audio-CMN revision and contributor licenses above. The first 35 are unmodified Yue Tan headword recordings. Each label maps to `hsk/cmn-{text}.mp3`.
+
+山、照片、座、故宫、皇帝、博物馆、参观、南方、米、北方、园林、窗户、桥、节、历史、地方、银行、客人、一样、春节、剪、贴、书法、纸、墨、毛笔、起、京剧、舞台、演员、脸、声音、灯、墙、影子
+
+The remaining seven use Chen Wang’s recorded syllables. 场 uses the complete `chang3` clip. Six practice clips combine trimmed syllables at matched levels with short fades, encoded as 24 kHz mono MP3 under CC BY-SA 4.0. 剪纸 uses a rising first syllable before another third tone. These clips support word-by-word practice.
+
+| Word | Source syllables in order |
+| --- | --- |
+| 长城 | chang2 cheng2 |
+| 运河 | yun4 he2 |
+| 苏州 | su1 zhou1 |
+| 平遥 | ping2 yao2 |
+| 剪纸 | jian2 zhi3 |
+| 皮影戏 | pi2 ying3 xi4 |
+
+## Original unmodified recordings
 
 ### Yue Tan
 

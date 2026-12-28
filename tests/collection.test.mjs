@@ -29,10 +29,13 @@ function clip({ tokens, py, en }) {
   return { hanzi: tokens.join(''), pinyin: py, english: en, tokens }
 }
 
-test('all 248 graded reader lines can be saved together and restored with their original text', () => {
+test('all 530 graded reader lines can be saved together and restored with their original text', () => {
   const lines = readings.flatMap((page) => page.lines.map(clip))
-  assert.equal(readings.filter((r) => r.level !== 'HSK 2').flatMap((r) => r.lines).length, 165)
-  assert.equal(lines.length, 248)
+  const original = readings.slice(0, 43)
+  assert.equal(original.filter((r) => r.course === 'HSK 1').flatMap((r) => r.lines).length, 165)
+  assert.equal(original.flatMap((r) => r.lines).length, 248)
+  assert.equal(readings.filter((r) => r.course === 'HSK 1').flatMap((r) => r.lines).length, 237)
+  assert.equal(lines.length, 530)
   for (const line of lines) toggleSentence(line)
   const restored = JSON.parse(JSON.stringify(state))
   assert.ok(validCollection(restored))
@@ -106,8 +109,11 @@ test('numeric course patterns and saved sentences have separate exercise IDs', (
 
 test('the first check keeps its original review ID and later checks are independent', () => {
   const ids = readings.flatMap(readingChecks)
-  assert.equal(new Set(readings.filter((r) => r.level !== 'HSK 2').flatMap(readingChecks)).size, 78)
-  assert.equal(new Set(ids).size, 129)
+  assert.equal(
+    new Set(readings.filter((r) => r.course === 'HSK 1').flatMap(readingChecks)).size,
+    108,
+  )
+  assert.equal(new Set(ids).size, 249)
   for (const page of readings) {
     assert.deepEqual(readingChecks(page), [page.id, page.id + '~1', page.id + '~2'])
   }

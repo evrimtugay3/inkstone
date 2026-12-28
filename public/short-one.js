@@ -1,0 +1,622 @@
+// Short original stories using just the HSK 1 word list. Each line pairs its
+// tappable words with spoken pinyin and a natural English rendering.
+export const shortOne = [
+  {
+    id: 'one-puppies',
+    title: 'Two sleepy patients',
+    zhTitle: '小狗怎么了',
+    level: 'Starter',
+    topic: 'Pets',
+    genre: 'Story',
+    intro: 'Two puppies miss their usual playtime. A little sister wants to know why.',
+    lines: [
+      ['我 家 有 两 只 小 狗 。', 'Wǒ jiā yǒu liǎng zhī xiǎogǒu.', 'We have two puppies at home.'],
+      [
+        '白天 ， 它们 很 爱 玩 。',
+        'Báitiān, tāmen hěn ài wán.',
+        'They love to play during the day.',
+      ],
+      [
+        '现在 都 中午 了 ， 它们 还 在 睡 。',
+        'Xiànzài dōu zhōngwǔ le, tāmen hái zài shuì.',
+        'Today it’s already noon and they’re still asleep.',
+      ],
+      [
+        '妹妹 问 ： “ 小 狗 生病 了 吗 ？ ”',
+        'Mèimei wèn: “Xiǎogǒu shēngbìng le ma?”',
+        'My little sister asks, “Are the puppies sick?”',
+      ],
+      ['我 说 ： “ 吃 饭 了 ！ ”', 'Wǒ shuō: “Chīfàn le!”', 'I call out, “Time to eat!”'],
+      [
+        '两 只 小 狗 听见 了 ， 都 来 了 。',
+        'Liǎng zhī xiǎogǒu tīngjiàn le, dōu lái le.',
+        'Both puppies hear me and come running.',
+      ],
+      [
+        '妹妹 说 ： “ 没事 ， 它们 没有 病 ！ ”',
+        'Mèimei shuō: “Méishì, tāmen méiyǒu bìng!”',
+        'My sister says, “They’re fine! They’re not sick!”',
+      ],
+    ],
+    questions: [
+      {
+        question: 'How many puppies live with the family?',
+        answer: '两只',
+        other: '三只',
+        evidence: 0,
+      },
+      {
+        question: 'What time is it when the puppies are still asleep?',
+        answer: '中午',
+        other: '晚上',
+        evidence: 2,
+      },
+      {
+        question: 'What does the narrator call out?',
+        answer: '吃饭了',
+        other: '上学了',
+        evidence: 4,
+      },
+    ],
+  },
+  {
+    id: 'one-count',
+    title: 'Counting the family',
+    zhTitle: '我家有几口人',
+    level: 'Starter',
+    topic: 'Family',
+    genre: 'Story',
+    intro: 'A simple question on the first day of school leads to some unusual arithmetic.',
+    lines: [
+      [
+        '今天 是 我 第 一 天 上学 ， 我 认识 了 一些 新 同学 。',
+        'Jīntiān shì wǒ dì yī tiān shàngxué, wǒ rènshi le yìxiē xīn tóngxué.',
+        'Today is my first day of school. I’ve met some new classmates.',
+      ],
+      [
+        '老师 问 我 ： “ 你 家 有 几 口 人 ？ ”',
+        'Lǎoshī wèn wǒ: “Nǐ jiā yǒu jǐ kǒu rén?”',
+        'My teacher asks me, “How many people are there in your family?”',
+      ],
+      ['我 说 ： “ 四 口 人 。 ”', 'Wǒ shuō: “Sì kǒu rén.”', 'I say, “Four.”'],
+      [
+        '“ 爸爸 、 妈妈 、 哥哥 和 姐姐 。 ”',
+        '“Bàba, māma, gēge hé jiějie.”',
+        '“Dad, Mom, my big brother and my big sister.”',
+      ],
+      [
+        '老师 问 ： “ 那 你 呢 ？ ”',
+        'Lǎoshī wèn: “Nà nǐ ne?”',
+        'The teacher asks, “What about you?”',
+      ],
+      [
+        '“ 我 在 学校 ， 不 在 家 ！ ”',
+        '“Wǒ zài xuéxiào, bú zài jiā!”',
+        '“I’m at school, not at home!”',
+      ],
+    ],
+    questions: [
+      {
+        question: 'Which day of school is it?',
+        answer: '第一天',
+        other: '第二天',
+        evidence: 0,
+      },
+      {
+        question: 'How many people does the child count?',
+        answer: '四口人',
+        other: '五口人',
+        evidence: 2,
+      },
+      {
+        question: 'Where is the child right now?',
+        answer: '学校',
+        other: '医院',
+        evidence: 5,
+      },
+    ],
+  },
+  {
+    id: 'one-nap',
+    title: 'Two hours in the dark',
+    zhTitle: '电影好看吗',
+    level: 'Starter',
+    topic: 'Weather',
+    genre: 'Story',
+    intro: 'Two siblings step out of the summer heat and into a cinema.',
+    lines: [
+      ['今天 天气 很 热 。', 'Jīntiān tiānqì hěn rè.', 'It’s hot today.'],
+      [
+        '我 和 姐姐 去 看 中国 电影 。',
+        'Wǒ hé jiějie qù kàn Zhōngguó diànyǐng.',
+        'My big sister and I go to see a Chinese movie.',
+      ],
+      ['电影院 里 有些 冷 。', 'Diànyǐngyuàn lǐ yǒuxiē lěng.', 'It’s a little cold in the cinema.'],
+      [
+        '姐姐 给 我 一 件 衣服 。',
+        'Jiějie gěi wǒ yí jiàn yīfu.',
+        'My sister gives me something to wear.',
+      ],
+      [
+        '两 个 小时 后 ， 她 问 我 ： “ 电影 好看 吗 ？ ”',
+        'Liǎng ge xiǎoshí hòu, tā wèn wǒ: “Diànyǐng hǎokàn ma?”',
+        'Two hours later she asks me, “Was the movie good?”',
+      ],
+      [
+        '我 说 ： “ 我 不 知道 ， 我 睡 了 两 个 小时 ！ ”',
+        'Wǒ shuō: “Wǒ bù zhīdào, wǒ shuì le liǎng ge xiǎoshí!”',
+        'I say, “I don’t know. I slept for two hours!”',
+      ],
+    ],
+    questions: [
+      {
+        question: 'How is the weather outside?',
+        answer: '很热',
+        other: '很冷',
+        evidence: 0,
+      },
+      {
+        question: 'Who lends the narrator something to wear?',
+        answer: '姐姐',
+        other: '妹妹',
+        evidence: 3,
+      },
+      {
+        question: 'How long did the narrator sleep?',
+        answer: '两个小时',
+        other: '半个小时',
+        evidence: 5,
+      },
+    ],
+  },
+  {
+    id: 'one-fare',
+    title: 'The last fare',
+    zhTitle: '爸爸的车',
+    level: 'Core',
+    topic: 'Transport',
+    genre: 'Story',
+    intro: 'A driver gets a call from two young passengers just as his shift ends.',
+    lines: [
+      [
+        '爸爸 开 出租车 ， 早上 八 点 上班 ， 晚上 六 点 下班 。',
+        'Bàba kāi chūzūchē, zǎoshang bā diǎn shàngbān, wǎnshang liù diǎn xiàbān.',
+        'Dad drives a taxi. He starts work at eight in the morning and finishes at six in the evening.',
+      ],
+      [
+        '今天 下雨 了 ， 妹妹 和 我 在 学校 外 。',
+        'Jīntiān xià yǔ le, mèimei hé wǒ zài xuéxiào wài.',
+        'It’s raining today. My little sister and I are outside the school.',
+      ],
+      [
+        '六 点 零 五 分 ， 我 给 爸爸 打电话 。',
+        'Liù diǎn líng wǔ fēn, wǒ gěi bàba dǎ diànhuà.',
+        'At five past six I call Dad.',
+      ],
+      [
+        '“ 先生 ， 这里 有 两 个 孩子 要 坐 车 。 ”',
+        '“Xiānsheng, zhèlǐ yǒu liǎng ge háizi yào zuò chē.”',
+        '“Sir, there are two children here who need a ride.”',
+      ],
+      ['“ 你们 要 去 哪里 ？ ”', '“Nǐmen yào qù nǎlǐ?”', '“Where do you want to go?”'],
+      ['“ 去 您 家 吃 晚饭 ！ ”', '“Qù nín jiā chī wǎnfàn!”', '“To your house for dinner!”'],
+      [
+        '“ 儿子 ， 我 看见 你们 了 ！ ”',
+        '“Érzi, wǒ kànjiàn nǐmen le!”',
+        '“Son, I can see you both!”',
+      ],
+      ['爸爸 开车 来 了 。', 'Bàba kāichē lái le.', 'Dad pulls up in his car.'],
+    ],
+    questions: [
+      {
+        question: 'What does Dad drive?',
+        answer: '出租车',
+        other: '火车',
+        evidence: 0,
+      },
+      {
+        question: 'Where are the two children standing?',
+        answer: '学校外',
+        other: '商店里',
+        evidence: 1,
+      },
+      {
+        question: 'What time does the narrator call Dad?',
+        answer: '六点零五分',
+        other: '六点五十分',
+        evidence: 2,
+      },
+    ],
+  },
+  {
+    id: 'one-cups',
+    title: 'The apples on the shelf',
+    zhTitle: '那些苹果',
+    level: 'Core',
+    topic: 'Shopping',
+    genre: 'Story',
+    intro: 'A shopper spots some beautiful apples in a supermarket full of bargains.',
+    lines: [
+      [
+        '这 家 超市 里 有 很 多 东西 。',
+        'Zhè jiā chāoshì lǐ yǒu hěn duō dōngxi.',
+        'There are lots of things in this supermarket.',
+      ],
+      [
+        '这里 的 水果 和 菜 都 很 便宜 。',
+        'Zhèlǐ de shuǐguǒ hé cài dōu hěn piányi.',
+        'The fruit and vegetables here are inexpensive.',
+      ],
+      [
+        '我 问 ： “ 请问 ， 这些 苹果 多少 钱 ？ ”',
+        'Wǒ wèn: “Qǐngwèn, zhèxiē píngguǒ duōshao qián?”',
+        'I ask, “Excuse me, how much are these apples?”',
+      ],
+      [
+        '“ 女士 ， 这边 的 一 块 钱 一 个 。 ”',
+        '“Nǚshì, zhèbiān de yí kuài qián yí ge.”',
+        '“The ones on this side are one yuan each, ma’am.”',
+      ],
+      ['“ 那边 那些 呢 ？ ”', '“Nàbiān nàxiē ne?”', '“What about those over there?”'],
+      ['“ 五 十 块 钱 一 个 。 ”', '“Wǔshí kuài qián yí ge.”', '“Fifty yuan each.”'],
+      [
+        '“ 那个 大 苹果 五 十 块 钱 ？ ”',
+        '“Nàge dà píngguǒ wǔshí kuài qián?”',
+        '“Fifty yuan for that big apple?”',
+      ],
+      [
+        '“ 那些 不 是 苹果 ， 是 杯子 ！ ”',
+        '“Nàxiē bú shì píngguǒ, shì bēizi!”',
+        '“Those aren’t apples. They’re cups!”',
+      ],
+    ],
+    questions: [
+      {
+        question: 'What is inexpensive at the supermarket?',
+        answer: '水果和菜',
+        other: '苹果和杯子',
+        evidence: 1,
+      },
+      {
+        question: 'How much is one real apple?',
+        answer: '一块钱',
+        other: '五块钱',
+        evidence: 3,
+      },
+      {
+        question: 'What are the expensive objects?',
+        answer: '杯子',
+        other: '苹果',
+        evidence: 7,
+      },
+    ],
+  },
+  {
+    id: 'one-homeward',
+    title: 'A gift from abroad',
+    zhTitle: '妈妈想要什么',
+    level: 'Core',
+    topic: 'Travel',
+    genre: 'Story',
+    intro: 'Two sisters offer their mother a present, but she has something else in mind.',
+    lines: [
+      ['我 有 两 个 女儿 。', 'Wǒ yǒu liǎng ge nǚ’ér.', 'I have two daughters.'],
+      [
+        '三 年 前 ， 她们 去 了 国 外 读书 。',
+        'Sān nián qián, tāmen qù le guó wài dúshū.',
+        'Three years ago, they went abroad to study.',
+      ],
+      [
+        '大 女儿 住 在 学校 里 ， 小 女儿 住 在 学校 外 。',
+        'Dà nǚ’ér zhù zài xuéxiào lǐ, xiǎo nǚ’ér zhù zài xuéxiào wài.',
+        'My older daughter lives on campus and my younger daughter lives off campus.',
+      ],
+      [
+        '昨天 晚上 很 晚 了 ， 大 女儿 给 我 打电话 。',
+        'Zuótiān wǎnshang hěn wǎn le, dà nǚ’ér gěi wǒ dǎ diànhuà.',
+        'It was late last night when my older daughter called me.',
+      ],
+      [
+        '电话 里 ， 她 说 ： “ 妈妈 ， 我 想 问 您 一 件 事 。 新 电脑 和 新 电视 ， 您 想 要 哪 一 个 ？ ”',
+        'Diànhuà lǐ, tā shuō: “Māma, wǒ xiǎng wèn nín yí jiàn shì. Xīn diànnǎo hé xīn diànshì, nín xiǎng yào nǎ yí ge?”',
+        'Over the phone she said, “Mom, I’d like to ask you something. Which would you like, a new computer or a new TV?”',
+      ],
+      [
+        '“ 电脑 、 电视 我 都 不要 ， 我 想 你们 ！ ”',
+        '“Diànnǎo, diànshì wǒ dōu búyào, wǒ xiǎng nǐmen!”',
+        '“I don’t want a computer or a TV. I miss you two!”',
+      ],
+      [
+        '“ 那 我们 坐 飞机 回 家 吧 ！ ”',
+        '“Nà wǒmen zuò fēijī huí jiā ba!”',
+        '“Then let’s fly home!”',
+      ],
+    ],
+    questions: [
+      {
+        question: 'When did the daughters go abroad?',
+        answer: '三年前',
+        other: '两年前',
+        evidence: 1,
+      },
+      {
+        question: 'Who called Mom last night?',
+        answer: '大女儿',
+        other: '小女儿',
+        evidence: 3,
+      },
+      {
+        question: 'How do the daughters propose to travel home?',
+        answer: '坐飞机',
+        other: '坐火车',
+        evidence: 6,
+      },
+    ],
+  },
+  {
+    id: 'one-guest',
+    title: 'Questions for a visitor',
+    zhTitle: '大学生有时间吗',
+    level: 'Stretch',
+    topic: 'Campus',
+    genre: 'Story',
+    intro: 'A visitor hopes to sit in on a lesson. The class has a different idea.',
+    lines: [
+      [
+        '去年 我 还 是 中学生 。',
+        'Qùnián wǒ hái shì zhōngxuéshēng.',
+        'Last year I was still a secondary school student.',
+      ],
+      ['今年 我 上 大学 了 。', 'Jīnnián wǒ shàng dàxué le.', 'This year I started university.'],
+      [
+        '今天 我 回 到 中学 ， 见 到 了 中文 老师 ， 非常 高兴 。',
+        'Jīntiān wǒ huí dào zhōngxué, jiàn dào le Zhōngwén lǎoshī, fēicháng gāoxìng.',
+        'Today I went back to my old school and was delighted to see my Chinese teacher.',
+      ],
+      [
+        '我 问 ： “ 老师 ， 我 可以 听 您 的 课 吗 ？ ”',
+        'Wǒ wèn: “Lǎoshī, wǒ kěyǐ tīng nín de kè ma?”',
+        'I asked, “May I sit in on your lesson?”',
+      ],
+      [
+        '老师 对 学生 们 说 ： “ 大家 有 什么 问题 吗 ？ ”',
+        'Lǎoshī duì xuéshēngmen shuō: “Dàjiā yǒu shénme wèntí ma?”',
+        'My teacher said to the students, “Does anyone have a question?”',
+      ],
+      [
+        '一 个 男 同学 问 ： “ 大学生 读 哪些 书 ？ 上 大学 好玩儿 吗 ？ ”',
+        'Yí ge nán tóngxué wèn: “Dàxuéshēng dú nǎxiē shū? Shàng dàxué hǎowánr ma?”',
+        'A boy asked, “What books do university students read? Is university fun?”',
+      ],
+      [
+        '一 个 女 同学 问 ： “ 大学生 有 时间 睡觉 吗 ？ ”',
+        'Yí ge nǚ tóngxué wèn: “Dàxuéshēng yǒu shíjiān shuìjiào ma?”',
+        'A girl asked, “Do university students have time to sleep?”',
+      ],
+    ],
+    questions: [
+      {
+        question: 'What was the narrator last year?',
+        answer: '中学生',
+        other: '小学生',
+        evidence: 0,
+      },
+      {
+        question: 'Which teacher does the narrator visit?',
+        answer: '中文老师',
+        other: '大学老师',
+        evidence: 2,
+      },
+      {
+        question: 'What does the girl ask if university students have time for?',
+        answer: '睡觉',
+        other: '唱歌',
+        evidence: 6,
+      },
+    ],
+  },
+  {
+    id: 'one-guests',
+    title: 'Who’s cooking tonight?',
+    zhTitle: '谁来做饭',
+    level: 'Stretch',
+    topic: 'Food & drink',
+    genre: 'Story',
+    intro: 'Two guests are coming to dinner, but the family has no meal ready.',
+    lines: [
+      [
+        '今天 是 星期日 ， 我 的 家人 都 很 忙 。',
+        'Jīntiān shì xīngqīrì, wǒ de jiārén dōu hěn máng.',
+        'It’s Sunday, and everyone in my family is busy.',
+      ],
+      [
+        '姐姐 的 男朋友 和 哥哥 的 女朋友 要 来 我 家 吃 晚饭 。',
+        'Jiějie de nánpéngyou hé gēge de nǚpéngyou yào lái wǒ jiā chī wǎnfàn.',
+        'My sister’s boyfriend and my brother’s girlfriend are coming over for dinner.',
+      ],
+      [
+        '哥哥 说 ： “ 她 爱 吃 面条儿 。 ”',
+        'Gēge shuō: “Tā ài chī miàntiáor.”',
+        'My brother says, “She loves noodles.”',
+      ],
+      [
+        '姐姐 说 ： “ 他 爱 吃 面包 ， 我 去 买 些 面包 和 牛奶 吧 。 ”',
+        'Jiějie shuō: “Tā ài chī miànbāo, wǒ qù mǎi xiē miànbāo hé niúnǎi ba.”',
+        'My sister says, “He loves bread. I’ll go buy some bread and milk.”',
+      ],
+      [
+        '六 点 ， 他们 来 了 ， 家 里 有 面包 ， 没有 饭 。',
+        'Liù diǎn, tāmen lái le, jiā lǐ yǒu miànbāo, méiyǒu fàn.',
+        'At six they arrive. We have bread at home, but dinner isn’t ready.',
+      ],
+      [
+        '我 说 ： “ 对不起 ， 我 不 会 做饭 。 ”',
+        'Wǒ shuō: “Duìbuqǐ, wǒ bú huì zuò fàn.”',
+        'I say, “Sorry, I can’t cook.”',
+      ],
+      [
+        '他们 说 ： “ 没关系 ， 我们 会 ！ ”',
+        'Tāmen shuō: “Méi guānxi, wǒmen huì!”',
+        'They say, “That’s all right. We can!”',
+      ],
+      [
+        '他们 做 的 面条儿 真 好吃 ！',
+        'Tāmen zuò de miàntiáor zhēn hǎochī!',
+        'The noodles they make are delicious!',
+      ],
+    ],
+    questions: [
+      {
+        question: 'What day is it?',
+        answer: '星期日',
+        other: '星期一',
+        evidence: 0,
+      },
+      {
+        question: 'What does the sister offer to buy?',
+        answer: '面包和牛奶',
+        other: '面条儿和牛奶',
+        evidence: 3,
+      },
+      {
+        question: 'Who makes the delicious noodles?',
+        answer: '他们',
+        other: '我',
+        evidence: 7,
+      },
+    ],
+  },
+  {
+    id: 'one-thousand',
+    title: 'A thousand in two',
+    zhTitle: '一千',
+    level: 'Core',
+    topic: 'Numbers',
+    genre: 'Story',
+    intro: 'A boy makes a bold claim about the number of Chinese characters he can write.',
+    lines: [
+      ['妈妈 在 一 家 公司 工作 。', 'Māma zài yì jiā gōngsī gōngzuò.', 'Mom works at a company.'],
+      [
+        '晚上 ， 她 在 家 学习 中文 。',
+        'Wǎnshang, tā zài jiā xuéxí Zhōngwén.',
+        'In the evenings, she studies Chinese at home.',
+      ],
+      [
+        '今天 是 九 月 一 日 ， 弟弟 上 小学 了 。',
+        'Jīntiān shì jiǔ yuè yī rì, dìdi shàng xiǎoxué le.',
+        'Today is September 1, and my little brother has started primary school.',
+      ],
+      [
+        '妈妈 问 他 ： “ 你 会 写 多少 个 汉字 ？ ”',
+        'Māma wèn tā: “Nǐ huì xiě duōshao ge Hànzì?”',
+        'Mom asks him, “How many Chinese characters can you write?”',
+      ],
+      [
+        '弟弟 说 ： “ 我 会 写 一 千 ！ ”',
+        'Dìdi shuō: “Wǒ huì xiě yìqiān!”',
+        'He says, “I can write a thousand!”',
+      ],
+      [
+        '“ 一 千 个 ？ 真 不 少 ！ 请 你 写 一下 。 ”',
+        '“Yìqiān ge? Zhēn bù shǎo! Qǐng nǐ xiě yíxià.”',
+        '“A thousand? That’s a lot! Please show me.”',
+      ],
+      [
+        '弟弟 在 桌子 边 写 了 两 个 字 ： “ 一 千 ” 。',
+        'Dìdi zài zhuōzi biān xiě le liǎng ge zì: “Yìqiān”.',
+        'At the table, my brother writes two characters, 一 and 千. Together they mean “one thousand.”',
+      ],
+    ],
+    questions: [
+      {
+        question: 'When does Mom study Chinese?',
+        answer: '晚上',
+        other: '上午',
+        evidence: 1,
+      },
+      {
+        question: 'What number does the boy say he can write?',
+        answer: '一千',
+        other: '一百',
+        evidence: 4,
+      },
+      {
+        question: 'How many characters does the boy actually write?',
+        answer: '两个',
+        other: '十个',
+        evidence: 6,
+      },
+    ],
+  },
+  {
+    id: 'one-goodbye',
+    title: 'A sudden goodbye',
+    zhTitle: '再见，医生',
+    level: 'Stretch',
+    topic: 'Health',
+    genre: 'Story',
+    intro: 'A child stays silent at the hospital until someone says the right words.',
+    lines: [
+      [
+        '三 月 八 号 ， 妈妈 很 早 起床 ， 和 妹妹 去 医院 看病 。',
+        'Sān yuè bā hào, māma hěn zǎo qǐchuáng, hé mèimei qù yīyuàn kànbìng.',
+        'On March 8, Mom gets up early and goes to the hospital with my little sister.',
+      ],
+      [
+        '那里 有 很 多 小朋友 。',
+        'Nàlǐ yǒu hěn duō xiǎopéngyǒu.',
+        'There are lots of children there.',
+      ],
+      [
+        '有的 在 喝 水 ， 有的 正在 唱 歌 ， 很 好听 。',
+        'Yǒude zài hē shuǐ, yǒude zhèngzài chàng gē, hěn hǎotīng.',
+        'Some are drinking water. Others are singing beautifully.',
+      ],
+      [
+        '医生 问 妹妹 ： “ 你 几 岁 了 ？ ”',
+        'Yīshēng wèn mèimei: “Nǐ jǐ suì le?”',
+        'The doctor asks my sister, “How old are you?”',
+      ],
+      [
+        '妹妹 一点儿 也 不 想 说话 。',
+        'Mèimei yìdiǎnr yě bù xiǎng shuōhuà.',
+        'My sister doesn’t feel like talking at all.',
+      ],
+      [
+        '十 分钟 后 ， 医生 说 ： “ 好 了 ， 回 家 休息 吧 。 ”',
+        'Shí fēnzhōng hòu, yīshēng shuō: “Hǎo le, huí jiā xiūxi ba.”',
+        'Ten minutes later the doctor says, “All done. Go home and rest.”',
+      ],
+      [
+        '妹妹 说 ： “ 谢谢 医生 ！ 再见 ！ ”',
+        'Mèimei shuō: “Xièxie yīshēng! Zàijiàn!”',
+        'My sister says, “Thank you, doctor! Goodbye!”',
+      ],
+      [
+        '医生 说 ： “ 不客气 ！ ”',
+        'Yīshēng shuō: “Bú kèqi!”',
+        'The doctor says, “You’re welcome!”',
+      ],
+    ],
+    questions: [
+      {
+        question: 'Where do Mom and the little sister go?',
+        answer: '医院',
+        other: '学校',
+        evidence: 0,
+      },
+      {
+        question: 'How long passes before the doctor says to go home?',
+        answer: '十分钟',
+        other: '半个小时',
+        evidence: 5,
+      },
+      {
+        question: 'Who thanks the doctor?',
+        answer: '妹妹',
+        other: '妈妈',
+        evidence: 6,
+      },
+    ],
+  },
+]
