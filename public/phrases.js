@@ -4,6 +4,8 @@ import { patterns, words } from './lessons.js'
 import { isSense, senseKeys, wordKey } from './levels.js'
 import { readings } from './readings.js'
 import { grammar } from './material.js'
+import { grammarBank } from './grammar-bank.js'
+import { usageItems } from './usage.js'
 
 // This is a phrasebook. Match whole utterances only. Unknown words never turn
 // into guesses by stitching together a string of dictionary glosses.
@@ -23,6 +25,7 @@ function enKey(text) {
     .replace(/\b(can't|cannot)\b/g, 'can not')
     .replace(/\bwon't\b/g, 'will not')
     .replace(/\b(do|does|did|is|are|was|were|have|has|could|would)n't\b/g, '$1 not')
+    .replace(/\bthe closest\b/g, 'the nearest')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -30,7 +33,9 @@ const initial = (s) => s.slice(0, 1).toUpperCase() + s.slice(1)
 
 // Keep the printed sentence and its stored tokens intact. Resolve only the
 // study keys used for cards, the word breakdown and local pronunciation.
-const examplesBySense = new Map(words.filter((w) => isSense(w.hanzi)).map((w) => [zhKey(w.example), w]))
+const examplesBySense = new Map(
+  words.filter((w) => isSense(w.hanzi)).map((w) => [zhKey(w.example), w]),
+)
 const experienceVerbs = new Set(
   '吃 去 来 看 听 说 读 学 学习 喝 买 坐 见 见面 到 住 玩 做 用 写 穿 打 开 旅游 游泳 参加 试 唱 上 见到 看见 听说'.split(
     ' ',
@@ -156,13 +161,72 @@ for (const [word, py] of Object.entries({
   应该: 'yīnggāi',
   已经: 'yǐjīng',
   多久: 'duōjiǔ',
+  报纸: 'bàozhǐ',
+  词典: 'cídiǎn',
+  盒子: 'hézi',
+  公园: 'gōngyuán',
+  点儿: 'diǎnr',
+  张: 'zhāng',
+  饿: 'è',
+  页: 'yè',
+  衬衫: 'chènshān',
+  照片: 'zhàopiàn',
+  讨论: 'tǎolùn',
+  耳朵: 'ěrduo',
+  圆: 'yuán',
+  脸: 'liǎn',
+  步: 'bù',
+  河: 'hé',
+  饼干: 'bǐnggān',
+  常: 'cháng',
+  聊天: 'liáotiān',
+  汽车: 'qìchē',
+  关: 'guān',
+  毛衣: 'máoyī',
+  轻: 'qīng',
+  烤鸭: 'kǎoyā',
+  声: 'shēng',
+  蓝色: 'lánsè',
+  裙子: 'qúnzi',
+  香蕉: 'xiāngjiāo',
+  起飞: 'qǐfēi',
+  泡: 'pào',
+  骑: 'qí',
+  厨房: 'chúfáng',
+  聊: 'liáo',
+  房: 'fáng',
+  头发: 'tóufa',
+  嘴: 'zuǐ',
+  鞋: 'xié',
+  外套: 'wàitào',
+  停: 'tíng',
+  辆: 'liàng',
+  礼物: 'lǐwù',
+  作业: 'zuòyè',
+  员工: 'yuángōng',
+  又: 'yòu',
+  迟到: 'chídào',
+  久: 'jiǔ',
+  终于: 'zhōngyú',
+  或者: 'huòzhě',
+  面条: 'miàntiáo',
+  银行: 'yínháng',
+  附近: 'fùjìn',
+  火车站: 'huǒchēzhàn',
+  地铁站: 'dìtiězhàn',
+  钥匙: 'yàoshi',
+  钱包: 'qiánbāo',
+  博物馆: 'bówùguǎn',
+  咖啡店: 'kāfēidiàn',
+  周末: 'zhōumò',
 }))
   sounds.set(word, py)
 const longest = Math.max(...Array.from(sounds.keys(), (s) => s.length))
 function split(text) {
   const result = []
   for (let i = 0; i < text.length;) {
-    let n = Math.min(text.length - i, longest)
+    // 有时 means “sometimes”, but 有时间 is “have time”.
+    let n = text.startsWith('有时间', i) ? 1 : Math.min(text.length - i, longest)
     while (n > 1 && !sounds.has(text.slice(i, i + n))) n--
     result.push(text.slice(i, i + n))
     i += n
@@ -171,7 +235,7 @@ function split(text) {
 }
 const fourthTone = /^[^āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]*[àèìòùǜ]/i
 function pinyin(tokens, hanzi) {
-  const endings = { '。': '.', '？': '?', '！': '!', '，': ',' }
+  const endings = { '。': '.', '？': '?', '！': '!', '，': ',', '、': ',' }
   const keys = phraseWordKeys(tokens)
   let offset = 0
   let capitalize = true
@@ -180,7 +244,13 @@ function pinyin(tokens, hanzi) {
       const next = tokens[i + 1]
       if (keys[i] === senseKeys[351]) return 'guo'
       const beforeFourth = fourthTone.test(sounds.get(next) ?? '')
-      if (word === '一' && next && tokens[i - 1] !== '第' && !['星期', '月'].includes(tokens[i - 1]))
+      if (word === '一' && next === tokens[i - 1] && verbs.has(next)) return 'yi'
+      if (
+        word === '一' &&
+        next &&
+        tokens[i - 1] !== '第' &&
+        !['星期', '月'].includes(tokens[i - 1])
+      )
         return beforeFourth ? 'yí' : 'yì'
       if (word === '不' && next) {
         if (tokens[i - 1] === next || (tokens[i - 1] === '听' && next === '懂')) return 'bu'
@@ -189,7 +259,20 @@ function pinyin(tokens, hanzi) {
       if (word === '个' && i > 0) return 'ge'
       if (
         ['上', '下', '里'].includes(word) &&
-        ['桌', '桌子', '椅子', '教室', '房间', '书包', '商店', '学校'].includes(tokens[i - 1])
+        [
+          '桌',
+          '桌子',
+          '椅子',
+          '教室',
+          '房间',
+          '书包',
+          '商店',
+          '学校',
+          '盒子',
+          '家',
+          '店',
+          '河',
+        ].includes(tokens[i - 1])
       )
         return { 上: 'shang', 下: 'xia', 里: 'li' }[word]
       return sounds.get(word)
@@ -305,19 +388,25 @@ const conversational = [
   ['我今天很忙。', 'I am busy today.'],
   ['明天见！', 'See you tomorrow.'],
 ]
-function indexExamples() {
+function phraseIndex() {
   const zh = new Map(),
     en = new Map()
   function add(hanzi, english, options, aliases = []) {
-    const item = makeEntry(hanzi, english, options)
-    if (!item) return
     const id = zhKey(hanzi)
-    if (!zh.has(id)) zh.set(id, item)
+    if (!zh.has(id)) {
+      const item = makeEntry(hanzi, english, options)
+      if (!item) return
+      zh.set(id, item)
+    }
     for (const englishText of [english, ...aliases]) {
       const key = enKey(englishText)
       if (!en.has(key)) en.set(key, zh.get(id))
     }
   }
+  return { zh, en, add }
+}
+function indexExamples() {
+  const { zh, en, add } = phraseIndex()
   for (const [, , structure, note, h, py, e, prompt, answer] of grammar) {
     add(h, e, { py, structure, note })
     const end = /[.?!]$/.test(prompt) ? { '.': '。', '?': '？', '!': '！' }[prompt.slice(-1)] : ''
@@ -326,7 +415,8 @@ function indexExamples() {
   for (const { tokens, en: english, end, hint } of patterns)
     add(tokens.join('') + end, english, { note: hint })
   for (const w of words) add(w.example, w.translation, { py: w.examplePy })
-  for (const [h, e, ...aliases] of conversational) add(h, e, {}, aliases)
+  for (const [h, e, ...aliases] of conversational)
+    add(h, e, h.endsWith('多少钱？') ? rules.get('price') : {}, aliases)
   for (const story of readings) {
     for (const { tokens, py, en: english } of story.lines) {
       const h = tokens.join('')
@@ -341,6 +431,25 @@ function indexExamples() {
     for (const item of set.items)
       for (const [, hanzi, py, english] of item.lines)
         if (zhKey(hanzi).length > 1) add(hanzi, english, { py, source: 'Listening' })
+  // Only worked solutions have an English equivalent. A usage prompt is an
+  // instruction, and the other options may be deliberately ungrammatical.
+  for (const { id, examples, items } of grammarBank) {
+    const [, { zh: line, py, en: meaning }] = examples
+    add(line, meaning, { ...rules.get(id), py })
+    for (const { type, solution, prompt } of items) {
+      if (type !== 'correct' && type !== 'order') continue
+      if (prompt.startsWith('Ask whether ')) continue
+      const english = prompt.replace(
+        /([.?!]) (?:Start|Begin|Put|Use|Repeat|End|Mention) .+$/u,
+        '$1',
+      )
+      add(solution, english, rules.get(id))
+    }
+  }
+  for (const { example, translation, sentence, prompt, note } of usageItems) {
+    add(example, translation, { note })
+    add(sentence, prompt, { note })
+  }
   return { zh, en }
 }
 
@@ -422,14 +531,239 @@ function conjugate(phrase, singular) {
 function continuous(phrase) {
   return phrase.replace(/^\w+/, (verb) => verb.replace(/e$/, '') + 'ing')
 }
+function agreement(person) {
+  const singular = ['he', 'she', 'the teacher', 'my friend'].includes(person)
+  const be = person === 'I' ? 'am' : singular ? 'is' : 'are'
+  return { singular, be, aux: singular ? 'does' : 'do' }
+}
 const rules = new Map(grammar.map(([id, , structure, note]) => [id, { structure, note }]))
+rules.set('find', {
+  structure: 'Person or thing + 在 + 哪儿 / 哪里',
+  note: 'Put the person or thing first. Replace 哪儿 or 哪里 with the location to answer, as in 我的书在桌子上, “My book is on the table.”',
+})
+rules.set('nearest', {
+  structure: '最 + adjective + 的 + noun',
+  note: '最 marks the highest degree. 近 means “near”, so 最近的图书馆 means “the nearest library”. 的 links the description to the place.',
+})
+rules.set('price', {
+  structure: 'Item + 多少钱',
+  note: 'Name the item, then ask 多少钱, literally “how much money”. Give the price in the same position, as in 这个十块钱, “This costs ten yuan.”',
+})
+rules.set('schedule', {
+  structure: 'Subject + time + action',
+  note: 'Put the time before the action or at the start of the sentence. Give the day before the part of the day, as in 明天下午, “tomorrow afternoon”.',
+})
+rules.set('purpose', {
+  structure: '去 + place + action',
+  note: 'Say where you are going first. The next verb gives your purpose. 去图书馆学习 means “go to the library to study”.',
+})
+
+// These questions start with the topic in Mandarin and a question word in
+// English. Keep them independent of the much larger per-subject verb tables.
+function indexQuestions() {
+  const { zh, en, add } = phraseIndex()
+  function ask(h, e, lesson, ...aliases) {
+    add(h + '？', e + '?', { source: 'Pattern', ...rules.get(lesson) }, aliases)
+  }
+  function locate(h, e, lesson = 'find') {
+    for (const where of ['在哪儿', '在哪里']) ask(h + where, 'Where is ' + e, lesson)
+  }
+  for (const [owner, whose] of [
+    ['我', 'my'],
+    ['你', 'your'],
+    ['他', 'his'],
+    ['她', 'her'],
+    ['我们', 'our'],
+    ['他们', 'their'],
+  ]) {
+    for (const [item, name] of [
+      ['书', 'book'],
+      ['书包', 'schoolbag'],
+      ['笔', 'pen'],
+      ['手机', 'phone'],
+      ['电脑', 'computer'],
+      ['钥匙', 'key'],
+      ['钱包', 'wallet'],
+      ['杯子', 'cup'],
+      ['手表', 'watch'],
+      ['票', 'ticket'],
+      ['车', 'car'],
+      ['教室', 'classroom'],
+    ])
+      locate(owner + '的' + item, whose + ' ' + name)
+  }
+  for (const [place, name] of [
+    ['图书馆', 'library'],
+    ['书店', 'bookstore'],
+    ['学校', 'school'],
+    ['超市', 'supermarket'],
+    ['商店', 'shop'],
+    ['医院', 'hospital'],
+    ['药店', 'pharmacy'],
+    ['银行', 'bank'],
+    ['地铁站', 'subway station'],
+    ['火车站', 'train station'],
+    ['车站', 'station'],
+    ['机场', 'airport'],
+    ['酒店', 'hotel'],
+    ['饭馆', 'restaurant'],
+    ['咖啡店', 'coffee shop'],
+    ['洗手间', 'restroom'],
+    ['公园', 'park'],
+    ['博物馆', 'museum'],
+    ['电影院', 'movie theater'],
+  ]) {
+    for (const near of [false, true]) {
+      const h = (near ? '最近的' : '') + place
+      const e = (near ? 'the nearest ' : 'the ') + name
+      locate(h, e, near ? 'nearest' : 'find')
+      ask('请问，' + h + '在哪儿', 'Excuse me, where is ' + e, 'find')
+      ask('请问，' + h + '在哪里', 'Excuse me, where is ' + e, 'find')
+      ask('去' + h + '怎么走', 'How do I get to ' + e, 'question', 'How can I get to ' + e)
+    }
+    const article = name === 'airport' ? 'an ' : 'a '
+    ask('附近有' + place + '吗', 'Is there ' + article + name + ' nearby', 'exist')
+  }
+  for (const [h, e] of [
+    ['这', 'this'],
+    ['那', 'that'],
+  ]) {
+    for (const [item, name] of [
+      ['个', ''],
+      ['本书', ' book'],
+      ['个苹果', ' apple'],
+      ['件衣服', ' piece of clothing'],
+      ['张票', ' ticket'],
+      ['支笔', ' pen'],
+      ['杯茶', ' cup of tea'],
+      ['杯咖啡', ' cup of coffee'],
+    ]) {
+      const label = e + name
+      ask(h + item + '多少钱', 'How much is ' + label, 'price', 'How much does ' + label + ' cost')
+    }
+  }
+  for (const [h, e, unit] of drinks) {
+    const serving = 'a ' + unit + ' of ' + e
+    ask(
+      '一杯' + h + '多少钱',
+      'How much is ' + serving,
+      'price',
+      'How much does ' + serving + ' cost',
+    )
+    add(
+      '请给我一杯' + h + '。',
+      initial(serving) + ', please.',
+      { source: 'Pattern', ...rules.get('give') },
+      ['Can I have ' + serving, 'Could I have ' + serving, 'Please give me ' + serving],
+    )
+  }
+  return { zh, en }
+}
+
+// Match the time and route separately. A destination has a closed list of
+// purposes, so a valid activity elsewhere cannot produce a spurious match.
+const journeys = [
+  ['去图书馆学习', 'to the library to study'],
+  ['去图书馆看书', 'to the library to read'],
+  ['去图书馆学中文', 'to the library to study Chinese'],
+  ['去图书馆', 'to the library'],
+  ['去学校学习', 'to school to study'],
+  ['去学校上课', 'to school for class'],
+  ['去学校', 'to school'],
+  ['去书店买书', 'to the bookstore to buy books'],
+  ['去书店', 'to the bookstore'],
+  ['去商店买水', 'to the shop to buy water'],
+  ['去超市买东西', 'to the supermarket to shop'],
+  ['去超市', 'to the supermarket'],
+  ['去医院看病', 'to the hospital to see a doctor'],
+  ['去药店买药', 'to the pharmacy to buy medicine'],
+  ['去电影院看电影', 'to the movie theater to see a movie'],
+  ['去公园跑步', 'to the park to run'],
+  ['去公园', 'to the park'],
+  ['去饭馆吃饭', 'to the restaurant to eat'],
+  ['去中国', 'to China'],
+  ['去北京', 'to Beijing'],
+  ['回家', 'home'],
+]
+const times = [
+  ['明天早上', 'tomorrow morning'],
+  ['明天上午', 'tomorrow morning'],
+  ['明天下午', 'tomorrow afternoon'],
+  ['明天晚上', 'tomorrow evening'],
+  ['今天早上', 'this morning'],
+  ['今天上午', 'this morning'],
+  ['今天下午', 'this afternoon'],
+  ['今天晚上', 'tonight'],
+  ['周末', 'this weekend'],
+  ['明天', 'tomorrow'],
+  ['今天', 'today'],
+]
+function matchJourney(key, from) {
+  const zh = from === 'zh'
+  const [time, when] = times.find(([h, e]) =>
+    zh ? key.includes(h) : key.startsWith(e + ' ') || key.endsWith(' ' + e),
+  ) ?? ['', '']
+  if (!zh && when) key = key.replace(when, '').trim()
+  const query = zh && key.endsWith('吗')
+  const stem = query ? key.slice(0, -1) : key
+  const route = journeys.find(([h, e]) => stem.endsWith(zh ? h : ' ' + e.toLowerCase()))
+  if (!route) return null
+  const [path, target] = route
+  const prefix = stem.slice(0, zh ? -path.length : -target.length - 1)
+  const start = zh ? prefix : prefix.replace(/^(?:am|is|are|will|would|do|does) /, '')
+  for (const [cn, person] of actors) {
+    if (
+      zh
+        ? !(prefix.startsWith(cn) || prefix.startsWith(time + cn))
+        : !start.startsWith(person.toLowerCase() + ' ')
+    )
+      continue
+    const subject = zh && time && prefix.startsWith(time) ? time + cn : cn + time
+    const { singular, be, aux } = agreement(person)
+    const ask = aux + ' ' + person
+    const going = person + ' ' + be + ' going'
+    const askGoing = be + ' ' + person + ' going'
+    for (const [modal, question, english, ...aliases] of [
+      [
+        '要',
+        false,
+        going,
+        person + ' will go',
+        person + ' ' + conjugate('plan', singular) + ' to go',
+        going + ' to go',
+      ],
+      ['要', true, askGoing, 'will ' + person + ' go', ask + ' plan to go'],
+      [
+        '想',
+        false,
+        person + ' would like to go',
+        person + ' ' + conjugate('want', singular) + ' to go',
+      ],
+      ['想', true, 'would ' + person + ' like to go', ask + ' want to go'],
+      ['', false, time ? going : person + ' ' + conjugate('go', singular)],
+      ['', true, time ? askGoing : ask + ' go'],
+    ]) {
+      if (
+        zh
+          ? query !== question || prefix !== subject + modal
+          : ![english, ...aliases].some((s) => s.toLowerCase() === prefix)
+      )
+        continue
+      const hanzi = subject + modal + path + (question ? '吗？' : '。')
+      const sentence = initial(
+        english + ' ' + target + (when ? ' ' + when : '') + (question ? '?' : '.'),
+      )
+      const lesson = time ? 'schedule' : modal ? 'want' : question ? 'ma' : 'order'
+      return makeEntry(hanzi, sentence, { source: 'Pattern', ...rules.get(lesson) })
+    }
+  }
+  return null
+}
 function buildFrames([cn, person]) {
   const zh = new Map(),
     en = new Map()
   const plural = ['我们', '你们', '他们', '她们'].includes(cn)
-  const singular = ['he', 'she', 'the teacher', 'my friend'].includes(person)
-  const be = person === 'I' ? 'am' : singular ? 'is' : 'are'
-  const aux = singular ? 'does' : 'do'
+  const { singular, be, aux } = agreement(person)
   const question = (tail) => aux + ' ' + person + ' ' + tail + '?'
   function add(tail, english, lesson = 'order') {
     const lines = Array.isArray(english) ? english : [english]
@@ -591,7 +925,9 @@ function buildFrames([cn, person]) {
       const name = unit + (digit === '一' ? '' : unit === 'glass' ? 'es' : 's') + ' of ' + noun
       const measures = digit === '一' ? ['a ' + name, 'one ' + name] : [count + ' ' + name]
       if (unit === 'glass')
-        measures.push(...measures.map((m) => m.replace('glasses ', 'cups ').replace('glass ', 'cup ')))
+        measures.push(
+          ...measures.map((m) => m.replace('glasses ', 'cups ').replace('glass ', 'cup ')),
+        )
       const object = digit + '杯' + c
       want(
         '喝' + object,
@@ -670,7 +1006,7 @@ function buildFrames([cn, person]) {
   return { zh, en }
 }
 const frames = new Map()
-let examples
+let examples, questions
 /** @param {string} text @param {'zh'|'en'} from */
 export function translatePhrase(text, from) {
   if (typeof text !== 'string' || text.length > 500 || !['zh', 'en'].includes(from)) return null
@@ -679,10 +1015,19 @@ export function translatePhrase(text, from) {
   examples ??= indexExamples()
   let match = examples[from].get(key)
   if (!match) {
+    questions ??= indexQuestions()
+    match = questions[from].get(key)
+  }
+  if (!match && (from === 'zh' ? /去|回家/u.test(key) : /\b(?:go|goes|going)\b/u.test(key)))
+    match = matchJourney(key, from)
+  // An English alias can refer to a line with an authored reading.
+  if (match && from === 'en') match = examples.zh.get(zhKey(match.hanzi)) ?? match
+  if (!match) {
     const start = key.replace(/^(?:do|does|is|are|am|would|can) /, '')
     for (const actor of actors) {
       const [cn, person] = actor
-      if (from === 'zh' ? !key.startsWith(cn) : !start.startsWith(person.toLowerCase() + ' ')) continue
+      if (from === 'zh' ? !key.startsWith(cn) : !start.startsWith(person.toLowerCase() + ' '))
+        continue
       if (!frames.has(cn)) frames.set(cn, buildFrames(actor))
       const compiled = frames.get(cn)
       const id = from === 'zh' ? key : compiled.en.get(key)
@@ -691,7 +1036,8 @@ export function translatePhrase(text, from) {
       const { sentence, lesson } = frame
       const hanzi = id + (sentence.endsWith('?') ? '？' : '。')
       match =
-        examples.zh.get(id) ?? makeEntry(hanzi, sentence, { source: 'Pattern', ...rules.get(lesson) })
+        examples.zh.get(id) ??
+        makeEntry(hanzi, sentence, { source: 'Pattern', ...rules.get(lesson) })
       break
     }
   }
@@ -765,7 +1111,6 @@ const verbs = new Set([
   '找',
   '穿',
   '玩',
-  '去',
   '认识',
   '懂',
   '知道',
@@ -777,6 +1122,16 @@ const verbs = new Set([
   '可以',
   '要',
   '开始',
+  '跑步',
+  '上班',
+  '看病',
+  '跑',
+  '走',
+  '给',
+  '游泳',
+  '打',
+  '笑',
+  '到',
 ])
 const adjectives = new Set([
   '好',
@@ -803,6 +1158,13 @@ const adjectives = new Set([
   '快',
   '难',
   '甜',
+  '近',
+  '远',
+  '高',
+  '长',
+  '低',
+  '矮',
+  '清楚',
 ])
 const modifiers = new Set([
   '也',
@@ -830,6 +1192,10 @@ const modifiers = new Set([
   '下午',
   '一起',
   '已经',
+  '周末',
+  '经常',
+  '有时',
+  '常',
 ])
 const locations = new Set([
   '家',
@@ -856,6 +1222,20 @@ const locations = new Set([
   '椅子',
   '家人',
   '安卡拉',
+  '饭馆',
+  '药店',
+  '超市',
+  '银行',
+  '地铁站',
+  '火车站',
+  '机场',
+  '酒店',
+  '咖啡店',
+  '洗手间',
+  '公园',
+  '博物馆',
+  '电影院',
+  '附近',
 ])
 const counters = new Set([
   '杯',
@@ -874,6 +1254,11 @@ const counters = new Set([
   '碗',
   '把',
   '所',
+  '张',
+  '条',
+  '辆',
+  '间',
+  '名',
 ])
 const numbers = /^[一二两三四五六七八九十几]$/
 const predicate = (word) =>
@@ -891,17 +1276,20 @@ export function grammarNotes(text) {
     const item = rules.get(id)
     add(item.structure, item.note)
   }
-  for (const clause of text
-    .normalize('NFKC')
-    .replace(/\s/g, '')
-    .match(/\p{Script=Han}+/gu) ?? []) {
+  const normalized = text.normalize('NFKC').replace(/\s/g, '')
+  for (const sentence of normalized.split(/[。.!?]/u)) {
+    if (/因为\p{Script=Han}+,?所以\p{Script=Han}/u.test(sentence)) lesson('l2-reason')
+    if (/虽然\p{Script=Han}+,?但(?:是)?\p{Script=Han}/u.test(sentence)) lesson('l2-contrast')
+  }
+  for (const clause of normalized.match(/\p{Script=Han}+/gu) ?? []) {
     const t = split(clause)
     if (t.length < 2) continue
+    if (/^(?:请问)?附近有/u.test(clause)) lesson('exist')
     if (t.includes('过') && phraseWordKeys(t).includes(senseKeys[351])) lesson('l2-experience')
     const final = t.at(-1)
     const either =
       t.some((w, i) => w === '不' && i > 0 && t[i - 1] === t[i + 1] && predicate(t[i - 1])) ||
-      clause.includes('有没有')
+      /有没有|要不要|喜不喜欢/u.test(clause)
     if (either) lesson('choice')
     if (final === '吗' && !either && !clause.endsWith('干吗')) lesson('ma')
     if (final === '吧' && t.some((w) => verbs.has(w)))
@@ -921,6 +1309,13 @@ export function grammarNotes(text) {
       add(
         '什么时候 + verb',
         'Put 什么时候 in the time slot before the action. Replace it with a time when answering.',
+      )
+    else if (clause.endsWith('多少钱')) lesson('price')
+    else if (/在(?:哪儿|哪里)$/u.test(clause)) lesson('find')
+    else if (/去.+怎么走$/u.test(clause))
+      add(
+        '去 + place + 怎么走',
+        'Name the destination after 去. 怎么走 asks which way to go to get there.',
       )
     else if (
       t.some((w) =>
@@ -946,6 +1341,47 @@ export function grammarNotes(text) {
     for (let i = 0; i < t.length; i++) {
       const [prev, w, next, after] = [t[i - 1], t[i], t[i + 1], t[i + 2]]
       const head = i === 0 || subjects.has(prev) || modifiers.has(prev)
+      if (
+        head &&
+        ['今天', '明天', '昨天', '早上', '上午', '下午', '晚上', '周末'].includes(w) &&
+        (verbs.has(next) || (subjects.has(next) && verbs.has(after)))
+      )
+        lesson('schedule')
+      if (w === '去' && locations.has(next) && verbs.has(after)) lesson('purpose')
+      if (w === '最' && adjectives.has(next)) {
+        if (next === '近' && after === '的' && locations.has(t[i + 3])) lesson('nearest')
+        else if (next !== '近' || locations.has(t[i + 3])) lesson('l2-degree')
+      }
+      if (
+        w === '比' &&
+        prev &&
+        next &&
+        !['较', '赛', '如', '方'].includes(next) &&
+        t.slice(i + 2).some((a) => adjectives.has(a))
+      )
+        lesson(t.includes('得') ? 'l2-skills' : 'l2-compare')
+      if (w === '一起' && verbs.has(next))
+        add(
+          '一起 + action',
+          'Place 一起 before the action people do together. Name a companion with 跟 or 和 before 一起.',
+        )
+      if (['经常', '常', '有时'].includes(w) && head && (next === '在' || verbs.has(next)))
+        lesson('l2-frequency')
+      if (w === '别' && head && (next === '再' || verbs.has(next))) lesson('l2-dont')
+      if (w === '可能' && head && predicate(next)) lesson('l2-maybe')
+      if (w === '着' && verbs.has(prev)) lesson('l2-continuing')
+      if (
+        ['完', '懂', '错', '会'].includes(w) &&
+        ['学', '看', '听', '读', '写', '说', '喝', '吃', '做', '买', '卖'].includes(prev)
+      )
+        lesson('l2-result')
+      if (
+        w === '就' &&
+        i > 1 &&
+        t.some((v, j) => j < i && v === '一' && verbs.has(t[j + 1])) &&
+        verbs.has(next)
+      )
+        lesson('l2-immediate')
       if (w === '的' && subjects.has(prev) && next && !['确', '士', '话', '吗'].includes(next))
         lesson('de')
       if (
@@ -978,7 +1414,8 @@ export function grammarNotes(text) {
           '喜欢 + noun or activity',
           'Put what you like directly after 喜欢. It can be a thing or a whole activity, such as 看书.',
         )
-      if (['会', '能', '可以'].includes(w) && head && verbs.has(next)) lesson('ability')
+      if (['会', '能', '可以'].includes(w) && head && verbs.has(next) && prev !== '可能')
+        lesson('ability')
       if (!either && w === '不' && head && predicate(next) && next !== '有') lesson('negative')
       if (!either && (w === '没' || w === '没有') && head && verbs.has(next))
         add(
@@ -1011,7 +1448,7 @@ export function grammarNotes(text) {
         (head || w === '正在' || locations.has(prev))
       )
         lesson('progress')
-      if (w === '在' && head && locations.has(next)) {
+      if (w === '在' && head && locations.has(next) && !['哪儿', '哪里'].includes(next)) {
         if (verbs.has(after) || (['里', '上', '下', '外'].includes(after) && verbs.has(t[i + 3])))
           lesson('place')
         else lesson('where')

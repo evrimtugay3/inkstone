@@ -1,6 +1,7 @@
 // The server issues an opaque notebook ID. It is neither a key nor enough to
 // authenticate. A reset changes the ID even when the sign-in key stays the same.
 const profileKey = 'inkstone.notebook.v3'
+export const historyKey = 'inkstone.translations.v1'
 const pendingKey = 'inkstone.pending.v3'
 const offlineKey = 'inkstone.offline.v3'
 const notebookHeader = 'X-Inkstone-Notebook'
@@ -28,6 +29,8 @@ let until = 0,
 
 export const syncStatus = () => (storageError && status !== 'conflict' ? 'storage' : status)
 export const offlineEnabled = () => trusted
+// Scope tab-local tools to the same opaque notebook as the active learner.
+export const currentNotebook = () => (active && current() ? notebook : '')
 const checkKey = 'inkstone.library.updated'
 function updatedLibrary() {
   try {
@@ -72,6 +75,9 @@ function current() {
 function closeStaleTab() {
   active = trusted = false
   clearTimeout(expiryTimer)
+  try {
+    sessionStorage.removeItem(historyKey)
+  } catch {}
   if (browserOwner() !== 'locked:' + notebook) {
     try {
       sessionStorage.removeItem(pendingKey)
@@ -83,6 +89,7 @@ function closeStaleTab() {
   const link = document.createElement('a')
   link.href = '/'
   link.textContent = 'Notebook changed. Reopen Inkstone.'
+  window.dispatchEvent(new Event('inkstone-audio-stop'))
   document.body.replaceChildren(link)
 }
 function changed() {
@@ -106,6 +113,9 @@ function bindOwner(id, previous) {
   notebook = id
   if (!shared) return
   if (old !== id) {
+    try {
+      sessionStorage.removeItem(historyKey)
+    } catch {}
     localStorage.removeItem(offlineKey)
     localStorage.removeItem(checkKey)
     try {
@@ -283,6 +293,7 @@ function lock() {
   if (trusted) {
     // Hide the open notebook now. Let the worker invalidate the shell before
     // the next navigation, even if the client deadline was slightly earlier.
+    window.dispatchEvent(new Event('inkstone-audio-stop'))
     document.body.replaceChildren()
     const reopen = () => location.replace('/')
     Promise.race([worker('disable'), new Promise((resolve) => setTimeout(resolve, 1500))]).then(
@@ -628,6 +639,7 @@ export async function signOut() {
   if (browserOwner() && !current()) return closeStaleTab()
   try {
     sessionStorage.removeItem(pendingKey)
+    sessionStorage.removeItem(historyKey)
     localStorage.removeItem(offlineKey)
     localStorage.removeItem(profileKey)
     localStorage.setItem(logoutKey, String(Date.now()))

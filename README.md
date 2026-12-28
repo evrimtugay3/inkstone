@@ -6,6 +6,22 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## Speaking practice and Translate 2.0 in Inkstone 2.12
+
+Open **Practice → [Speaking practice](docs/speaking-212.png)** to work with 149 individual [recorded lines](VOICES.md) across ten sets. Adjust playback speed, repeat a line three times or follow a link from a listening transcript. **Explore** opens the current line in Translate.
+
+- **Repeat** plays the model on demand. Listen first, then say the line. Hide the pinyin and English hints for a harder round.
+- **Shadow** starts the model when recording begins. Use headphones so the microphone picks up your own voice.
+- **[Roleplay](docs/roleplay-212.png)** lets you take either side of 32 exchanges. Answer your partner from the English cue or reveal the Mandarin first. Switch speakers to restart the dialogue.
+- **Record** requests microphone access for a take of up to 30 seconds. Listen to both voices, compare waveforms and follow the rise and fall of the two pitch curves. Each curve uses that voice’s median pitch and spans its own detected speech. Time excludes leading and trailing silence. Pauses count internal gaps of at least 250 ms. Estimated syllables per second assume you read the whole prompt, counting one syllable per Chinese character. Background noise can affect these estimates. Inkstone assigns no pronunciation grade.
+- Takes are temporary and stay in memory on the device. Delete one, replace it or leave the exercise to discard it. Speaking practice never uploads takes to Recording Studio or adds mistakes to your notebook. You can practice without recording.
+
+**[Translate](docs/translate-212.png)** recognizes more course sentences and two-way patterns for plans, destinations, directions, prices and requests. Try *Where is the nearest library?* or 我明天下午要去图书馆学习。 Select a word for its part of speech, examples, classifiers, related words and opposites when available. **Speak** opens a matched recording in Speaking practice. Unknown sentences fall back to dictionary and grammar help. Full sentence translations depend on the bundled examples and patterns.
+
+- **Pinyin** converts Chinese or pinyin into tone marks and numbers. Try `ni3 hao3` or `nǚ’ér`. Unmarked syllables default to neutral tone 5. Outside the matched sentences, double-check characters with multiple readings.
+- **Paste** only reads the clipboard when you press it. **Keep** or Enter retains up to 20 lookups for this learner in the current browser tab. Use Shift+Enter for a new line. Remove one query, clear history or sign out to forget it. **Save sentence** adds the sentence to the synced notebook.
+- Both tools work with a completed offline download. Recording needs microphone permission and a browser that supports local audio capture.
+
 ## Library 3.0 in Inkstone 2.11
 
 Open **Library → New · 50** for 10 HSK 1 stories, 15 HSK 2 stories, five diaries and letters, five message threads, five campus readings and ten [history and culture readings](CULTURE.md). The short stories include two new [chapter books](docs/chapters-211.png), *The red bird* and *A birthday trip*. Each chapter has its own vocabulary, reading position and three questions.

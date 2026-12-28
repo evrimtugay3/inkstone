@@ -1,11 +1,27 @@
 import React, { useEffect, useState, useRef } from 'react'
-import { Icon, Heading, Save, Sound } from './components'
+import { Icon, Heading, Save } from './components'
+import { wordInfo, convertPinyin } from '../public/word-tools.js'
+import { currentNotebook } from '../public/sync.js'
+import { speakingPath } from '../public/speaking.js'
+import {
+  readHistory,
+  remember,
+  writeHistory,
+  readingOf,
+  glossParts,
+} from '../public/translate-tools.js'
 import { deck, learningStatus, normalize } from '../public/study.js'
 import { levels, senseKeys, wordKey } from '../public/levels.js'
 import { translatePhrase, grammarNotes, phraseWordKeys } from '../public/phrases.js'
 import { lookup, segment } from '../public/dictionary.js'
 import { toast } from '../public/ui.js'
-import { canKeep, keepWord, sentences, toggleSentence, practiceSentence } from '../public/collection.js'
+import {
+  canKeep,
+  keepWord,
+  sentences,
+  toggleSentence,
+  practiceSentence,
+} from '../public/collection.js'
 import { createDeck } from '../public/flash.js'
 import { start } from '../public/sessions.js'
 import { sentenceFile } from '../public/voices.js'
@@ -54,9 +70,9 @@ async function copy(text: string) {
     toast('Select the text to copy it on this device.')
   }
 }
-function Copy({ text }: { text: string }) {
+function Copy({ text, label = 'Copy' }: { text: string; label?: string }) {
   return (
-    <button className="text" onClick={() => void copy(text)}>
+    <button className="text" aria-label={label} onClick={() => void copy(text)}>
       <svg
         width="16"
         height="16"
@@ -181,7 +197,10 @@ export function SavedSentences() {
               Explore
             </button>
             {practiceSentence(c.id) && (
-              <button className="text" onClick={() => start([['Sentences', c.id]], 'Sentence builder')}>
+              <button
+                className="text"
+                onClick={() => start([['Sentences', c.id]], 'Sentence builder')}
+              >
                 <Icon name="Rows3" size={17} />
                 Practice
               </button>
@@ -206,7 +225,10 @@ async function interpret(q: string, from: string): Promise<Result> {
     failed = false
   try {
     if (han || phrase) {
-      pieces = await segment(phrase?.hanzi || q)
+      // Whitespace keeps the dictionary from merging e.g. 最 + 近 into 最近.
+      pieces = phrase
+        ? (await segment(phrase.tokens.join(' '))).filter((p) => p.text.trim())
+        : await segment(q)
       if (!phrase && han) {
         const simplified = pieces.map((p) => p.entries[0]?.hanzi ?? p.text).join('')
         if (simplified !== q) phrase = translatePhrase(simplified, 'zh') as Result['phrase']
@@ -245,71 +267,137 @@ async function interpret(q: string, from: string): Promise<Result> {
   }
   return { phrase, matches, pieces, failed }
 }
-function Definition({ entry }: { entry: Entry }) {
+function Definition({
+  entry,
+  choose,
+  first = false,
+}: {
+  entry: Entry
+  choose: (text: string) => void
+  first?: boolean
+}) {
   const compatible = supportsReading(entry)
   const key = readingKey(entry)
   const w = compatible ? deck().find((w) => wordKey(w) === key) : undefined
   const h = entry.hanzi
   const level = tags[key]
+  const info = wordInfo(h, entry.pinyin)
+  const { meaning, counters } = glossParts(entry.english)
   return (
     <div className="definition">
-      <div className="grow">
-        <div className="flex flex-wrap">
-          {w ? (
-            <button className="zh" lang="zh-Hans" data-action={'details:' + encodeURIComponent(key)}>
-              {h}
+      <div className="split">
+        <div className="grow">
+          <div className="flex flex-wrap">
+            {w ? (
+              <button
+                className="zh"
+                lang="zh-Hans"
+                data-action={'details:' + encodeURIComponent(key)}
+              >
+                {h}
+              </button>
+            ) : (
+              <strong className="zh" lang="zh-Hans">
+                {h}
+              </strong>
+            )}
+            {entry.traditional && entry.traditional !== h && (
+              <span className="variant zh" lang="zh-Hant">
+                {entry.traditional}
+              </span>
+            )}
+            <span className="py">{entry.pinyin}</span>
+            {info.pos && <span className="lex-tag">{info.pos}</span>}
+            {w && (
+              <small>
+                {level ? 'HSK ' + level + ' · ' : ''}
+                {learningStatus(key)}
+              </small>
+            )}
+          </div>
+          <p>{meaning}</p>
+        </div>
+        <div className="lex-actions">
+          {compatible && (
+            <button
+              className="say"
+              data-action={'hear:' + encodeURIComponent(key)}
+              aria-label={'Listen to ' + h}
+            >
+              <Icon name="Volume2" size={17} />
             </button>
+          )}
+          {w ? (
+            <Save w={w} />
           ) : (
-            <strong className="zh" lang="zh-Hans">
-              {h}
-            </strong>
-          )}
-          {entry.traditional && entry.traditional !== h && (
-            <span className="variant zh" lang="zh-Hant">
-              {entry.traditional}
-            </span>
-          )}
-          <span className="py">{entry.pinyin}</span>
-          {w && (
-            <small>
-              {level ? 'HSK ' + level + ' · ' : ''}
-              {learningStatus(key)}
-            </small>
+            compatible &&
+            canKeep(h) && (
+              <button
+                className="icon"
+                aria-label={'Save ' + h}
+                title="Save to Notebook"
+                onClick={() => {
+                  keepWord(entry)
+                  toast('Saved to Notebook')
+                }}
+              >
+                <Icon name="Bookmark" />
+              </button>
+            )
           )}
         </div>
-        <p>{entry.english}</p>
-        {w?.example && (
-          <button className="example-link" data-action={'details:' + encodeURIComponent(key)}>
-            <span lang="zh-Hans">{w.example}</span> {w.translation}
-          </button>
-        )}
       </div>
-      {compatible && (
-        <button
-          className="say"
-          data-action={'hear:' + encodeURIComponent(key)}
-          aria-label={'Listen to ' + h}
-        >
-          <Icon name="Volume2" size={17} />
-        </button>
+      {first && (
+        <>
+          {(
+            [
+              ['Measure words', info.counters.length ? info.counters : counters],
+              ['Related', info.related],
+              ['Opposites', info.opposites],
+            ] as const
+          ).map(
+            ([label, values]) =>
+              values.length > 0 && (
+                <div className="lex-rel" key={label}>
+                  <small>{label}</small>
+                  {values.map((value) => (
+                    <button type="button" key={value} onClick={() => choose(value.split(' ')[0])}>
+                      {value}
+                    </button>
+                  ))}
+                </div>
+              ),
+          )}
+          {info.examples.map((e) => (
+            <button className="lex-example" key={e.hanzi} onClick={() => choose(e.hanzi)}>
+              <div className="grow">
+                <span className="zh" lang="zh-Hans">
+                  {e.hanzi}
+                </span>
+                <span className="py">{e.pinyin}</span>
+                <span>{e.english}</span>
+              </div>
+              <Icon name="ArrowUpRight" size={17} />
+            </button>
+          ))}
+        </>
       )}
-      {w ? (
-        <Save w={w} />
-      ) : (
-        compatible &&
-        canKeep(h) && (
-          <button
-            className="icon"
-            aria-label={'Save ' + h}
-            title="Save to Notebook"
-            onClick={() => {
-              keepWord(entry)
-              toast('Saved to Notebook')
-            }}
-          >
-            <Icon name="Bookmark" />
-          </button>
-        )
+    </div>
+  )
+}
+function Definitions({ entries, choose }: { entries: Entry[]; choose: (text: string) => void }) {
+  if (!entries.length) return null
+  const rest = entries.slice(1)
+  return (
+    <div className="definitions">
+      <Definition entry={entries[0]} choose={choose} first />
+      {rest.length > 0 && (
+        <details>
+          <summary>More meanings & matches · {rest.length}</summary>
+          {rest.map((entry, i) => (
+            <Definition key={i} entry={entry} choose={choose} />
+          ))}
+        </details>
       )}
     </div>
   )
@@ -344,7 +432,7 @@ function Breakdown({
     notes.unshift({ pattern: phrase.structure || 'Study tip', note: phrase.note })
   const showParts = parts.length > 1 || !!phrase
   return (
-    <>
+    <div className={'lex-layout' + (notes.length ? ' with-notes' : '')}>
       {showParts && (
         <section className="breakdown">
           <div className="split flex-wrap">
@@ -356,19 +444,22 @@ function Breakdown({
               </button>
             )}
           </div>
-          <p className="small">
-            Select a word to see its meanings. Decks include course words and words in your notebook.
-          </p>
+          <p className="small">Select a word for meanings and usage.</p>
           <div className="segments">
             {parts.map((p, i) => {
               const head = p.entries[0]
               return head ? (
-                <button key={i} aria-pressed={selected === p} onClick={() => setPick(i)}>
-                  <span className="py">{head.pinyin}</span>
+                <button
+                  key={i}
+                  className={p.text.length > 2 ? 'lex-wide' : undefined}
+                  aria-pressed={selected === p}
+                  onClick={() => setPick(i)}
+                >
+                  <span className="py">{head.pinyin.replaceAll(' ', '')}</span>
                   <span className="zh" lang="zh">
                     {p.text}
                   </span>
-                  <small>{head.english.split(';')[0]}</small>
+                  <small>{glossParts(head.english).meaning.split(/[;,]/)[0]}</small>
                 </button>
               ) : (
                 p.text.trim() && (
@@ -380,11 +471,7 @@ function Breakdown({
             })}
           </div>
           {selected && (
-            <div className="definitions">
-              {selected.entries.map((entry, i) => (
-                <Definition key={i} entry={entry} />
-              ))}
-            </div>
+            <Definitions key={selected.text} entries={selected.entries} choose={choose} />
           )}
         </section>
       )}
@@ -405,11 +492,7 @@ function Breakdown({
       {!phrase && matches.length > 0 && (
         <section className="breakdown">
           <h2>{matches.length > 1 ? 'Dictionary matches' : 'Dictionary entry'}</h2>
-          <div className="definitions">
-            {matches.map((entry, i) => (
-              <Definition entry={entry} key={i} />
-            ))}
-          </div>
+          <Definitions entries={matches} choose={choose} />
         </section>
       )}
       {!phrase && !chinese.test(query) && query.includes(' ') && (
@@ -424,7 +507,72 @@ function Breakdown({
           </div>
         </section>
       )}
-    </>
+    </div>
+  )
+}
+type HistoryEntry = { text: string; preview: string; from: string; pinyin: boolean }
+function Recent({
+  entries,
+  choose,
+  update,
+}: {
+  entries: HistoryEntry[]
+  choose: (e: HistoryEntry) => void
+  update: (entries: HistoryEntry[]) => void
+}) {
+  const [confirm, ask] = useState(false)
+  return (
+    <section className="lookup-history" id="recent-queries">
+      <div className="split flex-wrap">
+        <h2>Translation history</h2>
+        {entries.length > 0 &&
+          (confirm ? (
+            <div className="flex">
+              <button className="text" onClick={() => ask(false)}>
+                Cancel
+              </button>
+              <button
+                className="text"
+                onClick={() => {
+                  update([])
+                  ask(false)
+                }}
+              >
+                Clear all {entries.length}
+              </button>
+            </div>
+          ) : (
+            <button className="text" onClick={() => ask(true)}>
+              <Icon name="Trash2" size={16} />
+              Clear history
+            </button>
+          ))}
+      </div>
+      <p>Use Keep or press Enter to save up to 20 lookups in this tab.</p>
+      <div className="lookup-list">
+        {entries.map((e, i) => (
+          <div key={i} className="split">
+            <button className="grow" onClick={() => choose(e)}>
+              <Icon name={e.pinyin ? 'AudioLines' : 'Languages'} size={18} />
+              <span>
+                <strong>{e.text}</strong>
+                <small>{e.preview}</small>
+              </span>
+            </button>
+            <button
+              className="icon"
+              aria-label={'Remove ' + e.text + ' from history'}
+              onClick={() => {
+                ask(false)
+                update(entries.filter((item) => item !== e))
+              }}
+            >
+              <Icon name="X" size={17} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 export function Translate() {
@@ -432,9 +580,15 @@ export function Translate() {
   const [from, setFrom] = useState('zh')
   const [result, setResult] = useState<Result | null>(null)
   const [retry, setRetry] = useState(0)
+  const [pinyin, setPinyinMode] = useState(false)
+  const [open, showHistory] = useState(false)
+  const [history, setHistory] = useState<HistoryEntry[]>(() => readHistory(currentNotebook()))
   const box = useRef<HTMLTextAreaElement>(null)
   const q = text.trim()
   const zh = from === 'zh'
+  const isChinese = chinese.test(q)
+  const lookupText = pinyin && !isChinese ? '' : q
+  const pending = useRef(false)
   useEffect(() => {
     waiting = ''
     return () => stopAudio()
@@ -442,9 +596,9 @@ export function Translate() {
   useEffect(() => {
     let cancelled = false
     setResult(null)
-    if (!q) return
+    if (!lookupText) return
     const timer = setTimeout(() => {
-      interpret(q, from)
+      interpret(lookupText, from)
         .then((data) => {
           if (!cancelled) setResult(data)
         })
@@ -456,10 +610,9 @@ export function Translate() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [q, from, retry])
+  }, [lookupText, from, retry])
   const phrase = result?.phrase
   const head = result?.matches[0]
-  const isChinese = chinese.test(q)
   const pinyinQuery = !!head && normalize(q) === normalize(head.pinyin)
   const toEnglish = isChinese || (!phrase && (head ? pinyinQuery : zh))
   const source = q ? toEnglish : zh
@@ -469,47 +622,140 @@ export function Translate() {
       : phrase.hanzi
     : head
       ? toEnglish
-        ? head.english
+        ? glossParts(head.english).meaning
         : head.hanzi
       : ''
+  const reading = isChinese ? phrase?.pinyin || head?.pinyin || readingOf(result?.pieces ?? []) : q
+  const converted = pinyin ? convertPinyin(reading) : null
+  const preview = (converted?.numbered || output || (isChinese ? reading : '')).slice(0, 120)
+  const busy = !!lookupText && !result
+  const path = speakingPath(sentenceFile(phrase?.hanzi))
+  const kept = history.some((e) => e.pinyin === pinyin && e.text === q && e.from === from)
+  function update(entries: HistoryEntry[]) {
+    setHistory(entries)
+    if (!writeHistory(currentNotebook(), entries))
+      toast('History is available until you leave this screen.')
+  }
+  function keep() {
+    if (!q) return
+    pending.current = busy
+    if (busy) return
+    if (!preview) return toast('Look up a word or phrase first.')
+    update(remember(history, { text: q, preview, from, pinyin }))
+    toast('Kept in history for this tab')
+  }
+  useEffect(() => {
+    if (!busy && pending.current) keep()
+  }, [busy])
   function change(s: string) {
-    setText(s.slice(0, 500))
+    pending.current = false
+    showHistory(false)
+    const next = s.slice(0, 500)
+    if (q !== next.trim()) setResult(null)
+    setText(next)
+    if (s.length > 500) toast('Using the first 500 characters.')
     if (chinese.test(s)) setFrom('zh')
   }
+  function choose(s: string) {
+    change(s)
+    const el = box.current
+    if (el && el.getBoundingClientRect().top < 0)
+      el.closest('.translator')?.scrollIntoView({ block: 'start' })
+  }
+  function switchMode(next: boolean) {
+    if (next === pinyin) return
+    showHistory(false)
+    pending.current = false
+    if (next && q && !isChinese && !pinyinQuery && output) change(output)
+    setPinyinMode(next)
+  }
   function swap() {
-    setText(phrase ? output : head ? (toEnglish ? head.english.split(';')[0] : head.hanzi) : text)
+    change(
+      phrase
+        ? output
+        : head
+          ? toEnglish
+            ? glossParts(head.english).meaning.split(';')[0]
+            : head.hanzi
+          : text,
+    )
     setFrom(source ? 'en' : 'zh')
     box.current?.focus()
   }
-  const examples = zh
-    ? ['我想喝一杯茶。', '你也学中文吗？', '图书馆', 'xuésheng']
-    : ['I am a student.', 'I like apples.', 'Where are you?', 'tea']
+  const examples = pinyin
+    ? ['我想喝一杯茶。', 'ni3 hao3', 'xuésheng', 'nǚ’ér']
+    : zh
+      ? ['我明天下午要去图书馆学习。', '我的书在哪儿？', '热', 'Where is the nearest library?']
+      : ['I am a student.', 'How much is this?', 'Where is the nearest library?', 'tea']
   return (
     <div className="translate-page">
-      <Heading
-        label="Mandarin · English"
-        title="Translate"
-        text="Look up words, explore sentences and learn the grammar behind them."
-      >
-        <a className="secondary" href="#notebook/sentences">
-          <Icon name="Bookmark" size={16} />
-          Saved sentences
-        </a>
-      </Heading>
-      <div className="translator">
-        <div className="direction">
-          <span>{source ? 'Chinese' : 'English'}</span>
+      <div className="split lex-title">
+        <h1>Translate</h1>
+        <div className="lex-tools">
           <button
-            className="icon"
-            disabled={!!q && !output}
-            onClick={swap}
-            aria-label="Swap languages"
-            title="Swap languages"
+            className="text"
+            aria-expanded={open}
+            aria-controls="recent-queries"
+            onClick={() => showHistory(!open)}
           >
-            <Icon name="Repeat2" />
+            <Icon name="History" size={17} />
+            History{history.length ? ' · ' + history.length : ''}
           </button>
-          <span>{source ? 'English' : 'Chinese'}</span>
+          <a className="text" href="#notebook/sentences" title="Saved sentences">
+            <Icon name="Bookmark" size={17} />
+            Saved<span> sentences</span>
+          </a>
         </div>
+      </div>
+      {open && (
+        <Recent
+          entries={history}
+          choose={(e) => {
+            change(e.text)
+            setFrom(e.from)
+            setPinyinMode(e.pinyin)
+          }}
+          update={update}
+        />
+      )}
+      <div className="split flex-wrap lex-bar">
+        <div className="skill-modes" role="group" aria-label="Translation tool">
+          <button aria-pressed={!pinyin} onClick={() => switchMode(false)}>
+            <Icon name="Languages" size={17} />
+            Words & sentences
+          </button>
+          <button aria-pressed={pinyin} onClick={() => switchMode(true)}>
+            <Icon name="AudioLines" size={17} />
+            Pinyin
+          </button>
+        </div>
+        <span>
+          <Icon name="Lock" size={14} />
+          Lookups stay on this device
+        </span>
+      </div>
+      <div className="translator">
+        {pinyin ? (
+          <div className="direction py-direction">
+            <span>Chinese or pinyin</span>
+            <Icon name="ArrowRight" size={17} />
+            <span>Marks & numbers</span>
+          </div>
+        ) : (
+          <div className="direction">
+            <span>{source ? 'Chinese' : 'English'}</span>
+            <button
+              className="icon"
+              disabled={!!q && !output}
+              onClick={swap}
+              aria-label="Swap languages"
+              title="Swap languages"
+            >
+              <Icon name="Repeat2" />
+            </button>
+            <span>{source ? 'English' : 'Chinese'}</span>
+          </div>
+        )}
         <div className="panes">
           <div className="input-pane">
             <textarea
@@ -519,11 +765,28 @@ export function Translate() {
               maxLength={500}
               spellCheck={false}
               autoComplete="off"
-              aria-label="Text to translate"
+              aria-label={pinyin ? 'Text to convert' : 'Text to translate'}
               className={isChinese ? 'zh' : ''}
               lang={isChinese ? 'zh' : 'en'}
-              placeholder={zh ? 'Enter Chinese or pinyin' : 'Enter an English word or sentence'}
+              placeholder={
+                pinyin
+                  ? 'Try 中文, zhōngwén or zhong1wen2'
+                  : zh
+                    ? 'Enter Chinese, English or pinyin'
+                    : 'Enter an English word or sentence'
+              }
               onChange={(e) => change(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  e.keyCode !== 229
+                ) {
+                  e.preventDefault()
+                  keep()
+                }
+              }}
             />
             {text && (
               <button
@@ -531,7 +794,7 @@ export function Translate() {
                 className="icon erase"
                 onClick={() => {
                   setFrom(source ? 'zh' : 'en')
-                  setText('')
+                  change('')
                   box.current?.focus()
                 }}
               >
@@ -539,41 +802,82 @@ export function Translate() {
               </button>
             )}
             <div className="split">
-              <button
-                className="text"
-                onClick={async () => {
-                  try {
-                    change(await navigator.clipboard.readText())
-                    box.current?.focus()
-                  } catch {
-                    toast('Paste directly into the text box.')
-                  }
-                }}
-              >
-                <Icon name="SquarePen" size={16} />
-                Paste
-              </button>
+              <div className="flex">
+                <button
+                  className="text"
+                  onClick={async () => {
+                    try {
+                      change(await navigator.clipboard.readText())
+                      box.current?.focus()
+                    } catch {
+                      toast('Paste directly into the text box.')
+                      box.current?.focus()
+                    }
+                  }}
+                >
+                  <Icon name="SquarePen" size={16} />
+                  Paste
+                </button>
+                {q && (
+                  <button
+                    className="text"
+                    disabled={kept || (!busy && !preview)}
+                    title="Keep in history for this tab (Enter)"
+                    onClick={keep}
+                  >
+                    <Icon name={kept ? 'Check' : 'History'} size={16} />
+                    {kept ? 'Kept' : 'Keep'}
+                  </button>
+                )}
+              </div>
               <small>{text.length} / 500</small>
             </div>
           </div>
-          <div className="output-pane" aria-live="polite" aria-busy={!!q && !result}>
+          <div className="output-pane" aria-live="polite" aria-busy={busy}>
             {!q ? (
               <div className="empty-output">
-                <Icon name="Languages" size={28} />
+                <Icon name={pinyin ? 'AudioLines' : 'BookOpenText'} size={25} />
+                <strong>{pinyin ? 'Two ways to read pinyin' : 'Words in context'}</strong>
                 <p>
-                  Sentence translations for course examples and common patterns. Other text opens a
-                  dictionary breakdown.
+                  {pinyin
+                    ? 'Convert between tone marks and numbers, or get a reading for Chinese text.'
+                    : 'Translate familiar patterns and course examples. For other sentences, explore the words and grammar.'}
                 </p>
               </div>
-            ) : !result ? (
+            ) : busy ? (
               <p>Looking up…</p>
+            ) : converted ? (
+              <>
+                {(
+                  [
+                    ['Tone marks', converted.marked],
+                    ['Tone numbers', converted.numbered],
+                  ] as const
+                ).map(([name, value]) => (
+                  <div key={name} className="py-result">
+                    <div className="split">
+                      <span className="output-label">{name}</span>
+                      <Copy label={'Copy ' + name.toLowerCase()} text={value} />
+                    </div>
+                    <div className="rendered">{value}</div>
+                  </div>
+                ))}
+                {isChinese && (
+                  <button className="text py-return" onClick={() => switchMode(false)}>
+                    <Icon name="Languages" size={16} />
+                    Explore this text
+                  </button>
+                )}
+              </>
             ) : output ? (
               <>
                 <div className="output-label">
                   {phrase
                     ? phrase.source === 'Pattern'
                       ? 'Sentence pattern'
-                      : phrase.source === 'Listening' ? 'Listening example' : 'Course example'
+                      : phrase.source === 'Listening'
+                        ? 'Listening example'
+                        : 'Course example'
                     : 'Dictionary match'}
                 </div>
                 <div
@@ -582,7 +886,10 @@ export function Translate() {
                 >
                   {output}
                 </div>
-                <div className="py">{phrase?.pinyin || head?.pinyin}</div>
+                <div className="py">
+                  {pinyinQuery && !isChinese && !phrase ? head?.hanzi + ' · ' : ''}
+                  {phrase?.pinyin || head?.pinyin}
+                </div>
                 <div className="flex flex-wrap output-actions">
                   {phrase ? (
                     <Listen clip={phrase} />
@@ -600,15 +907,21 @@ export function Translate() {
                   )}
                   <Copy text={output} />
                   {phrase && <ClipButton clip={phrase} />}
+                  {path && (
+                    <a href={path} className="text flex">
+                      <Icon name="AudioLines" size={16} />
+                      Speak
+                    </a>
+                  )}
                 </div>
               </>
             ) : (
               <div className="empty-output">
                 <Icon name="BookOpenText" size={26} />
                 <p>
-                  {result.failed
+                  {result?.failed
                     ? 'Dictionary unavailable.'
-                    : result.pieces.some((p) => p.entries.length)
+                    : result?.pieces.some((p) => p.entries.length)
                       ? 'No full sentence match. Explore each word below.'
                       : 'No match found. Try a shorter phrase or a single word.'}
                 </p>
@@ -635,12 +948,31 @@ export function Translate() {
           ))}
         </div>
       )}
-      {result && <Breakdown key={q} result={result} query={q} choose={change} />}
+      {pinyin ? (
+        <section className="py-guide">
+          <div className="split flex-wrap">
+            <h2>Five tone patterns</h2>
+            <small>Select a syllable to hear it</small>
+          </div>
+          <div className="tone-examples">
+            {['mā', 'má', 'mǎ', 'mà', 'ma'].map((syllable, i) => (
+              <button key={i} onClick={() => void play(i === 4 ? '吗' : 'ma' + (i + 1))}>
+                <span>{syllable}</span>
+                <small>ma{i + 1}</small>
+                <Icon name="Volume2" size={16} />
+              </button>
+            ))}
+          </div>
+          <p>
+            Use v or u: for ü. Unmarked syllables get 5 for neutral tone. Add spaces between
+            syllables to resolve ambiguous spellings. Check dictionary readings for characters with
+            multiple pronunciations.
+          </p>
+        </section>
+      ) : (
+        result && <Breakdown key={q} result={result} query={q} choose={choose} />
+      )}
       <div className="dictionary-credit">
-        <span>
-          <Icon name="Lock" size={14} />
-          Lookups stay on this device
-        </span>
         <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">
           CC-CEDICT contributors via MDBG · CC BY-SA 4.0 <Icon name="ArrowUpRight" size={14} />
         </a>

@@ -1,5 +1,6 @@
 import { PlanBar, Planner } from './planner'
 import { StudioPage, StudioLink, refreshStudio } from './studio'
+import { Speaking, SpeakingLink } from './speaking'
 import { Listening, ListeningLink } from './listening'
 import { TestLink, PracticeTests } from './exams'
 import { Library, LibraryLink } from './library'
@@ -203,6 +204,7 @@ function Today() {
 function Practice() {
   const missed = reviewSet()
   if (location.hash.split('/')[1] === 'studio') return <StudioPage />
+  if (location.hash.split('/')[1] === 'speaking') return <Speaking />
   if (location.hash.split('/')[1] === 'listening') return <Listening />
   if (location.hash.split('/')[1] === 'tests') return <PracticeTests />
   if (location.hash.includes('/')) return <ExtraPractice />
@@ -218,7 +220,7 @@ function Practice() {
         </button>
       </Heading>
       <TestLink featured />
-      <ListeningLink />
+      <div className="audio-skills"><ListeningLink /><SpeakingLink /></div>
       <StudioLink />
       <div className="practice">
         <Tiles />

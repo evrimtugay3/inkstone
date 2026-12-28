@@ -1,0 +1,424 @@
+.lex-title {
+  margin: 38px 0 18px;
+}
+.lex-title h1 {
+  font-size: clamp(38px, 4.2vw, 52px);
+}
+.lex-tools,
+.lex-tools a,
+.lex-bar > span,
+.lex-actions,
+.lex-rel {
+  display: flex;
+  align-items: center;
+}
+.lex-tools {
+  gap: 18px;
+}
+.lex-tools .text {
+  min-height: 40px;
+}
+.lex-tools button[aria-expanded='true'] {
+  color: var(--rust);
+}
+.lex-tools a span:last-child {
+  margin-left: -3px;
+}
+.lex-bar {
+  margin-bottom: 16px;
+}
+.lex-bar > span {
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.translate-page .input-pane,
+.translate-page .output-pane {
+  min-height: 208px;
+}
+.translate-page .input-pane textarea {
+  min-height: 100px;
+}
+.translate-page .input-pane .flex {
+  gap: 18px;
+}
+.translate-page .empty-output strong {
+  font: 530 26px/1 var(--book);
+  letter-spacing: -0.025em;
+  color: var(--fg);
+  display: block;
+  margin-top: 14px;
+}
+.translate-page .empty-output .inline-block {
+  color: var(--pine);
+}
+.translate-page .empty-output p {
+  margin-top: 8px;
+}
+.translate-page .sample-queries {
+  margin-top: 22px;
+}
+.translate-page .sample-queries small {
+  margin-right: 5px;
+}
+.lex-layout {
+  margin-top: 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.lex-layout.with-notes:has(.breakdown) {
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 31%);
+  gap: 25px;
+}
+.lex-layout .notes {
+  grid-column: -2 / -1;
+}
+.lex-layout .breakdown,
+.lex-layout .notes {
+  margin-top: 0;
+}
+.lex-layout h2,
+.py-guide h2,
+.lookup-history h2 {
+  font-size: 28px;
+}
+.lex-layout .notes > div {
+  margin-top: 15px;
+  padding: 17px;
+  gap: 11px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.lex-layout .notes .inline-block {
+  margin-top: 2px;
+}
+.lex-layout .segments {
+  margin-top: 14px;
+}
+.lex-layout .segments button {
+  min-width: 77px;
+  flex: 1;
+  max-width: 135px;
+  padding-inline: 11px;
+}
+.lex-layout .segments button.lex-wide {
+  min-width: 110px;
+}
+.lex-layout .segments .zh {
+  font-size: 24px;
+}
+.lex-layout .segments button:hover {
+  border-color: var(--pine);
+}
+.lex-layout .segments .py {
+  color: var(--rust);
+}
+.translate-page .definition {
+  display: block;
+}
+.lex-actions,
+.definition > .split {
+  align-items: flex-start;
+  gap: 8px;
+}
+.lex-actions .say {
+  margin-top: 2px;
+}
+.lex-layout .definition .flex {
+  gap: 10px;
+}
+.lex-tag {
+  font-size: 12px;
+  padding: 3px 9px;
+  color: var(--pine);
+  background: var(--leaf);
+  border-radius: 9px;
+  font-weight: 650;
+}
+.lex-rel {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.lex-rel small {
+  width: 106px;
+  font-size: 13px;
+}
+.lex-rel button {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  padding: 4px 11px;
+  font-weight: 550;
+  color: var(--pine);
+}
+.lex-rel button:hover {
+  background: var(--leaf);
+}
+.lex-example {
+  margin-top: 13px;
+  padding: 14px 16px;
+  display: flex;
+  border-radius: 14px;
+  background: var(--cream);
+  text-align: left;
+  color: var(--pine);
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+}
+.lex-example:hover {
+  background: var(--leaf);
+}
+.lex-example .grow > span {
+  display: block;
+  font-size: 14px;
+  font-weight: 450;
+  color: var(--fg);
+}
+.lex-example .grow .zh {
+  font-size: 20px;
+}
+.lex-example .grow .py {
+  color: var(--rust);
+  margin: 3px 0;
+}
+.definitions details,
+.definitions details .definition {
+  border-top: 1px solid var(--line);
+}
+.definitions summary {
+  color: var(--pine);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 14px 22px;
+}
+.definitions summary:focus-visible,
+.sp-items button:focus-visible {
+  outline-offset: -4px;
+}
+.translate-page .dictionary-credit {
+  margin-top: 24px;
+}
+.py-direction {
+  min-height: 60px;
+}
+.py-result + .py-result {
+  margin-top: 3px;
+}
+.py-result .rendered {
+  font-size: 21px;
+  white-space: pre-wrap;
+}
+.py-return {
+  margin-top: auto;
+  justify-content: start;
+}
+.py-guide {
+  margin-top: 30px;
+}
+.py-guide p {
+  font-size: 14px;
+  margin-top: 14px;
+  max-width: 85ch;
+}
+.tone-examples {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.tone-examples button {
+  padding: 18px 8px;
+  background: var(--paper);
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  gap: 12px;
+  color: var(--pine);
+}
+.tone-examples button:hover {
+  background: var(--leaf);
+}
+.tone-examples button > span:first-child {
+  font-size: 25px;
+  font-weight: 560;
+}
+.tone-examples small {
+  font-size: 14px;
+}
+.lookup-history {
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.lookup-history p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.lookup-list {
+  max-height: 260px;
+  overflow: auto;
+}
+.lookup-list .split {
+  border-top: 1px solid var(--line);
+}
+.lookup-list button.grow {
+  padding: 10px 6px;
+  justify-content: start;
+  gap: 14px;
+  min-width: 0;
+  text-align: left;
+}
+.lookup-list button.grow > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.lookup-list strong,
+.lookup-list small {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lookup-history .flex {
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .lex-layout.with-notes:has(.breakdown) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lex-layout .notes {
+    order: 1;
+  }
+  .tone-examples button {
+    gap: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .lex-title {
+    margin: 10px 0 14px;
+  }
+  .lex-title h1 {
+    font-size: 35px;
+  }
+  .lex-tools {
+    gap: 12px;
+  }
+  .lex-tools .text {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .lex-tools a span:last-child,
+  .lex-bar > span {
+    display: none;
+  }
+  .lex-bar .skill-modes {
+    width: 100%;
+  }
+  .lex-bar {
+    margin-bottom: 12px;
+  }
+  .translate-page .input-pane,
+  .translate-page .output-pane {
+    min-height: 136px;
+    padding: 14px 16px 9px;
+  }
+  .translate-page .input-pane textarea {
+    min-height: 74px;
+  }
+  .translate-page .empty-output {
+    padding: 6px 0;
+  }
+  .translate-page .empty-output > span {
+    float: left;
+    margin-right: 9px;
+  }
+  .translate-page .empty-output strong {
+    margin: 3px 0 10px;
+    font-size: 24px;
+  }
+  .translate-page .sample-queries {
+    gap: 8px;
+    margin-top: 15px;
+  }
+  .translate-page .sample-queries .chip {
+    padding-inline: 10px;
+  }
+  .lex-layout,
+  .py-guide {
+    margin-top: 23px;
+  }
+  .lex-layout .segments {
+    gap: 6px;
+  }
+  .lex-layout .segments button {
+    padding: 8px;
+    min-width: 68px;
+  }
+  .lex-layout .definition .flex {
+    gap: 6px;
+  }
+  .lex-actions {
+    gap: 2px;
+  }
+  .lex-rel small {
+    width: 100%;
+  }
+  .lex-example {
+    padding: 10px 11px;
+  }
+  .definitions summary {
+    padding: 14px;
+  }
+  .lex-layout h2,
+  .py-guide h2,
+  .lookup-history h2 {
+    font-size: 25px;
+  }
+  .py-direction {
+    min-height: 52px;
+    font-size: 13px;
+  }
+  .tone-examples {
+    gap: 6px;
+  }
+  .tone-examples button {
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 0;
+  }
+  .tone-examples button > span:first-child {
+    font-size: 21px;
+  }
+  .tone-examples small {
+    font-size: 12px;
+  }
+  .tone-examples .inline-block {
+    margin-top: 4px;
+  }
+  .lookup-history {
+    padding: 15px;
+  }
+  .lookup-history .split {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .lex-tools .inline-block {
+    display: none;
+  }
+  .lex-title h1 {
+    font-size: 32px;
+  }
+  .lex-tools {
+    gap: 10px;
+  }
+  .lex-layout .definition {
+    padding: 12px;
+  }
+}

@@ -6,6 +6,7 @@ import { registerListening, start } from '../public/sessions.js'
 import { state, shuffle } from '../public/study.js'
 import { translatePhrase } from '../public/phrases.js'
 import { Heading, Icon } from './components'
+import { speakingPath } from '../public/speaking.js'
 import { ClipButton } from './translate'
 
 type SetData = (typeof voiceSets)[number]
@@ -432,7 +433,12 @@ function Player({ item, quiz, speed, change }: PlayerProps) {
                     <Icon name={own ? 'Pause' : 'Volume2'} size={17} />
                     {label ? 'Speaker ' + label : 'Replay'}
                   </button>
-                  <ClipButton clip={{ hanzi, pinyin, english, tokens }} compact />
+                  <div className="flex">
+                    {!quiz && (
+                      <a className="text" href={speakingPath(file)}>Practice speaking</a>
+                    )}
+                    <ClipButton clip={{ hanzi, pinyin, english, tokens }} compact />
+                  </div>
                 </div>
                 <div lang="zh-Hans" className="zh">
                   {hanzi}
