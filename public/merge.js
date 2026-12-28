@@ -1,4 +1,5 @@
 import { wordKey } from './levels.js'
+import { validClasses } from './classes.js'
 import { fromLog } from './memory.js'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -51,9 +52,18 @@ export function mergeNotebook(base, local, remote) {
           left && right ? entries(day, left, right) : pick(day, left, right),
         )
       else if (k === 'log' || k === 'totals') continue
-      else if (['reviews', 'decks', 'shelf'].includes(k)) result[k] = entries(b, l, r)
+      else if (k === 'classFolders') {
+        result[k] = entries(b, l, r, (before, mine, theirs) => {
+          if (!before || !mine || !theirs) return pick(before, mine, theirs)
+          return entries(before, mine, theirs, (v, x, y) =>
+            Array.isArray(v) ? combine(v, x, y) : pick(v, x, y),
+          )
+        })
+      } else if (['reviews', 'decks', 'shelf', 'classExams'].includes(k))
+        result[k] = entries(b, l, r)
       else result[k] = pick(b, l, r)
     }
+    if (!validClasses(result)) return null
     const attempts = (copy) => copy.log || []
     const old = attempts(base)
     const fresh = (copy) => {

@@ -1,0 +1,135 @@
+.class-import {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  text-align: left;
+  font-size: 14px;
+}
+.class-import p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.class-import .ci-files,
+.class-import .ci-actions,
+.class-import .ci-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.class-import .ci-files a,
+.class-import .ci-line button,
+.class-import summary {
+  color: var(--pine);
+  cursor: pointer;
+  font-weight: 630;
+  font-size: 13px;
+}
+.class-import .ci-line button,
+.class-import .ci-files a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 6px;
+}
+.class-import .ci-files a:hover,
+.class-import .ci-line button:hover:not(:disabled),
+.class-import summary:hover {
+  color: var(--rust);
+}
+.class-import .ci-line {
+  justify-content: space-between;
+  gap: 0 10px;
+}
+.class-import textarea {
+  display: block;
+  background: var(--paper);
+  color: var(--fg);
+  width: 100%;
+  padding: 12px 14px;
+  line-height: 1.65;
+  font-size: 16px;
+  tab-size: 2;
+  resize: vertical;
+  border: 1px solid var(--field-border, #cbd6cf);
+  border-radius: 12px;
+}
+.class-import textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.9;
+}
+.class-import summary {
+  padding-block: 5px;
+}
+.class-import details p {
+  margin-block: 5px;
+}
+.class-import .ci-preview {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.class-import .ci-preview .ci-line {
+  background: var(--leaf);
+  padding: 10px 14px;
+}
+.class-import .ci-preview .ci-line button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.class-import ol {
+  margin: 0;
+  padding: 0;
+  max-height: min(42vh, 330px);
+  overflow-y: auto;
+  outline-offset: -3px;
+}
+.class-import li {
+  display: grid;
+  grid-template-columns: minmax(18px, auto) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+}
+.class-import li + li {
+  border-top: 1px solid var(--line);
+}
+.class-import li b {
+  font: 600 19px/1.4 var(--zh);
+  margin-inline-end: 8px;
+}
+.class-import .ci-reading,
+.class-import .ci-kind,
+.class-import .ci-number {
+  color: var(--muted);
+  font-size: 12px;
+}
+.class-import .ci-kind {
+  font-weight: 620;
+}
+.class-import .ci-new,
+.class-import .ci-known {
+  color: var(--pine);
+}
+.class-import .ci-problem,
+.class-import .ci-error {
+  color: var(--rust);
+}
+.class-import .ci-actions {
+  gap: 8px;
+  padding-top: 6px;
+}
+@media (max-width: 480px) {
+  .class-import .ci-actions button {
+    flex: 1 1 auto;
+    padding-inline: 11px;
+  }
+  .class-import li {
+    padding: 10px;
+    gap: 6px;
+  }
+}

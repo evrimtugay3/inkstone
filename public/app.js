@@ -1,5 +1,6 @@
 import { validMemory, moveWord } from './memory.js'
 import { validTests } from './exams.js'
+import { validClasses, courseOptions } from './classes.js'
 import { validCollection } from './collection.js'
 import { catalog as words, examples } from './glossary.js'
 import { patterns, concepts } from './lessons.js'
@@ -168,7 +169,7 @@ function edit(id) {
     ${field('Example sentence', 'example', false, 160)}
     ${field('English translation', 'translation', false, 160)}
     <div class="grid">
-    <label>Course<select name="course"><option value="">General</option>${['SIN 107', 'SIN 113', 'SIN 115', 'SIN 121', 'SIN 123'].map((code) => '<option ' + (w.course === code ? 'selected' : '') + '>' + code + '</option>').join('')}</select></label>
+    <label>Course<select name="course"><option value="">General</option>${courseOptions(state).map((code) => '<option ' + (w.course === code ? 'selected' : '') + '>' + esc(code) + '</option>').join('')}</select></label>
     <label>Week<input type="number" min="1" max="52" name="week" placeholder="Optional" value="${esc(w.week)}"></label></div>
     <label>Class notes<textarea name="note" rows="2" maxlength="800">${esc(w.note)}</textarea></label>
     <div class="control">${personal ? btn('remove', original ? 'Reset word' : 'Delete', 'secondary', 'type="button"') : ''}<button type="submit" class="primary">Save word</button></div></form>`,
@@ -338,6 +339,7 @@ function activity() {
         throw Error()
       const all = [...words, ...obj.extra].map(wordKey)
       if (
+        !validClasses(obj, new Set(all)) ||
         new Set(obj.extra.map(wordKey)).size !== obj.extra.length ||
         obj.saved.some((h) => !all.includes(h))
       )
@@ -351,7 +353,7 @@ function activity() {
       if (obj.log.some((r) => r.kind === 'Tones' && typeof r.id !== 'string')) throw Error()
       modal(
         'Import backup?',
-        `<p>This replaces your study plan, notebook, practice tests and history with ${obj.extra.length} personal words and ${obj.log.length} attempts. Your daily session will restart.</p>
+        `<p>This replaces your classes, study plan, notebook, practice tests and history with ${obj.extra.length} personal words and ${obj.log.length} attempts. Your daily session will restart.</p>
       <div class="control">${btn('close', 'Cancel', 'secondary')}${btn('confirm', 'Replace data')}</div>`,
         {
           confirm: () => {
@@ -361,6 +363,8 @@ function activity() {
             state.shelf = obj.shelf || {}
             state.readingDays = obj.readingDays || {}
             state.clips = obj.clips || []
+            state.classFolders = obj.classFolders
+            state.classExams = obj.classExams
             state.preferences = obj.preferences || undefined
             state.tests = obj.tests || undefined
             state.totals = obj.totals || undefined
@@ -378,7 +382,7 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.12</h2>
+    `<div class="stack left about"><h2>Inkstone 2.13</h2>
     <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Exam playback uses full recordings when available and word clips for remaining lines. Listening sets use complete spoken lines.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
     <p>Independent Mandarin study. The Library includes original readings and licensed editions. Open a book’s credits for its source and terms. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>

@@ -1,3 +1,5 @@
+import { Classes, ClassReminder, ClassesLink } from './classes'
+import { courseOptions } from '../public/classes.js'
 import { PlanBar, Planner } from './planner'
 import { StudioPage, StudioLink, refreshStudio } from './studio'
 import { Speaking, SpeakingLink } from './speaking'
@@ -52,13 +54,6 @@ const studio = [
   ['dictation', 'Dictation', 'Listen and recall words', 'Ear', 'gold'],
   ['sentence', 'Sentence builder', 'Put words in order', 'Rows3', 'gold'],
   ['confusing', 'Confusing words', 'Spot the difference', 'Languages', 'clay'],
-]
-const courses = [
-  ['121', 'Chinese phonetics', 'Compare the four Mandarin tones.', 'Headphones', 'clay'],
-  ['123', 'Chinese writing', 'Watch, trace and write characters.', 'Brush', 'blue'],
-  ['107', 'Chinese syntax', 'Build a sentence around a verb.', 'Rows3', 'gold'],
-  ['113', 'Sentence patterns I', 'Turn a statement into a question.', 'Languages', ''],
-  ['115', 'Introduction to Sinology', 'Meet the people and texts.', 'ScrollText', 'clay'],
 ]
 function Tiles({ quick = false }: { quick?: boolean }) {
   return (
@@ -177,6 +172,7 @@ function Today() {
         </div>
       </section>
       <PlanBar />
+      <ClassReminder />
       <div className="grid main-grid">
         <section className="group">
           <div className="split">
@@ -256,6 +252,7 @@ document.addEventListener('personal-words', () => {
   personal = true
 })
 function Notebook() {
+  if (location.hash.split('/')[1] === 'classes') return <Classes />
   if (location.hash === '#notebook/sentences') return <SavedSentences />
   return <WordNotebook />
 }
@@ -290,7 +287,8 @@ function WordNotebook() {
         title="Notebook"
         text="Search vocabulary or add your own examples from class."
       >
-        <div className="flex flex-wrap">
+        <div className="flex flex-wrap notebook-actions">
+          <ClassesLink />
           <a className="secondary" href="#notebook/sentences">
             <Icon name="Rows3" size={17} />
             Sentences · {sentences().length}
@@ -333,8 +331,8 @@ function WordNotebook() {
               onChange={(e) => setCourse(e.currentTarget.value)}
             >
               <option value="">All courses</option>
-              {courses.map(([code]) => (
-                <option key={code}>SIN {code}</option>
+              {courseOptions(state).map((code) => (
+                <option key={code}>{code}</option>
               ))}
             </select>
             <select

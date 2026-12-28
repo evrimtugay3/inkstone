@@ -1,4 +1,4 @@
-import {ReadingPulse} from './reading-tools'
+import { ReadingPulse } from './reading-tools'
 import { Grammar, questionTitle } from './grammar'
 import { TestStats } from './exams'
 import {
@@ -11,6 +11,7 @@ import {
 } from '../public/exams.js'
 import { Reader, LibraryLink } from './library'
 import { voiceQuestions } from '../public/voices.js'
+import { ClassesLink } from './classes'
 import { practiceSentence } from '../public/collection.js'
 import React, { useEffect, useState } from 'react'
 import { Icon, Glyph, Heading, Save, Sound, type Word } from './components'
@@ -174,7 +175,9 @@ export function Learn() {
         label="Mandarin foundations"
         title="Learn"
         text="Build your vocabulary and see how words fit together."
-      />
+      >
+        <ClassesLink />
+      </Heading>
       <div className="grid list">
         {links.map(([key, title, n, i, c]) => (
           <a

@@ -191,7 +191,8 @@ export function picker(start, selected, preset = {}) {
     {
       focusdeck: shortcut,
       launch: () => {
-        const entries = ordered.has(name) ? decks[name] : shuffle(decks[name])
+        const preserveOrder = ordered.has(name) || (preset.examSession && name === 'Your selection')
+        const entries = preserveOrder ? decks[name] : shuffle(decks[name])
         start(
           entries.slice(0, Number($('#length').value)).map((r) => ['Words', r.id, r.direction]),
           'Flashcards',
@@ -215,6 +216,7 @@ export function picker(start, selected, preset = {}) {
     decks = flashDecks(direction, selected)
     updateOptions()
   }
+  if (preset.examSession && selected?.length <= 30) $('#length').value = '5000'
   updateOptions()
 }
 export function createDeck(list) {

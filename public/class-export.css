@@ -1,0 +1,418 @@
+.class-export {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.ce-controls {
+  position: sticky;
+  top: 20px;
+}
+.ce-back {
+  min-height: 36px;
+  margin-bottom: 14px;
+  color: var(--pine);
+  font-size: 14px;
+}
+.ce-controls h1 {
+  font-size: clamp(36px, 3.7vw, 44px);
+  letter-spacing: -0.045em;
+}
+.ce-controls p {
+  font-size: 14px;
+  margin-top: 10px;
+}
+.ce-controls strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+.ce-formats {
+  display: grid;
+  gap: 8px;
+  margin-block: 26px 18px;
+}
+.ce-formats button {
+  padding: 14px 16px;
+  font-size: 15px;
+  text-align: left;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  justify-content: start;
+  gap: 12px;
+}
+.ce-formats button span:nth-child(2) {
+  margin-left: auto;
+}
+.ce-formats button:hover,
+.ce-formats button[aria-pressed='true'] {
+  border-color: var(--pine);
+  color: var(--pine);
+  background: var(--leaf);
+}
+.ce-controls .primary {
+  width: 100%;
+  min-height: 48px;
+}
+.ce-bar,
+.ce-bar > div,
+.ce-mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ce-bar {
+  font-size: 14px;
+  color: var(--muted);
+  min-height: 40px;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ce-bar strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+.ce-bar button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--pine);
+}
+.ce-bar button:hover:not(:disabled) {
+  background: var(--leaf);
+}
+.ce-sheet,
+.ce-cards {
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 26px #172b2110;
+  border-radius: 6px;
+}
+.ce-cards {
+  padding: 10px 24px;
+  background: var(--paper);
+  border-radius: 16px;
+}
+.ce-sheet {
+  color-scheme: light;
+  --line: #d6ddd7;
+  --pine: #275141;
+  --muted: #586b61;
+  --rust: #96422e;
+  background: white;
+  color: #1f2d27;
+  padding: clamp(22px, 3.6vw, 44px);
+  font-size: 14px;
+  container-type: inline-size;
+}
+.ce-mast,
+.ce-preview th {
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.ce-mast {
+  color: var(--pine);
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 10px;
+  margin-bottom: 18px;
+}
+.ce-mast span:last-child {
+  white-space: nowrap;
+}
+.ce-sheet h2 {
+  font-size: 30px;
+  line-height: 1.1;
+}
+.ce-subtitle,
+.ce-credit {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 5px;
+}
+.ce-credit {
+  margin-top: 14px;
+  font-size: 11px;
+}
+.ce-direction {
+  color: var(--rust);
+  margin-top: 10px;
+  font-size: 13px;
+}
+.ce-preview table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: inherit;
+  color: inherit;
+}
+.ce-preview th,
+.ce-preview td {
+  padding: 10px 8px 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ce-preview :is(td, th):last-child {
+  padding-right: 0;
+}
+.ce-preview tr:last-child td {
+  border: 0;
+}
+.ce-cards th:first-child {
+  width: 28%;
+}
+.ce-words {
+  margin-top: 12px;
+}
+.ce-words th:nth-child(1) {
+  width: 7%;
+}
+.ce-words th:nth-child(2) {
+  width: 23%;
+}
+.ce-words th:nth-child(3) {
+  width: 26%;
+}
+.ce-hanzi {
+  font: 22px/1.2 var(--zh);
+}
+.ce-reading {
+  color: var(--rust);
+}
+.ce-number {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ce-practice {
+  padding-top: 16px;
+}
+.ce-prompt {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-bottom: 8px;
+}
+.ce-prompt .ce-hanzi {
+  font-size: 19px;
+}
+.ce-trace {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  font:
+    7.2cqi/1 'Kaiti SC',
+    'KaiTi',
+    'STKaiti',
+    var(--zh);
+}
+.ce-trace + .ce-trace {
+  margin-top: 4px;
+}
+.ce-trace span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 1px solid #9aa79e;
+  aspect-ratio: 1;
+  color: #b8bdb9;
+  isolation: isolate;
+}
+.ce-trace span:first-child {
+  color: #17251f;
+  border-color: #697c71;
+}
+/* Borders remain visible when the printer suppresses backgrounds. */
+.ce-trace span::before,
+.ce-trace span::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 50% 0 auto;
+  border-top: 1px dashed #d4dcd7;
+}
+.ce-trace span::after {
+  inset: 0 auto 0 50%;
+  border-top: 0;
+  border-left: 1px dashed #d4dcd7;
+}
+
+@media screen {
+  .ce-sheet[data-current='false'] {
+    display: none;
+  }
+}
+@media screen and (max-width: 880px) {
+  .class-export {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .ce-controls {
+    position: static;
+  }
+  .ce-formats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block: 18px 12px;
+    gap: 6px;
+  }
+  .ce-formats button {
+    justify-content: center;
+    padding: 10px 4px;
+    font-size: 14px;
+    text-align: center;
+    gap: 7px;
+  }
+  .ce-formats button span:nth-child(2) {
+    display: none;
+  }
+}
+@media screen and (max-width: 560px) {
+  .ce-back {
+    margin-bottom: 8px;
+  }
+  .ce-formats button {
+    flex-direction: column;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .ce-sheet,
+  .ce-cards {
+    padding: 16px 12px;
+    font-size: 13px;
+  }
+  .ce-sheet h2 {
+    font-size: 25px;
+  }
+  .ce-mast,
+  .ce-preview th {
+    letter-spacing: 0.04em;
+    font-size: 10px;
+  }
+  .ce-prompt {
+    gap: 3px 8px;
+  }
+  .ce-trace {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    font-size: 14cqi;
+  }
+  .ce-words :is(th, td):first-child {
+    display: none;
+  }
+  .ce-words th:nth-child(3) {
+    width: 30%;
+  }
+  .ce-hanzi {
+    font-size: 18px;
+  }
+  .ce-bar {
+    font-size: 13px;
+  }
+  .ce-bar > div {
+    gap: 2px;
+  }
+}
+
+/* Named pages keep print margins local to the export route. */
+@page inkstone-study {
+  size: portrait;
+  margin: 14mm 15mm;
+}
+@media print {
+  html:has(.class-export),
+  body:has(.class-export) {
+    color-scheme: light;
+    page: inkstone-study;
+    background: white;
+    color: black;
+    margin: 0;
+    padding: 0;
+  }
+  body:has(.class-export) > :not(#root),
+  #root:has(.class-export) > :not(main),
+  .ce-controls,
+  .ce-bar {
+    display: none !important;
+  }
+  #root main:has(.class-export),
+  .class-export {
+    display: block;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .ce-sheet,
+  .ce-cards {
+    background: white;
+    color: #141b17;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    font-size: 10pt;
+    container-type: normal;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .ce-sheet + .ce-sheet {
+    break-before: page;
+  }
+  .ce-mast {
+    font-size: 8pt;
+    padding-bottom: 1.5mm;
+    margin-bottom: 3mm;
+  }
+  .ce-sheet h2 {
+    font-size: 18pt;
+  }
+  .ce-subtitle,
+  .ce-direction {
+    font-size: 9pt;
+    margin-top: 1mm;
+  }
+  .ce-credit {
+    font-size: 7pt;
+    margin-top: 1mm;
+  }
+  .ce-words {
+    margin-top: 2mm;
+  }
+  .ce-preview th,
+  .ce-preview td {
+    padding-block: 2mm;
+    line-height: 1.2;
+  }
+  .ce-hanzi {
+    font-size: 15pt;
+  }
+  .ce-practice,
+  .ce-preview tr {
+    break-inside: avoid;
+  }
+  .ce-practice {
+    padding-top: 1.5mm;
+  }
+  .ce-prompt {
+    gap: 0 3mm;
+    padding-bottom: 1mm;
+    line-height: 1.2;
+  }
+  .ce-prompt .ce-hanzi {
+    font-size: 12pt;
+  }
+  .ce-trace {
+    grid-template-columns: repeat(10, 16.5mm);
+    justify-content: space-between;
+    gap: 0;
+    font-size: 36pt;
+  }
+  .ce-trace + .ce-trace {
+    margin-top: 1mm;
+  }
+}

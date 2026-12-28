@@ -6,6 +6,20 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## My classes in Inkstone 2.13
+
+Open **Learn → My classes** or **Notebook → [My classes](docs/classes-213.png)**. Pick a course shortcut or select **New folder** and choose **Other course**. Each folder has a week number, a title and optional textbook and unit fields. The five SIN shortcuts offer optional 12-word starter lists curated for practice. The examples are independent of the university’s syllabus.
+
+- **Vocabulary** links existing notebook cards across multiple folders. You can include words already tagged for that course and week. Unlinking a word or deleting a folder leaves its notebook card and review history intact. Deleting a folder removes its class notes.
+- **Class notes** saves as you type. Search the folder list by course, title, week, textbook, unit or note text. Classes and exams sync with the learner’s notebook and are included in JSON backups and offline study.
+- **Import list** reads the first worksheet of an XLSX file, UTF-8 CSV, TSV or pasted text locally. Use up to 1,000 words and a 2 MiB file. The file stays on the device. Only the words you confirm and their folder assignments enter notebook sync. Use Hanzi alone for unambiguous words already in the notebook. For new cards include Hanzi, Pinyin and English. Example, Translation and Note are optional. Download the CSV template for column names. Check flagged rows before you import. Existing cards keep their original text.
+- **Add exam** schedules a quiz, midterm, final or other assessment. Include all weeks of a course or select specific folders. If the last selected folder is deleted or moved to another course, the plan covers all remaining weeks of the original course. The [study plan](docs/exam-plan-213.png) runs for up to 14 calendar days including exam day. Practice reading, active recall, a mixed run and a final warm-up. Recent errors and due words take priority. Today links to the nearest active plan alongside daily study. Counts reflect distinct words practiced across the selected folders on that date, using recent flashcard and dictation history.
+- **[Print & export](docs/worksheet-213.png)** previews Hanzi tracing sheets and vocabulary lists. Choose **Print or save as PDF** and select a printer or the device’s PDF destination. Use portrait A4 or Letter with browser headers and footers off. **Anki cards** downloads a UTF-8 TSV for Basic notes. Identical Hanzi share one front with all included meanings and readings on the back.
+
+### Proposed next release · 3.0
+
+Prepare a Capacitor Android test build. Priorities include Android navigation, microphone and file access, offline study, account sync and an audit of content licenses before store distribution. Google Play publication is a separate step after device testing and review.
+
 ## Speaking practice and Translate 2.0 in Inkstone 2.12
 
 Open **Practice → [Speaking practice](docs/speaking-212.png)** to work with 149 individual [recorded lines](VOICES.md) across ten sets. Adjust playback speed, repeat a line three times or follow a link from a listening transcript. **Explore** opens the current line in Translate.

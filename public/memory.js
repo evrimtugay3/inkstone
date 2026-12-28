@@ -158,6 +158,7 @@ export function validMemory(obj, skills) {
 export function moveWord(state, oldKey, newKey) {
   const rewrite = (list) => list.flatMap((k) => (k === oldKey ? (newKey ? [newKey] : []) : [k]))
   state.saved = rewrite(state.saved)
+  for (const f of Object.values(state.classFolders || {})) f.words = rewrite(f.words)
   for (const [title, list] of Object.entries(state.decks || {})) state.decks[title] = rewrite(list)
   const tracked = ['Words', 'Dictation']
   for (const kind of tracked) {
