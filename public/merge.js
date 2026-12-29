@@ -27,6 +27,25 @@ function combine(base = [], local = [], remote = [], key = (x) => x) {
     .map((k) => merged[k])
 }
 
+function mergeBook(base, local, remote) {
+  if (!local || !remote) return pick(base, local, remote)
+  // Browsing on another device must not block notes or move an active
+  // reader. Keep a changed local cursor, but merge notes and checks by key.
+  const out = {}
+  for (const key of keys(base, local, remote)) {
+    const b = base?.[key],
+      l = local[key],
+      r = remote[key]
+    if (key === 'bookmarks' || key === 'tasks') out[key] = entries(b, l, r)
+    else if (key === 'page' && l !== undefined && l !== b) out.page = l
+    else if (key === 'page' || key === 'start') {
+      const value = pick(b, l, r)
+      if (value !== undefined) out[key] = value
+    } else throw Error('Invalid course book field')
+  }
+  return out
+}
+
 // Only merge changes against the same acknowledged revision. Never guess which
 // grade, edit, deletion or active exam to keep on overlapping changes.
 export function mergeNotebook(base, local, remote) {
@@ -48,6 +67,7 @@ export function mergeNotebook(base, local, remote) {
         result[k] = combine(b, l, r, wordKey)
       } else if (k === 'saved') result[k] = combine(b, l, r)
       else if (k === 'clips') result[k] = combine(b, l, r, (c) => c.id)
+      else if (k === 'courseBooks') result[k] = entries(b, l, r, mergeBook)
       else if (k === 'readingDays')
         result[k] = entries(b, l, r, (day, left, right) =>
           left && right ? entries(day, left, right) : pick(day, left, right),

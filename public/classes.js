@@ -1,6 +1,8 @@
 // A folder links to notebook keys, not copies of the card or its review history.
 /** @typedef {{title:string,course:string,week:string,book:string,unit:string,notes:string,words:string[]}} ClassFolder */
 /** @typedef {{title:string,course:string,date:string,time?:string,kind:string,folders:string[],start:string}} ClassExam */
+/** @typedef {{page?:number,start?:string,bookmarks?:Record<string,string>,tasks?:Record<string,boolean>}} CourseBook */
+/** @typedef {{sin123?:CourseBook}} CourseBooks */
 
 export const courseNames = new Map([
   ['SIN 107', 'Chinese syntax'],
@@ -56,11 +58,36 @@ const list = (items, valid) =>
   new Set(items).size === items.length &&
   items.every((k) => typeof k === 'string' && valid(k))
 
+// Positions refer to the PDF scan, including the front matter. An empty
+// bookmark note is a saved page. Only completed tasks are stored.
+const bookPage = (n) => Number.isInteger(n) && n >= 1 && n <= 141
+const bookTask = /^(?:0-read|(?:[1-9]|1[0-5])-(?:read|practice|write|review))$/
+export function validCourseBooks(books) {
+  if (books === undefined) return true
+  if (!object(books) || Object.keys(books).some((k) => k !== 'sin123')) return false
+  if (books.sin123 === undefined) return true
+  const book = books.sin123
+  if (!object(book)) return false
+  const { page, start, bookmarks = {}, tasks = {} } = book
+  return (
+    Object.keys(book).every((k) => ['page', 'start', 'bookmarks', 'tasks'].includes(k)) &&
+    (page === undefined || bookPage(page)) &&
+    (start === undefined || validDate(start)) &&
+    object(bookmarks) &&
+    Object.entries(bookmarks).every(
+      ([p, note]) => String(Number(p)) === p && bookPage(Number(p)) && text(note, 300),
+    ) &&
+    object(tasks) &&
+    Object.entries(tasks).every(([key, done]) => bookTask.test(key) && done === true)
+  )
+}
+
 export function validClasses(
-  { classFolders: folders = {}, classExams: exams = {} },
+  { classFolders: folders = {}, classExams: exams = {}, courseBooks = {} },
   knownWords = undefined,
 ) {
   return (
+    validCourseBooks(courseBooks) &&
     records(
       folders,
       (f) =>

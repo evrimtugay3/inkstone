@@ -46,7 +46,8 @@ const guides = {
   113: {
     name: 'Sentence patterns I',
     title: 'Ask a yes-or-no question',
-    intro: 'Keep the word order of a statement. Add the light, neutral-tone particle 吗 at the end.',
+    intro:
+      'Keep the word order of a statement. Add the light, neutral-tone particle 吗 at the end.',
     examples: [
       ['吗', 'ma', 'question particle', '吗'],
       ['你是学生。', 'Nǐ shì xuéshēng.', 'You are a student.'],
@@ -97,6 +98,7 @@ export function showGuide(code) {
       ${guide.examples.map(example).join('')}
     </div>
     <p class="help left">${esc(guide.tip)}</p>
+    ${String(code) === '123' ? '<a class="secondary" href="#notebook/classes/books">Open textbook &amp; study plan</a>' : ''}
     <div class="control">${btn(guide.action, esc(guide.label) + icon('ArrowRight', 18))}</div>`,
   )
 }

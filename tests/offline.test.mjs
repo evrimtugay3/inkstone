@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import vm from 'node:vm'
+import { markedPages } from '../public/textbook-pages.js'
+import { setTextbookOffline, textbookOffline } from '../public/textbook-offline.js'
 
 // Exercise the worker with a tiny authenticated download and no browser dependencies.
 const script = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
@@ -27,6 +29,7 @@ function worker(collections = new Map(), build = library) {
     notebook: 'a'.repeat(32),
     progress: [],
     approved: {},
+    pages: [],
   }
   let now = 0
   const caches = {
@@ -68,6 +71,13 @@ function worker(collections = new Map(), build = library) {
     if (!connection.online) throw TypeError('Offline')
     const path = typeof request === 'string' ? request : new URL(request.url).pathname
     if (path === '/offline.html') return new Response('Offline notice')
+    if (path.startsWith('/api/textbooks/')) {
+      connection.pages.push(path)
+      if (!connection.session) return new Response(null, { status: 401 })
+      if (path === connection.interrupt) return new Response('Missing page')
+      if (path === connection.switchAt) connection.notebook = 'b'.repeat(32)
+      return new Response(path, { headers: { 'Content-Type': 'image/webp' } })
+    }
     if (!connection.session) return new Response('Sign in')
     if (path === '/') {
       const headers = { 'X-Inkstone-Session-Seconds': '60' }
@@ -117,15 +127,15 @@ function worker(collections = new Map(), build = library) {
       now = 61000
     },
     install: () => trigger('install', {}),
-    async command(inkstone, progress = false) {
+    async command(inkstone, progress = false, options = {}) {
       let ok
       await trigger('message', {
-        data: { inkstone, progress },
+        data: { inkstone, progress, markedPages, notebook: connection.notebook, ...options },
         ports: [
           {
             postMessage: (data) => {
               if ('progress' in data) connection.progress.push(data.progress)
-              else ok = data.ok
+              else ok = data.ok && (data.value ?? true)
             },
           },
         ],
@@ -153,6 +163,86 @@ test('default offline fallback contains no protected content and API requests al
   assert.equal(w.get('/api/session'), undefined)
   assert.equal(w.get('https://other.example/app.js'), undefined)
   assert.equal((await w.get('/app.js')).type, 'error')
+})
+
+const book = '/api/textbooks/sin123/'
+const first = book + '1.webp'
+const marked = book + markedPages[0] + '-marked.webp'
+test('SIN 123 needs independent consent and downloads exactly the plain and marked scans', async () => {
+  const w = worker()
+  await w.install()
+  assert.equal(await textbookOffline(), false)
+  await assert.rejects(setTextbookOffline(true), /Download for offline use/)
+  assert.equal(await w.command('book-enable'), false)
+  assert.equal(await w.command('enable'), true)
+  assert.equal(await w.command('book-status'), false)
+  assert.equal(await w.command('book-enable', false, { markedPages: ['book.pdf'] }), false)
+  assert.equal(await w.command('book-enable', false, { notebook: 'b'.repeat(32) }), false)
+  assert.deepEqual(w.connection.pages, [])
+  w.connection.online = false
+  assert.equal((await w.get(first)).type, 'error')
+  assert.equal(w.get(book + 'book.pdf'), undefined)
+  assert.equal(w.get(book + '142.webp'), undefined)
+  w.connection.online = true
+  assert.equal(await w.command('book-enable', true), true)
+  assert.equal(await w.command('book-status'), true)
+  assert.equal(await w.command('book-enable'), true)
+  assert.deepEqual(w.connection.pages, [
+    ...Array.from({ length: 141 }, (_, i) => book + (i + 1) + '.webp'),
+    ...markedPages.map((p) => book + p + '-marked.webp'),
+  ])
+  const points = w.connection.progress
+  assert.equal(points[0], 1)
+  assert.equal(points.at(-1), 99)
+  assert.ok(points.every((n, i) => Number.isInteger(n) && (!i || n > points[i - 1])))
+  w.connection.online = false
+  for (const url of [first, book + '141.webp', marked]) {
+    assert.equal(await (await w.get(url)).text(), url)
+  }
+  assert.equal(await w.command('book-disable'), true)
+  assert.equal((await w.get(first)).type, 'error')
+  assert.equal(await (await w.get('/')).text(), 'Notebook')
+})
+
+test('interrupted or switched SIN 123 downloads never publish partial content', async () => {
+  for (const mode of ['interrupt', 'switchAt']) {
+    const w = worker()
+    await w.install()
+    await w.command('enable')
+    w.connection[mode] = marked
+    assert.equal(await w.command('book-enable'), false)
+    assert.equal(w.collections.size, 2)
+    w.connection.online = false
+    assert.equal((await w.get(first)).type, 'error')
+  }
+})
+
+test('upgrades preserve the current notebook’s textbook, sign-out and denial remove it', async () => {
+  for (const mode of ['denied', 'disable', 'signin', 'different', 'expired']) {
+    const w = worker()
+    await w.install()
+    await w.command('enable')
+    await w.command('book-enable')
+    const newer = worker(w.collections, { ...library, revision: 'newer' })
+    await newer.install()
+    assert.equal(await newer.command('enable'), true)
+    assert.equal(await newer.command('book-status'), true)
+    assert.deepEqual(newer.connection.pages, [])
+    if (mode === 'disable') await newer.command('disable')
+    if (mode === 'expired') newer.expire()
+    if (mode === 'different') {
+      newer.connection.notebook = 'b'.repeat(32)
+      await newer.command('enable')
+    }
+    if (mode === 'signin' || mode === 'denied') {
+      newer.connection.session = false
+      if (mode === 'signin') await newer.get('/')
+      else assert.equal((await newer.get(first)).status, 401)
+    }
+    newer.connection.online = false
+    assert.equal(await newer.command('book-status'), false, mode)
+    assert.equal((await newer.get(marked)).type, 'error', mode)
+  }
 })
 
 test('a gated or incomplete download never publishes a private cache', async () => {

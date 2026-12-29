@@ -39,7 +39,7 @@ TYPES = {
     ".webmanifest": "application/manifest+json", ".webp": "image/webp",
     ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
     ".html": "text/html; charset=utf-8", ".md": "text/plain; charset=utf-8",
-    ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".svg": "image/svg+xml",
+    ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".pdf": "application/pdf",
 }
 
 
@@ -183,6 +183,11 @@ class StateStore:
                     key: dict(place=0, bookmarked=True, finished=False, recent=0)
                     for key, item in snapshot["shelf"].items() if item.get("bookmarked")
                 }
+            books = snapshot.get("courseBooks")
+            if isinstance(books, dict):
+                for book in books.values():
+                    if isinstance(book, dict):
+                        book.update(tasks={}, page=1)
             for field in ("tests", "skillHistory", "issues", "readingDays", "resume", "guided"):
                 snapshot.pop(field, None)
             snapshot.update(log=[], reviews={}, daily=None, totals={})
@@ -224,6 +229,20 @@ def select_encoding(header, variants):
     return None
 
 
+def textbook_files(database):
+    """Map exact routes to private files. Never scan the volume for other titles."""
+    override = os.environ.get("INKSTONE_TEXTBOOKS")
+    if not override and database == ":memory:":
+        return {}
+    root = Path(override or Path(database).parent / "textbooks").resolve()
+    if root.is_relative_to(PUBLIC.resolve()):
+        raise ValueError("INKSTONE_TEXTBOOKS must point outside the public directory.")
+    names = ["book.pdf"]
+    for page in range(1, 142):
+        names.extend((f"{page}.webp", f"{page}-marked.webp"))
+    return {f"/api/textbooks/sin123/{name}": root / "sin123" / name for name in names}
+
+
 class InkstoneServer(ThreadingHTTPServer):
     def __init__(self, address, key, origin=ORIGIN):
         self.sessions = Sessions(key)
@@ -247,6 +266,7 @@ class InkstoneServer(ThreadingHTTPServer):
                     if variant.is_file() and not variant.is_symlink():
                         self.encodings.setdefault(path, {})[encoding] = variant
         path = os.environ.get("INKSTONE_DB", ":memory:")
+        self.textbooks = textbook_files(path)
         self.state = StateStore(path, self.sessions.verifiers)
         self.studio = studio.Studio(path, PUBLIC, self.sessions.verifiers)
         super().__init__(address, Handler)
@@ -482,6 +502,15 @@ class Handler(BaseHTTPRequestHandler):
         authenticated = remaining > 0
         if path == "/api/session":
             return self.session_response(authenticated, profile=profile)
+        if path.startswith("/api/textbooks/"):
+            if not self.same_origin():
+                return self.respond(403, b'{"error":"Invalid origin"}')
+            if not authenticated or len(self.headers.get_all("Cookie", [])) != 1:
+                return self.respond(401, b'{"error":"Sign in required"}')
+            asset = self.server.textbooks.get(path)
+            if not asset or not asset.is_file() or asset.resolve() != asset:
+                return self.respond(404, b'{"error":"Not found"}')
+            return self.file(asset)
         if path in {"/", "/index.html"}:
             if not authenticated:
                 return self.file(GATE / "index.html")
@@ -513,27 +542,38 @@ class Handler(BaseHTTPRequestHandler):
             if choice != "identity":
                 headers["Content-Encoding"] = choice
                 path = variants[choice]
-        # Avoid allocating the full offline media pack for each download.
+        # Stream large files, including PDF seeks, without buffering a whole book.
         with path.open("rb") as source:
             size = os.fstat(source.fileno()).st_size
-            self.begin_response(200, size, mime, headers)
-            if self.command != "HEAD" and size:
-                self.connection.sendfile(source, count=size)
+            status, start, count = 200, 0, size
+            if path.suffix == ".pdf":
+                status, start, count = self.byte_range(size, headers)
+            self.begin_response(status, count, mime, headers)
+            if self.command != "HEAD" and count:
+                self.connection.sendfile(source, offset=start, count=count)
 
-    def audio_response(self, body, mime):
-        # Some mobile audio players probe clips with a short byte range first.
-        headers = {"Accept-Ranges": "bytes"}
-        match = re.fullmatch(r"bytes=([0-9]{0,12})-([0-9]{0,12})", self.headers.get("Range", ""))
+    def byte_range(self, size, headers):
+        """Support a single byte range for native PDF and audio players."""
+        headers["Accept-Ranges"] = "bytes"
+        ranges = self.headers.get_all("Range", [])
+        if self.command != "GET" or len(ranges) != 1 or "If-Range" in self.headers:
+            return 200, 0, size
+        match = re.fullmatch(r"bytes=([0-9]{0,12})-([0-9]{0,12})", ranges[0], re.I)
         if not match or not any(match.groups()):
-            return self.respond(200, body, mime, headers)
+            return 200, 0, size
         first, last = match.groups()
-        size = len(body)
         start = int(first) if first else max(0, size - int(last))
         end = min(int(last), size - 1) if last and first else size - 1
         if start > end:
-            return self.respond(416, b"", mime, {"Content-Range": f"bytes */{size}"})
+            headers["Content-Range"] = f"bytes */{size}"
+            return 416, 0, 0
         headers["Content-Range"] = f"bytes {start}-{end}/{size}"
-        self.respond(206, body[start:end + 1], mime, headers)
+        return 206, start, end - start + 1
+
+    def audio_response(self, body, mime):
+        headers = {}
+        status, start, count = self.byte_range(len(body), headers)
+        self.respond(status, body[start:start + count], mime, headers)
 
 
 if __name__ == "__main__":

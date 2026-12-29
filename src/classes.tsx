@@ -30,6 +30,10 @@ import {
 import { Calendar, ExamPreview, ExamDetail, ExamEditor } from './class-exams'
 import { ClassImport, type ImportedWord } from './class-import'
 import { ClassExport } from './class-export'
+import { BookLink } from './book-core'
+import { Textbook } from './textbook'
+import { BookReader } from './book-reader'
+import { bookPath, unitUrl } from '../public/textbook.js'
 export { ClassReminder } from './class-exams'
 
 const starters = new Map([
@@ -128,6 +132,7 @@ function ClassHome() {
       <div className="cl-tabs cx-sections" role="navigation" aria-label="My classes">
         {[
           ['', 'Folders', 'BookOpen'],
+          ['books', 'Textbooks', 'BookOpenText'],
           ['exams', 'Exams', 'CalendarDays'],
           ['guides', 'Course guides', 'GraduationCap'],
         ].map(([key, label, icon]) => (
@@ -147,6 +152,7 @@ function ClassHome() {
         <section className="cl-starters">
           <h2>Course guides</h2>
           <p>Open a study guide or add a folder with an optional starter list.</p>
+          <BookLink />
           <div className="cl-card">
             {[...courseNames].map(([name, topic]) => (
               <div className="cl-shortcut" key={name}>
@@ -234,7 +240,10 @@ function ClassHome() {
               </>
             )}
           </div>
-          <ExamPreview />
+          <div className="tb-hub">
+            <BookLink />
+            <ExamPreview />
+          </div>
         </div>
       )}
     </div>
@@ -845,6 +854,20 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
           ) : (
             <p>Add words to unlock worksheets, vocabulary lists and Anki cards.</p>
           )}
+          {f.course === 'SIN 123' && (
+            <a
+              className="cl-source"
+              href={
+                f.book === 'Chinese with Me' && /^Unit ([1-9]|1[0-5])$/.test(f.unit)
+                  ? unitUrl(Number(f.unit.slice(5)))
+                  : bookPath
+              }
+            >
+              <Icon name="BookOpenText" size={18} />
+              Textbook &amp; study plan
+              <Icon name="ChevronRight" size={16} />
+            </a>
+          )}
           {linked.map(([key, e]) => (
             <a href={examPath(key)} className="cl-source" key={key}>
               <Icon name="CalendarDays" size={18} />
@@ -870,6 +893,12 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
 
 export function Classes() {
   const [, , key, page, child] = location.hash.split('/')
+  if (key === 'books')
+    return page === 'read' ? (
+      <BookReader initial={child} from={location.hash.split('/')[5]} />
+    ) : (
+      <Textbook initial={page} />
+    )
   if (key === 'new') return <FolderEditor courseCode={page} examId={page === 'for' ? child : ''} />
   if (key === 'add-exam')
     return (

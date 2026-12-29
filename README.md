@@ -6,6 +6,20 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## SIN 123 in Inkstone 2.16.2
+
+Open **Notebook → My classes → [Textbooks](docs/sin123-plan.png)**. The first course pairs SIN 123 Chinese writing with *Chinese with Me · A Chinese Character Course Book (I)* by Chen Yi, Peking University Press.
+
+- The suggested schedule gives each of 15 units one week. Choose **Set dates** to add calendar dates and a Today reminder, or work at your own pace. Each week links to radicals, exercises, writing grids and the relevant part of the answer key.
+- Select a character for its reading, meaning and first lesson page. Flashcards use matching notebook entries. **Add week to My classes** creates a folder and adds missing entries. Handwriting covers characters with local stroke data.
+- The reader labels both PDF and printed pages. The introduction starts on PDF 7 and unit 1 starts on PDF 18. Search 229 indexed characters by hanzi, pinyin or English gloss. Search covers the index and unit names, not the full scanned text.
+- Tap the bookmark to save a page, then open the notebook icon to edit the note. Use the settings panel for page color, class markings and a printable PDF. Use the arrow keys, swipe on a fitted page, or enter a PDF page number. Double-click to zoom.
+- Reading position, bookmarks, notes, study dates and tasks belong to the learner's notebook. On a private device, enable **Settings → Download for offline use**, then select **Save book offline** on the plan to download the page images separately (about 36 MB). The printable PDF requires an online session.
+
+### Private textbook installation
+
+The scan, annotations and rendered pages are excluded from Git, the Docker image and the default offline pack. To prepare a privately supplied copy of this edition, install PyMuPDF and Pillow in a separate Python environment and run `python tools/prepare-sin123.py /path/to/scan.pdf /path/to/private/textbooks`. The tool checks the page count and geometry and creates a new `sin123/` directory. Verify the printed page offsets and marked pages against `public/textbook-pages.js` before installing. Supply the resulting directory as `textbooks/sin123` next to the study database, or set `INKSTONE_TEXTBOOKS` to its absolute parent directory outside the public tree. Allow read access for the application user. Page requests and byte ranges on the PDF require a signed-in session.
+
 ## My classes in Inkstone 2.16.1
 
 Open **Notebook → My classes**. The Folders tab shows weekly materials and the next three exams. Use Course guides to explore the SIN study guides or start a folder. Open **[Exams](docs/exams-2161.png)** to view the calendar and schedule.
@@ -13,10 +27,6 @@ Open **Notebook → My classes**. The Folders tab shows weekly materials and the
 - Pick a date to see every exam on that day, then select **Add exam**. You can also choose **Add another exam** from an existing plan.
 - Start time is optional and uses local time. Timed exams appear in order, followed by those without a time. If two exams start together, a warning appears and you can still save both. Edit or delete each independently.
 - Today links to the plans for the nearest upcoming exam day within the two-week window. Search can find an exam by its time. Older backups without times still work.
-
-### Planned for 2.16.2
-
-Course textbooks, study schedules and an in-app PDF reader.
 
 ## Guided learning in Inkstone 2.16
 

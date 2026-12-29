@@ -83,6 +83,13 @@ const shortcuts = [
   ['Reading activity', '#library/activity', 'BookMarked', 'Reading history'],
   ['Saved sentences', '#notebook/sentences', 'Bookmark', 'Revisit bookmarked examples'],
   ['Add word', 'add', 'Plus', 'Create a notebook entry', 'new word'],
+  [
+    'Chinese with Me',
+    '#notebook/classes/books',
+    'BookOpenText',
+    'SIN 123 · Textbook and study plan',
+    'textbooks PDF Chinese writing schedule hanzi 跟我学汉语',
+  ],
   ['New folder', '#notebook/classes/new', 'Plus', 'Organize class materials'],
   ['Add exam', '#notebook/classes/add-exam', 'CalendarDays', 'Plan a class exam'],
   ['Settings', 'activity', 'Settings', 'Offline study and backups', 'preferences'],

@@ -18,7 +18,7 @@ from server import InkstoneServer, MAX_STATE_BYTES, TTL
 class ServerTests(unittest.TestCase):
     def setUp(self):
         # Never run tests against a database configured by the caller.
-        self.enterContext(patch.dict("os.environ", INKSTONE_DB=":memory:"))
+        self.enterContext(patch.dict("os.environ", INKSTONE_DB=":memory:", INKSTONE_TEXTBOOKS=""))
         self.start_server()
 
     def start_server(self):
@@ -189,6 +189,74 @@ class ServerTests(unittest.TestCase):
         self.assertIn("Max-Age=0", headers["Set-Cookie"])
         self.assertEqual(headers["Clear-Site-Data"], '"cache", "storage"')
         self.assertEqual(self.request("/app.js", **session)[0], 401)
+
+    def test_textbook_is_private_and_only_named_files_are_available(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        course = root / "textbooks" / "sin123"
+        course.mkdir(parents=True)
+        for name in ["1.webp", "21-marked.webp", "141.webp", "142.webp", "book.pdf", "extra.pdf"]:
+            (course / name).write_bytes(b"sample")
+        with patch.dict("os.environ", INKSTONE_DB=str(root / "study.sqlite")):
+            self.start_server()
+        cookie = self.cookie()
+        prefix = "/api/textbooks/sin123/"
+        for method in ("GET", "HEAD"):
+            for name in ["1.webp", "21-marked.webp", "book.pdf", "missing.pdf"]:
+                self.assertEqual(self.request(prefix + name, method)[0], 401)
+            for name in ["1.webp", "21-marked.webp", "141.webp"]:
+                status, headers, body = self.request(prefix + name, method, Cookie=cookie)
+                self.assertEqual((status, headers["Content-Type"]), (200, "image/webp"))
+                self.assertEqual(headers["Cache-Control"], "private, no-store")
+                self.assertEqual(body, b"" if method == "HEAD" else b"sample")
+        for name in ["", "0.webp", "2.webp", "1-marked.webp", "142.webp", "01.webp", "extra.pdf",
+                     "../sin123/1.webp", "%2e%2e/sin123/1.webp", "../../study.sqlite"]:
+            self.assertEqual(self.request(prefix + name, Cookie=cookie)[0], 404)
+        url = prefix + "book.pdf"
+        self.assertEqual(self.request(url, Cookie=cookie, Origin="https://other.example")[0], 403)
+        self.assertEqual(self.request(url, Cookie=cookie + "; " + cookie)[0], 401)
+        self.request("/api/logout", "POST", Origin=self.app.origin, Cookie=cookie)
+        self.assertEqual(self.request(url, Cookie=cookie, Range="bytes=0-2")[0], 401)
+
+    def test_textbook_pdf_range(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        (root / "sin123").mkdir()
+        sample = b"%PDF-1.5"
+        (root / "sin123" / "book.pdf").write_bytes(sample)
+        with patch.dict("os.environ", INKSTONE_TEXTBOOKS=str(root)):
+            self.start_server()
+        cookie = self.cookie()
+        url = "/api/textbooks/sin123/book.pdf"
+        status, headers, body = self.request(url, "HEAD", Cookie=cookie)
+        self.assertEqual((status, headers["Content-Length"], body), (200, "8", b""))
+        for requested, expected, content_range, payload in [
+            ("bytes=0-2", 206, "bytes 0-2/8", b"%PD"),
+            ("bytes=-2", 206, "bytes 6-7/8", b".5"),
+            ("bytes=5-", 206, "bytes 5-7/8", b"1.5"),
+            ("bytes=6-99", 206, "bytes 6-7/8", b".5"),
+            ("bytes=8-", 416, "bytes */8", b""),
+            ("bytes=5-2", 416, "bytes */8", b""),
+            ("bytes=-0", 416, "bytes */8", b""),
+            ("bytes=1-2,5-6", 200, None, sample),
+            ("", 200, None, sample),
+        ]:
+            with self.subTest(requested=requested):
+                status, headers, body = self.request(url, Cookie=cookie, Range=requested)
+                self.assertEqual((status, headers["Content-Range"], body), (expected, content_range, payload))
+                self.assertEqual(headers["Content-Length"], str(len(payload)))
+                self.assertEqual(headers["Content-Type"], "application/pdf")
+                self.assertEqual(headers["Cache-Control"], "private, no-store")
+                self.assertEqual(headers["Accept-Ranges"], "bytes")
+
+    def test_textbook_progress_reset_keeps_bookmarks_and_schedule(self):
+        prefs = {"start": "2026-09-01", "bookmarks": {"27": "Review"}}
+        book = dict(prefs, page=30, tasks={"1-read": True})
+        cookie = self.cookie()
+        self.assertEqual(self.save(cookie, 0, {"courseBooks": {"sin123": book}})[0], 200)
+        store = self.app.state
+        self.assertEqual(store.load(1)["data"]["courseBooks"]["sin123"], book)
+        self.app.shutdown()
+        store.reset_progress(1)
+        self.assertEqual(store.load(1)["data"]["courseBooks"]["sin123"], dict(prefs, page=1, tasks={}))
 
     def test_expiry(self):
         with patch("server.time.monotonic", return_value=42):

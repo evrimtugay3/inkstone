@@ -215,7 +215,8 @@ function remember() {
   )
 }
 
-async function worker(command, progress = undefined) {
+/** @param {string} command @param {((n:number)=>void)=} progress */
+export async function worker(command, progress = undefined, options = {}) {
   if (!navigator.serviceWorker)
     throw Error('Offline study needs a browser with service worker support.')
   const registration = await navigator.serviceWorker.getRegistration()
@@ -224,13 +225,13 @@ async function worker(command, progress = undefined) {
     await navigator.serviceWorker.register('/sw.js')
   }
   const { active: sw } = await navigator.serviceWorker.ready
-  await new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const pair = new MessageChannel()
-    let timer = setTimeout(() => finish(false), 120000)
-    function finish(ok) {
+    let timer = setTimeout(() => finish(false), command === 'book-status' ? 5000 : 120000)
+    function finish(ok, value = undefined) {
       clearTimeout(timer)
       pair.port1.close()
-      if (ok) resolve()
+      if (ok) resolve(value)
       else
         reject(
           Error('Could not update offline study. Check your connection and available storage.'),
@@ -241,9 +242,9 @@ async function worker(command, progress = undefined) {
         clearTimeout(timer)
         timer = setTimeout(() => finish(false), 120000)
         progress?.(e.data.progress)
-      } else finish(e.data.ok)
+      } else finish(e.data.ok, e.data.value)
     }
-    sw.postMessage({ inkstone: command, progress: !!progress }, [pair.port2])
+    sw.postMessage({ ...options, inkstone: command, progress: !!progress }, [pair.port2])
   })
 }
 
