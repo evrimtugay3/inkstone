@@ -6,6 +6,18 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## My classes in Inkstone 2.16.1
+
+Open **Notebook → My classes**. The Folders tab shows weekly materials and the next three exams. Use Course guides to explore the SIN study guides or start a folder. Open **[Exams](docs/exams-2161.png)** to view the calendar and schedule.
+
+- Pick a date to see every exam on that day, then select **Add exam**. You can also choose **Add another exam** from an existing plan.
+- Start time is optional and uses local time. Timed exams appear in order, followed by those without a time. If two exams start together, a warning appears and you can still save both. Edit or delete each independently.
+- Today links to the plans for the nearest upcoming exam day within the two-week window. Search can find an exam by its time. Older backups without times still work.
+
+### Planned for 2.16.2
+
+Course textbooks, study schedules and an in-app PDF reader.
+
 ## Guided learning in Inkstone 2.16
 
 Open **Learn → [Guided learning](docs/path-216.png)**. HSK 1 has 30 units and HSK 2 has 20. Start anywhere or follow the suggested order. Each unit introduces ten words from the current HSK lists. Every five units form a chapter. The sequence and 50 short readings were written for Inkstone and are independent of any particular textbook. The existing courses, topic lists and practice tools remain available under Free study.
@@ -18,7 +30,7 @@ Open **Learn → [Guided learning](docs/path-216.png)**. HSK 1 has 30 units and 
 
 **Smart review** brings up to four questions from earlier units into a new lesson, prioritizing unresolved mistakes before due cards. The selection stays fixed during a lesson. Today, Learn and Progress link to the next step. Answers, course progress and scores sync with the learner’s notebook, work with the offline download and are included in backups. Screenshots use a test profile.
 
-### Proposed next web release · 2.17
+### Proposed web release · 2.17
 
 Conversation practice would build on the guided readings with short everyday scenarios. Choose a role, follow a model dialogue and try your lines again with less help. Revisit difficult phrases in a dedicated review round.
 
@@ -49,7 +61,7 @@ Open **Learn → My classes** or **Notebook → [My classes](docs/classes-213.pn
 - **Vocabulary** links existing notebook cards across multiple folders. You can include words already tagged for that course and week. Unlinking a word or deleting a folder leaves its notebook card and review history intact. Deleting a folder removes its class notes.
 - **Class notes** saves as you type. Search the folder list by course, title, week, textbook, unit or note text. Classes and exams sync with the learner’s notebook and are included in JSON backups and offline study.
 - **Import list** reads the first worksheet of an XLSX file, UTF-8 CSV, TSV or pasted text locally. Use up to 1,000 words and a 2 MiB file. The file stays on the device. Only the words you confirm and their folder assignments enter notebook sync. Use Hanzi alone for unambiguous words already in the notebook. For new cards include Hanzi, Pinyin and English. Example, Translation and Note are optional. Download the CSV template for column names. Check flagged rows before you import. Existing cards keep their original text.
-- **Add exam** schedules a quiz, midterm, final or other assessment. Include all weeks of a course or select specific folders. If the last selected folder is deleted or moved to another course, the plan covers all remaining weeks of the original course. The [study plan](docs/exam-plan-213.png) runs for up to 14 calendar days including exam day. Practice reading, active recall, a mixed run and a final warm-up. Recent errors and due words take priority. Today links to the nearest active plan alongside daily study. Counts reflect distinct words practiced across the selected folders on that date, using recent flashcard and dictation history.
+- **Add exam** schedules a quiz, midterm, final or other assessment. Include all weeks of a course or select specific folders. If the last selected folder is deleted or moved to another course, the plan covers all remaining weeks of the original course. The [study plan](docs/exam-plan-213.png) runs for up to 14 calendar days including exam day. Practice reading, active recall, a mixed run and a final warm-up. Recent errors and due words take priority. Today links to each plan on the nearest exam day alongside daily study. Counts reflect distinct words practiced across the selected folders on that date, using recent flashcard and dictation history.
 - **[Print & export](docs/worksheet-213.png)** previews Hanzi tracing sheets and vocabulary lists. Choose **Print or save as PDF** and select a printer or the device’s PDF destination. Use portrait A4 or Letter with browser headers and footers off. **Anki cards** downloads a UTF-8 TSV for Basic notes. Identical Hanzi share one front with all included meanings and readings on the back.
 
 ## Speaking practice and Translate 2.0 in Inkstone 2.12

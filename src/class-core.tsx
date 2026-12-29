@@ -1,6 +1,7 @@
 import React from 'react'
 import { Icon, type Word } from './components'
 import {
+  compareExams,
   courseNames,
   courseOptions,
   fitsNotebook,
@@ -22,7 +23,7 @@ export const exams = (): Record<string, Exam> => state.classExams ?? {}
 export const upcoming = (today: string) =>
   Object.entries(exams())
     .filter(([, e]) => e.date >= today)
-    .sort((a, b) => a[1].date.localeCompare(b[1].date))
+    .sort((a, b) => compareExams(a[1], b[1]))
 export const wordCount = (n: number) => n + ' word' + (n === 1 ? '' : 's')
 export const bookLabel = (f: Folder) => [f.book, f.unit].filter(Boolean).join(' · ')
 export function listFor(keys: string[]): Word[] {

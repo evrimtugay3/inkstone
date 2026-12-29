@@ -1,4 +1,4 @@
-import { courseNames } from './classes.js'
+import { compareExams, courseNames } from './classes.js'
 import { pathPages, pathUrl } from './path-catalog.js'
 import { grammarBank } from './grammar-bank.js'
 import { words } from './lessons.js'
@@ -228,8 +228,9 @@ function classes(notebook) {
       ]),
     )
   }
-  for (const [id, exam] of Object.entries(notebook.classExams || {})) {
-    const subtitle = [exam.course, exam.kind, exam.date].join(' · ')
+  const exams = Object.entries(notebook.classExams || {}).sort((a, b) => compareExams(a[1], b[1]))
+  for (const [id, exam] of exams) {
+    const subtitle = [exam.course, exam.kind, exam.date, exam.time].filter(Boolean).join(' · ')
     items.push(
       entry(
         'Classes',
@@ -237,7 +238,13 @@ function classes(notebook) {
         hub + 'exam/' + encodeURIComponent(id),
         'CalendarDays',
         subtitle,
-        [field(exam.course), field(exam.kind, 2), field(exam.date, 2), field(subtitle, 3)],
+        [
+          field(exam.course),
+          field(exam.kind, 2),
+          field(exam.date, 2),
+          field(exam.time, 2),
+          field(subtitle, 3),
+        ],
       ),
     )
   }

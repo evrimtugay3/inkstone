@@ -4,7 +4,13 @@ import { cards } from '../public/app.js'
 import { toast } from '../public/ui.js'
 import { deck, state, search, day, learningStatus } from '../public/study.js'
 import { wordKey } from '../public/levels.js'
-import { courseNames, noteLimit, rescopeExams, prepareImport } from '../public/classes.js'
+import {
+  compareExams,
+  courseNames,
+  noteLimit,
+  rescopeExams,
+  prepareImport,
+} from '../public/classes.js'
 import {
   hub,
   folderPath,
@@ -21,7 +27,7 @@ import {
   DeleteRow,
   type Folder,
 } from './class-core'
-import { Calendar, ExamDetail, ExamEditor } from './class-exams'
+import { Calendar, ExamPreview, ExamDetail, ExamEditor } from './class-exams'
 import { ClassImport, type ImportedWord } from './class-import'
 import { ClassExport } from './class-export'
 export { ClassReminder } from './class-exams'
@@ -79,6 +85,13 @@ function WeekRow({ id, f }: { id: string; f: Folder }) {
   )
 }
 function ClassHome() {
+  const [, , tab, initialDate] = location.hash.split('/')
+  const [date, setDate] = useState(initialDate || '')
+  const showingExams = tab === 'exams'
+  const guides = tab === 'guides'
+  const active = showingExams ? 'exams' : guides ? 'guides' : ''
+  const examDate = date && /^\d{4}-\d\d-\d\d$/.test(date) && date >= day() ? '/' + date : ''
+
   const all = Object.entries(folders()).sort(
     (a, b) => Number(b[1].week) - Number(a[1].week) || a[1].course.localeCompare(b[1].course),
   )
@@ -96,134 +109,134 @@ function ClassHome() {
   return (
     <div className="cl-page">
       <Back to="#notebook" label="Notebook" />
-      <div className="cl-head split">
-        <div className="grow">
-          <h1>My classes</h1>
-          <p>Keep weekly vocabulary, notes and exam plans together.</p>
-        </div>
-        {all.length > 0 && (
-          <div className="cl-actions">
-            <button
-              className="secondary cl-calendar-jump"
-              onClick={() =>
-                document.querySelector('.cl-calendar')?.scrollIntoView({ block: 'start' })
-              }
-            >
-              <Icon name="CalendarDays" size={17} />
-              Exams
-            </button>
+      <div className="cl-head split cx-heading">
+        <h1>My classes</h1>
+        {showingExams ? (
+          <a className="primary" href={hub + '/add-exam' + examDate}>
+            <Icon name="Plus" size={17} />
+            Add exam
+          </a>
+        ) : (
+          (all.length > 0 || guides) && (
             <a className="primary" href={hub + '/new'}>
               <Icon name="Plus" size={17} />
               New folder
             </a>
-          </div>
+          )
         )}
       </div>
-      <div className="cl-home">
-        <div className="cl-main">
-          {all.length ? (
-            <>
-              <div className="cl-tools">
-                <label className="lookup">
-                  <Icon name="Search" size={17} />
-                  <input
-                    type="search"
-                    placeholder="Find folders"
-                    aria-label="Search folders and notes"
-                    value={q}
-                    onChange={(e) => find(e.target.value)}
-                  />
-                </label>
-                <select
-                  value={filter}
-                  aria-label="Filter classes"
-                  onChange={(e) => setFilter(e.target.value)}
-                >
-                  <option value="">All courses</option>
-                  {options.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              {!hits.length && (
-                <p className="cl-card cl-empty">
-                  No matching folders. Try a different title or course.
-                </p>
-              )}
-              {hits.map(([id, f]) => (
-                <WeekRow key={id} id={id} f={f} />
-              ))}
-            </>
-          ) : (
-            <>
-              <section className="cl-intro">
-                <div className="cl-illustration" aria-hidden="true">
-                  <div className="cl-book cl-spare" />
-                  <div className="cl-book cl-front">
-                    <i lang="zh-Hans">中文</i>
-                    <b lang="zh-Hans">学</b>
-                  </div>
-                </div>
-                <div className="eyebrow">Weekly folders</div>
-                <h2>Start your first week</h2>
-                <p>
-                  Bring a word list from class or pick words from your notebook. Add a textbook unit
-                  whenever you’re ready.
-                </p>
-                <a className="primary" href={hub + '/new'}>
-                  <Icon name="Plus" size={17} />
-                  New folder
-                </a>
-              </section>
-              <div className="cl-benefits">
-                <span>
-                  <Icon name="Upload" size={16} />
-                  Excel & CSV
-                </span>
-                <span>
-                  <Icon name="Brush" size={16} />
-                  Hanzi sheets
-                </span>
-                <span>
-                  <Icon name="Layers" size={16} />
-                  PDF & Anki
-                </span>
-              </div>
-            </>
-          )}
-          <section className="cl-starters">
-            <h2>{all.length ? 'Course shortcuts' : 'Start with a course'}</h2>
-            <p>Open a study guide or add a folder with an optional starter list.</p>
-            <div className="cl-card">
-              {[...courseNames].map(([name, topic]) => (
-                <div className="cl-shortcut" key={name}>
-                  <button
-                    data-action={'guide:' + name.split(' ')[1]}
-                    className="grow"
-                    aria-label={'Open ' + topic + ' guide'}
-                  >
-                    <Cover course={name} />
-                    <span className="grow">
-                      <small>{name}</small>
-                      <strong>{topic}</strong>
-                    </span>
-                    <Icon name="ArrowUpRight" size={16} />
-                  </button>
-                  <a
-                    className="icon"
-                    href={hub + '/new/' + name.split(' ')[1]}
-                    aria-label={'New folder for ' + name}
-                    title={'New folder for ' + name}
-                  >
-                    <Icon name="Plus" size={17} />
-                  </a>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-        <Calendar />
+      <div className="cl-tabs cx-sections" role="navigation" aria-label="My classes">
+        {[
+          ['', 'Folders', 'BookOpen'],
+          ['exams', 'Exams', 'CalendarDays'],
+          ['guides', 'Course guides', 'GraduationCap'],
+        ].map(([key, label, icon]) => (
+          <a
+            key={key}
+            aria-current={key === active ? 'page' : undefined}
+            href={hub + (key ? '/' + key : '')}
+          >
+            <Icon name={icon} size={17} />
+            {label}
+          </a>
+        ))}
       </div>
+      {showingExams ? (
+        <Calendar focusDate={date} setSelected={setDate} />
+      ) : guides ? (
+        <section className="cl-starters">
+          <h2>Course guides</h2>
+          <p>Open a study guide or add a folder with an optional starter list.</p>
+          <div className="cl-card">
+            {[...courseNames].map(([name, topic]) => (
+              <div className="cl-shortcut" key={name}>
+                <button
+                  data-action={'guide:' + name.split(' ')[1]}
+                  className="grow"
+                  aria-label={'Open ' + topic + ' guide'}
+                >
+                  <Cover course={name} />
+                  <span className="grow">
+                    <small>{name}</small>
+                    <strong>{topic}</strong>
+                  </span>
+                  <Icon name="ArrowUpRight" size={16} />
+                </button>
+                <a
+                  className="icon"
+                  href={hub + '/new/' + name.split(' ')[1]}
+                  aria-label={'New folder for ' + name}
+                  title={'New folder for ' + name}
+                >
+                  <Icon name="Plus" size={17} />
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <div className="cl-home">
+          <div className="cl-main">
+            {all.length ? (
+              <>
+                <div className="cl-tools">
+                  <label className="lookup">
+                    <Icon name="Search" size={17} />
+                    <input
+                      type="search"
+                      placeholder="Find folders"
+                      aria-label="Search folders and notes"
+                      value={q}
+                      onChange={(e) => find(e.target.value)}
+                    />
+                  </label>
+                  <select
+                    value={filter}
+                    aria-label="Filter classes"
+                    onChange={(e) => setFilter(e.target.value)}
+                  >
+                    <option value="">All courses</option>
+                    {options.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                {!hits.length && (
+                  <p className="cl-card cl-empty">
+                    No matching folders. Try a different title or course.
+                  </p>
+                )}
+                {hits.map(([id, f]) => (
+                  <WeekRow key={id} id={id} f={f} />
+                ))}
+              </>
+            ) : (
+              <>
+                <section className="cl-intro">
+                  <div className="cl-illustration" aria-hidden="true">
+                    <div className="cl-book cl-spare" />
+                    <div className="cl-book cl-front">
+                      <i lang="zh-Hans">中文</i>
+                      <b lang="zh-Hans">学</b>
+                    </div>
+                  </div>
+                  <div className="eyebrow">Weekly folders</div>
+                  <h2>Start your first week</h2>
+                  <p>
+                    Bring a word list from class or pick words from your notebook. Add a textbook
+                    unit whenever you’re ready.
+                  </p>
+                  <a className="primary" href={hub + '/new'}>
+                    <Icon name="Plus" size={17} />
+                    New folder
+                  </a>
+                </section>
+              </>
+            )}
+          </div>
+          <ExamPreview />
+        </div>
+      )}
     </div>
   )
 }
@@ -774,7 +787,7 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
       ([, e]) =>
         e.course === f.course && (!e.folders.length || e.folders.includes(id)) && e.date >= day(),
     )
-    .sort((a, b) => a[1].date.localeCompare(b[1].date))
+    .sort((a, b) => compareExams(a[1], b[1]))
   return (
     <div className="cl-page">
       <Back />
@@ -837,7 +850,10 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
               <Icon name="CalendarDays" size={18} />
               <span className="grow">
                 {e.title}
-                <small>{e.date} · Exam plan</small>
+                <small>
+                  {e.date}
+                  {e.time && ' · ' + e.time} · Exam plan
+                </small>
               </span>
               <Icon name="ChevronRight" size={16} />
             </a>

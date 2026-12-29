@@ -1,6 +1,6 @@
 // A folder links to notebook keys, not copies of the card or its review history.
 /** @typedef {{title:string,course:string,week:string,book:string,unit:string,notes:string,words:string[]}} ClassFolder */
-/** @typedef {{title:string,course:string,date:string,kind:string,folders:string[],start:string}} ClassExam */
+/** @typedef {{title:string,course:string,date:string,time?:string,kind:string,folders:string[],start:string}} ClassExam */
 
 export const courseNames = new Map([
   ['SIN 107', 'Chinese syntax'],
@@ -11,6 +11,18 @@ export const courseNames = new Map([
 ])
 export const examKinds = ['Quiz', 'Midterm', 'Final', 'Other']
 export const noteLimit = 16000
+
+// Times are local wall-clock values. Leave exams without a time at the end of each day.
+/** @param {ClassExam} a @param {ClassExam} b */
+export function compareExams(a, b) {
+  return (
+    a.date.localeCompare(b.date) ||
+    (a.time ?? '24:00').localeCompare(b.time ?? '24:00') ||
+    a.title.localeCompare(b.title, 'en') ||
+    a.course.localeCompare(b.course, 'en')
+  )
+}
+
 export function courseOptions(state) {
   return [
     ...new Set([
@@ -64,6 +76,8 @@ export function validClasses(
       (e) =>
         examKinds.includes(e.kind) &&
         validDate(e.date) &&
+        (e.time === undefined ||
+          (typeof e.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(e.time))) &&
         validDate(e.start) &&
         e.start <= e.date &&
         list(e.folders, (k) => Object.hasOwn(folders, k) && folders[k].course === e.course),

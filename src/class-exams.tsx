@@ -4,7 +4,7 @@ import { picker } from '../public/flash.js'
 import { start } from '../public/sessions.js'
 import { cards } from '../public/app.js'
 import { day, state } from '../public/study.js'
-import { examKinds } from '../public/classes.js'
+import { compareExams, examKinds } from '../public/classes.js'
 import { examPlan } from '../public/class-plan.js'
 import { toast } from '../public/ui.js'
 import {
@@ -34,138 +34,276 @@ const left = (n: number) =>
   n < 0 ? 'Past exam' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'In ' + n + ' days'
 const examLink = hub + '/add-exam'
 
+const agenda = hub + '/exams'
+const onDate = (date: string) => agenda + '/' + date
+const dateText = (e: Exam) => when(e.date, true) + (e.time ? ' · ' + e.time : '')
+type Pair = [string, Exam]
+const sorted = () => Object.entries(exams()).sort((a, b) => compareExams(a[1], b[1]))
+const countText = (n: number) => n + (n === 1 ? ' exam' : ' exams')
+const schedule = (e: Exam) => e.time || 'Time not set'
+const displayDay = (date: string, today: string) =>
+  (date === today ? 'Today' : asDate(date).toLocaleDateString('en-US', { weekday: 'short' })) +
+  ' · ' +
+  when(date, date.slice(0, 4) !== today.slice(0, 4))
+
 export function ClassReminder() {
   const today = day()
-  const next = upcoming(today)[0]
-  if (!next) return null
-  const [id, e] = next
-  const { daysLeft, days } = examPlan(e, folders(), state, today)
-  if (daysLeft > 13) return null
-  const task = days.find((d) => d.date === today)
+  const due = upcoming(today)
+  const date = due[0]?.[1].date
+  if (!date || Date.parse(date) - Date.parse(today) > 13 * 86400000) return null
+  const next = due.filter(([, e]) => e.date === date)
   return (
-    <a href={examPath(id)} className="cl-reminder">
-      <Icon name="CalendarDays" />
-      <span className="grow">
-        <strong>
-          {e.title} · {left(daysLeft)}
-        </strong>
-        <small>
-          {e.course} · {task?.title}
-          {task?.keys.length ? ' · ' + wordCount(task.keys.length) : ''}
-        </small>
-      </span>
-      <span className="text">Exam plan</span>
-      <Icon name="ArrowRight" size={16} />
-    </a>
+    <section aria-label="Upcoming class exams" className="cx-today">
+      {next.map(([id, e]) => {
+        const { daysLeft, days } = examPlan(e, folders(), state, today)
+        const task = days.find((d) => d.date === today)
+        return (
+          <a key={id} href={examPath(id)} className="cl-reminder">
+            <Icon name="CalendarDays" />
+            <span className="grow">
+              <strong>
+                {e.title} · {left(daysLeft)}
+                {e.time && ' · ' + e.time}
+              </strong>
+              <small>
+                {[e.course, task?.title, task?.keys.length ? wordCount(task.keys.length) : '']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </span>
+            <span className="text">Exam plan</span>
+            <Icon name="ArrowRight" size={16} />
+          </a>
+        )
+      })}
+    </section>
   )
 }
 
-function ExamRow({ id, e }: { id: string; e: Exam }) {
-  const d = asDate(e.date)
+function ExamRow({ id, e, preview = false }: { id: string; e: Exam; preview?: boolean }) {
   return (
     <a className="cl-event" href={examPath(id)}>
-      <span className="cl-date">
-        {d.toLocaleDateString('en-US', { month: 'short' })}
-        <b>{d.getDate()}</b>
-      </span>
+      {preview ? (
+        <span className="cl-date">
+          {asDate(e.date).toLocaleDateString('en-US', { month: 'short' })}
+          <b>{asDate(e.date).getDate()}</b>
+        </span>
+      ) : (
+        <span className="cx-time" data-untimed={!e.time}>
+          {schedule(e)}
+        </span>
+      )}
       <span className="grow">
         <strong>{e.title}</strong>
-        <small>
-          {e.course} · {e.date === day() ? 'Today' : e.kind}
-          {d.getFullYear() !== new Date().getFullYear() ? ' · ' + d.getFullYear() : ''}
-        </small>
+        <small>{[e.course, e.kind, preview && e.time].filter(Boolean).join(' · ')}</small>
       </span>
       <Icon name="ChevronRight" size={16} />
     </a>
   )
 }
-
-export function Calendar() {
-  const today = day()
-  const list = upcoming(today)
-  const past = Object.entries(exams())
-    .filter(([, e]) => e.date < today)
-    .sort((a, b) => b[1].date.localeCompare(a[1].date))
-  const [view, setView] = useState(() => asDate(list[0]?.[1].date || today))
-  const y = view.getFullYear(),
-    m = view.getMonth()
-  const shift = (n: number) => setView(new Date(y, m + n, 1, 12))
-  const label = view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-  const offset = (new Date(y, m, 1).getDay() + 6) % 7
+export function ExamPreview() {
+  const items = upcoming(day())
   return (
-    <aside className="cl-calendar cl-card">
+    <aside className="cl-card cx-preview">
       <div className="split">
-        <h2>Exams</h2>
+        <h2>Next exams</h2>
         <a className="text" href={examLink}>
-          <Icon name="Plus" size={17} />
+          <Icon name="Plus" size={16} />
           Add exam
         </a>
       </div>
-      <div className="cl-month split">
-        <strong aria-live="polite">{label}</strong>
-        <div className="flex">
-          <button className="icon" aria-label="Previous month" onClick={() => shift(-1)}>
-            <Icon name="ChevronLeft" size={17} />
-          </button>
-          <button className="icon" aria-label="Next month" onClick={() => shift(1)}>
-            <Icon name="ChevronRight" size={17} />
-          </button>
-        </div>
-      </div>
-      <div className="cl-calendar-grid">
-        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
-          <small key={d}>{d}</small>
-        ))}
-        {Array.from({ length: offset }, (_, i) => (
-          <span key={-i - 1} />
-        ))}
-        {Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => {
-          const date = day(new Date(y, m, i + 1, 12))
-          const events = [...list, ...past].filter(([, e]) => e.date === date)
-          if (date < today && !events.length)
-            return (
-              <span key={date} className="cl-past">
-                {i + 1}
-              </span>
-            )
-          const name = when(date, true)
-          return (
-            <a
-              key={date}
-              aria-current={date === today ? 'date' : undefined}
-              className={events.length ? 'cl-mark' : ''}
-              title={name + ' · ' + (events.map(([, e]) => e.title).join(', ') || 'Add exam')}
-              aria-label={
-                (events.length ? 'View ' + events[0][1].title + ' on ' : 'Add exam on ') + name
-              }
-              href={events.length ? examPath(events[0][0]) : examLink + '/' + date}
-            >
-              {i + 1}
-            </a>
-          )
-        })}
-      </div>
-      <div className="cl-calendar-foot">
-        {list.length ? (
-          <>
-            <span className="eyebrow">Upcoming</span>
-            {list.map(([id, e]) => (
-              <ExamRow id={id} e={e} key={id} />
-            ))}
-          </>
-        ) : (
-          <p>Pick a date to plan for a quiz, midterm or final.</p>
-        )}
-        {past.length > 0 && (
-          <details>
-            <summary>Past exams · {past.length}</summary>
-            {past.map(([id, e]) => (
-              <ExamRow id={id} e={e} key={id} />
-            ))}
-          </details>
-        )}
-      </div>
+      {items.length ? (
+        items.slice(0, 3).map(([id, e]) => <ExamRow key={id} id={id} e={e} preview />)
+      ) : (
+        <p>Add an exam to build a study plan from your folders.</p>
+      )}
+      <a className="text cx-view" href={agenda}>
+        <Icon name="CalendarDays" size={16} />
+        {items.length > 3 ? 'View all ' + countText(items.length) : 'Open calendar'}
+        <Icon name="ChevronRight" size={16} />
+      </a>
     </aside>
+  )
+}
+
+export function Calendar({
+  focusDate,
+  setSelected,
+}: {
+  focusDate: string
+  setSelected: (s: string) => void
+}) {
+  const today = day()
+  const all = sorted()
+  const upcomingRows = all.filter(([, e]) => e.date >= today)
+  const past = all
+    .filter(([, e]) => e.date < today)
+    .sort((a, b) => b[1].date.localeCompare(a[1].date))
+  const start =
+    focusDate && /^\d{4}-\d\d-\d\d$/.test(focusDate) && day(asDate(focusDate)) === focusDate
+      ? focusDate
+      : ''
+  const selected = start
+  const [mode, setMode] = useState('Upcoming')
+  const [view, setView] = useState(() => asDate(start || upcomingRows[0]?.[1].date || today))
+  const y = view.getFullYear(),
+    m = view.getMonth()
+  const label = view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7
+  function show(date: string, filter = 'Upcoming') {
+    setSelected(date)
+    setMode(filter)
+    const focus = date || (filter === 'Past' ? past : upcomingRows)[0]?.[1].date
+    if (focus) setView(asDate(focus))
+    history.replaceState(history.state, '', date ? onDate(date) : agenda)
+    if (date && window.innerWidth <= 800)
+      requestAnimationFrame(() => {
+        const schedule = document.querySelector('.cx-agenda')
+        if (schedule && schedule.getBoundingClientRect().top > window.innerHeight * 0.45)
+          schedule.scrollIntoView({ block: 'start' })
+      })
+  }
+  function shift(by: number) {
+    show('', 'Month')
+    setView(new Date(y, m + by, 1, 12))
+  }
+  const items = selected
+    ? all.filter(([, e]) => e.date === selected)
+    : mode === 'Month'
+      ? all.filter(([, e]) => e.date.startsWith(day(view).slice(0, 7)))
+      : mode === 'Past'
+        ? past
+        : upcomingRows
+  const groups = new Map<string, Pair[]>()
+  for (const pair of items) {
+    const date = pair[1].date
+    if (!groups.has(date)) groups.set(date, [])
+    groups.get(date)!.push(pair)
+  }
+  return (
+    <div className="cx-schedule">
+      <section className="cl-calendar cl-card" aria-label="Exam calendar">
+        <div className="cl-month split">
+          <h2 aria-live="polite">{label}</h2>
+          <div className="flex">
+            <button
+              className="icon"
+              aria-label="Previous month"
+              onClick={() => shift(-1)}
+              disabled={y === 1000 && m === 0}
+            >
+              <Icon name="ChevronLeft" size={17} />
+            </button>
+            <button className="text" onClick={() => show(today)}>
+              Today
+            </button>
+            <button
+              className="icon"
+              aria-label="Next month"
+              onClick={() => shift(1)}
+              disabled={y === 9999 && m === 11}
+            >
+              <Icon name="ChevronRight" size={17} />
+            </button>
+          </div>
+        </div>
+        <div className="cl-calendar-grid">
+          {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
+            <small key={d}>{d}</small>
+          ))}
+          {Array.from({ length: offset }, (_, i) => (
+            <span key={i} />
+          ))}
+          {Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => {
+            const date = day(new Date(y, m, i + 1, 12))
+            const events = all.filter(([, e]) => e.date === date)
+            const marked = events.length > 0
+            const name = when(date, true)
+            return (
+              <button
+                key={date}
+                type="button"
+                data-date={date}
+                aria-current={date === today ? 'date' : undefined}
+                aria-pressed={date === selected}
+                className={marked ? 'cl-mark' : date < today ? 'cl-past' : ''}
+                title={
+                  events.map(([, e]) => [e.time, e.title].filter(Boolean).join(' ')).join(' • ') ||
+                  name
+                }
+                aria-label={name + ' · ' + countText(events.length)}
+                onClick={() => show(date)}
+              >
+                {i + 1}
+                {marked && (
+                  <span aria-hidden="true">
+                    {events.length === 1 ? '' : events.length > 9 ? '9+' : events.length}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <p className="cx-hint">Choose a day to see its exams or add another.</p>
+      </section>
+      <section className="cx-agenda cl-card" aria-label="Exam schedule">
+        <div className="cx-agenda-top">
+          <h2>{selected ? displayDay(selected, today) : mode === 'Month' ? label : 'Schedule'}</h2>
+          {selected || mode === 'Month' ? (
+            <button className="text" onClick={() => show('')}>
+              All upcoming
+            </button>
+          ) : (
+            <div className="cx-toggle">
+              {['Upcoming', 'Past'].map((name) => (
+                <button key={name} onClick={() => show('', name)} aria-pressed={mode === name}>
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div aria-live="polite">
+          {!items.length && (
+            <p className="cx-none">
+              {selected
+                ? 'No exams on this day.'
+                : mode === 'Past'
+                  ? 'No past exams.'
+                  : mode === 'Month'
+                    ? 'No exams in ' + label + '.'
+                    : 'No upcoming exams.'}
+            </p>
+          )}
+          {[...groups].map(([date, rows]) => (
+            <div key={date} className="cx-day">
+              <div className="cx-day-head">
+                <strong>{selected ? countText(rows.length) : displayDay(date, today)}</strong>
+                {date >= today && !selected && (
+                  <a
+                    href={examLink + '/' + date}
+                    className="text"
+                    aria-label={'Add exam on ' + when(date, true)}
+                  >
+                    <Icon name="Plus" size={15} />
+                    Add
+                  </a>
+                )}
+              </div>
+              {rows.map(([id, e]) => (
+                <ExamRow id={id} e={e} key={id} />
+              ))}
+            </div>
+          ))}
+        </div>
+        {selected && selected >= today && (
+          <a className="secondary cx-add" href={examLink + '/' + selected}>
+            <Icon name="Plus" size={17} />
+            Add exam on {when(selected)}
+          </a>
+        )}
+      </section>
+    </div>
   )
 }
 export function ExamEditor({
@@ -191,7 +329,11 @@ export function ExamEditor({
   const [kind, setKind] = useState(initial?.kind || 'Quiz')
   const chosen = groups.filter(([k]) => selected.includes(k))
   const size = new Set((chosen.length ? chosen : groups).flatMap(([, f]) => f.words)).size
-  const back = initial ? examPath(id) : source ? folderPath(folderId) : hub
+  const [examDate, setExamDate] = useState(initial?.date || date)
+  const [time, setTime] = useState(initial?.time || '')
+  const others = sorted().filter(([k, e]) => k !== id && e.date === examDate)
+  const clash = !!time && others.some(([, e]) => e.time === time)
+  const back = initial ? examPath(id) : source ? folderPath(folderId) : date ? onDate(date) : agenda
   function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault()
     const form = new FormData(ev.currentTarget)
@@ -206,6 +348,7 @@ export function ExamEditor({
       title,
       kind,
       date: to,
+      ...(time ? { time } : {}),
       start: initial && initial.start <= to ? initial.start : today,
       folders: chosen.map(([k]) => k),
     }
@@ -216,13 +359,13 @@ export function ExamEditor({
       return toast('This exam changed. Reopen it before deleting.')
     const next = { ...exams() }
     delete next[id]
-    if (commit({ classExams: next })) location.hash = hub
+    if (commit({ classExams: next })) location.hash = agenda
   }
   return (
     <div className="cl-page cl-editor">
-      <Back to={back} label={initial ? 'Exam plan' : source ? 'Folder' : 'My classes'} />
+      <Back to={back} label={initial ? 'Exam plan' : source ? 'Folder' : 'Exams'} />
       <h1>{initial ? 'Edit exam' : 'Add exam'}</h1>
-      <form className="cl-form cl-card" onSubmit={submit}>
+      <form className="cl-form cl-card cx-form" onSubmit={submit}>
         <div className="cl-fields">
           <CourseField
             course={course}
@@ -241,8 +384,8 @@ export function ExamEditor({
               ))}
             </select>
           </label>
-          <label>
-            Exam name
+          <label className="cl-wide">
+            Exam name <small>Optional</small>
             <input
               name="title"
               maxLength={100}
@@ -257,12 +400,37 @@ export function ExamEditor({
               type="date"
               name="date"
               lang="en"
-              defaultValue={initial?.date || date}
+              value={examDate}
+              onChange={(e) => setExamDate(e.target.value)}
               min={initial && initial.date < today ? initial.date : today}
               max="9999-12-31"
             />
           </label>
+          <label>
+            Start time <small>Optional</small>
+            <input
+              name="time"
+              type="time"
+              step={60}
+              lang="en-GB"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </label>
         </div>
+        {others.length > 0 && (
+          <div className="cx-also" role="status">
+            <strong>
+              {clash ? 'Another exam starts at this time' : 'Also on ' + when(examDate)}
+            </strong>
+            {others.map(([key, e]) => (
+              <div key={key}>
+                <span>{schedule(e)}</span>
+                {e.title} · {e.course}
+              </div>
+            ))}
+          </div>
+        )}
         <fieldset className="cl-scope">
           <legend>What to study</legend>
           {groups.length ? (
@@ -296,16 +464,13 @@ export function ExamEditor({
             <p>New folders for this course will appear in your plan automatically.</p>
           )}
         </fieldset>
-        <p>
-          Get up to 14 days of practice, ending on the exam date. Your daily study session stays
-          separate.
-        </p>
+
         <div className="cl-cta">
           <a className="secondary" href={back}>
             Cancel
           </a>
           <button className="primary">
-            {initial ? 'Save changes' : 'Create plan'}
+            {initial ? 'Save changes' : 'Save exam'}
             <Icon name="ArrowRight" size={17} />
           </button>
         </div>
@@ -335,7 +500,7 @@ export function ExamDetail({ id }: { id: string }) {
   )
   return (
     <div className="cl-page">
-      <Back />
+      <Back to={onDate(exam.date)} label="Exams" />
       <div className="cl-head split">
         <div className="grow">
           <div className="eyebrow">
@@ -343,7 +508,7 @@ export function ExamDetail({ id }: { id: string }) {
           </div>
           <h1>{exam.title}</h1>
           <p>
-            {when(exam.date, true)} · {left(plan.daysLeft)} · {wordCount(plan.keys.length)}
+            {dateText(exam)} · {left(plan.daysLeft)} · {wordCount(plan.keys.length)}
           </p>
         </div>
         <a className="secondary" href={examPath(id) + '/edit'}>
@@ -351,6 +516,19 @@ export function ExamDetail({ id }: { id: string }) {
           Edit exam
         </a>
       </div>
+      {exam.date >= today && (
+        <div className="cx-follow">
+          <a className="text" href={onDate(exam.date)}>
+            <Icon name="CalendarDays" size={16} />
+            {countText(sorted().filter(([, e]) => e.date === exam.date).length)} on{' '}
+            {when(exam.date)}
+          </a>
+          <a className="text" href={examLink + '/' + exam.date}>
+            <Icon name="Plus" size={16} />
+            Add another exam
+          </a>
+        </div>
+      )}
       <div className="cl-plan">
         <section className="cl-plan-task cl-card">
           <div className="eyebrow">

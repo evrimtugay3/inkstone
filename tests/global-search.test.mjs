@@ -130,3 +130,22 @@ test('the landing list is short, targets are unique, and every non-word icon exi
     )
   }
 })
+
+test('class search finds exams by time and lists every same-day plan in schedule order', () => {
+  const exam = { title: 'Exam', kind: 'Midterm', course: 'SIN 121', date: '2028-02-29' }
+  const personal = createSearchIndex([], {
+    classExams: {
+      old: exam,
+      late: { ...exam, time: '15:30' },
+      early: { ...exam, time: '09:15' },
+    },
+  })
+  const results = searchEntries(personal, exam.date, 'Classes')
+  assert.deepEqual(
+    results.map((x) => x.target),
+    ['early', 'late', 'old'].map((id) => '#notebook/classes/exam/' + id),
+  )
+  assert.equal(results[0].subtitle, 'SIN 121 · Midterm · 2028-02-29 · 09:15')
+  assert.equal(results[2].subtitle, 'SIN 121 · Midterm · 2028-02-29')
+  assert.deepEqual(searchEntries(personal, '15:30', 'Classes'), [results[1]])
+})

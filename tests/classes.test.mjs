@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  compareExams,
   validClasses,
   rescopeExams,
   prepareImport,
@@ -124,4 +125,63 @@ test('merge handles independent folder changes, rejects intersecting notes and s
   assert.equal(mergeNotebook(data, mine, theirs), null)
   const base = { ...data, classExams: {} }
   assert.equal(mergeNotebook(base, { ...base, classFolders: {} }, data), null)
+})
+
+test('exam times accept HH:mm or an omitted value, preserving existing backups', () => {
+  const valid = (time) => validClasses({ ...data, classExams: { [id2]: { ...exam, time } } })
+  assert.ok(validClasses(data))
+  for (const time of ['00:00', '08:05', '12:30', '23:59']) assert.ok(valid(time))
+  for (const time of [
+    '',
+    null,
+    false,
+    1200,
+    ['10:30'],
+    '9:00',
+    '12:3',
+    '12:30:00',
+    '24:00',
+    '23:60',
+    '03:09Z',
+    ' 08:00',
+    '10:00 ',
+  ])
+    assert.ok(!valid(time), String(time))
+})
+
+test('exams sort by date, time, title and course with untimed entries last within a day', () => {
+  const morning = { ...exam, time: '00:00' }
+  const evening = { ...exam, time: '23:59' }
+  const next = { ...morning, date: '2028-03-01' }
+  const sameTime = { ...morning, title: 'Reading' }
+  const sameTitle = { ...morning, course: 'SIN 121', folders: [] }
+  assert.deepEqual([next, exam, evening, sameTitle, morning, sameTime].sort(compareExams), [
+    sameTime,
+    morning,
+    sameTitle,
+    evening,
+    exam,
+    next,
+  ])
+})
+
+test('offline creates at the same date and time stay independent through edits and deletion', () => {
+  const id3 = '5bbf75e3-2d6e-4f3d-8ed7-aa28113cd008'
+  const base = { ...data, classExams: {} }
+  const morning = { ...exam, time: '08:00' }
+  const other = { ...morning, title: 'Listening' }
+  const mine = { ...base, classExams: { [id2]: morning } }
+  const theirs = { ...base, classExams: { [id3]: other } }
+  const merged = mergeNotebook(base, mine, theirs)
+  assert.deepEqual(merged.classExams, { [id2]: morning, [id3]: other })
+  assert.ok(validClasses(JSON.parse(JSON.stringify(merged))))
+  const edited = structuredClone(merged)
+  edited.classExams[id3].time = '14:30'
+  const removed = structuredClone(merged)
+  delete removed.classExams[id2]
+  assert.deepEqual(mergeNotebook(merged, edited, removed).classExams, {
+    [id3]: { ...other, time: '14:30' },
+  })
+  edited.classExams[id3].time = '26:15'
+  assert.equal(mergeNotebook(merged, edited, removed), null)
 })
