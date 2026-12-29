@@ -1,7 +1,7 @@
 import React from 'react'
 import { day } from '../public/study.js'
 import { Icon } from './components'
-import { Back, examPath, exams, upcoming } from './class-core'
+import { CourseBack, examPath, exams, upcoming } from './class-core'
 import { getBook, changeBook } from './book-core'
 import { toast } from '../public/ui.js'
 import { bookPath } from '../public/textbook.js'
@@ -105,7 +105,7 @@ export function Resume() {
 export function StudyLinks({ active }: { active: string }) {
   return (
     <div className="sn-links">
-      <Back />
+      <CourseBack />
       <div role="navigation" aria-label="SIN 123 tools" className="sn-tabs">
         {[
           ['book', bookPath, 'Book', 'BookOpen'],
@@ -143,32 +143,5 @@ export function StudyShortcuts() {
         </a>
       </div>
     </div>
-  )
-}
-export function PracticeReminder() {
-  const book = getBook()
-  const n = stats(allUnits, book, day()).due.length
-  if (!book.session && !n) return null
-  return (
-    <a className="cl-reminder" href={book.session ? roundUrl : reviewUrl}>
-      <Icon name="Repeat2" />
-      <span className="grow">
-        <strong>
-          SIN 123 ·{' '}
-          {book.session ? 'Resume ' + modeNames[book.session.mode].toLowerCase() : 'Smart review'}
-        </strong>
-        <small>
-          {book.session
-            ? scopeName(book.session.units) +
-              ' · ' +
-              book.session.answers.length +
-              ' of ' +
-              book.session.chars.length +
-              ' answered'
-            : n + ' ' + (n === 1 ? 'character' : 'characters') + ' due today'}
-        </small>
-      </span>
-      <Icon name="ArrowRight" size={16} />
-    </a>
   )
 }

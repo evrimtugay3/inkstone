@@ -1,6 +1,6 @@
 import React from 'react'
 import { Icon } from './components'
-import { Back, commit, exams, examPath } from './class-core'
+import { CourseBack, commit, exams, examPath } from './class-core'
 import { day, state } from '../public/study.js'
 import { toast } from '../public/ui.js'
 import { type StandardBook, type PracticeScope } from '../public/classes.js'
@@ -14,7 +14,6 @@ import {
   material107,
   lessonLabel,
   lessonAt,
-  weeks107,
   steps107,
 } from '../public/sin107.js'
 import { seedForRound } from './sin-core'
@@ -110,7 +109,7 @@ export function Tabs107({ active }: { active: string }) {
   return (
     <>
       <div className="sn-links">
-        <Back />
+        <CourseBack />
         <div role="navigation" aria-label="SIN 107 tools" className="sn-tabs">
           {[
             ['', 'Books', 'BookOpen'],
@@ -203,38 +202,5 @@ export function StandardLink({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
     </div>
-  )
-}
-export function Reminder107() {
-  const book = get107(),
-    due = due107().length,
-    today = day()
-  const tasks = weeks107(book)
-    .flatMap((w) => w.tasks)
-    .filter((t) => t.date && t.date <= today && !book.tasks?.[t.id])
-  const t = tasks.find((t) => t.date === today) ?? tasks[0],
-    s = book.session
-  if (!s && !due && !t) return null
-  return (
-    <a
-      className="cl-reminder"
-      href={path107 + (s ? '/session' : due ? '/review' : '/' + t.lesson.key)}
-    >
-      <Icon name="BookOpenText" />
-      <span className="grow">
-        <strong>
-          SIN 107 ·{' '}
-          {s ? 'Resume ' + modeNames[s.mode].toLowerCase() : due ? 'Smart review' : t.name}
-        </strong>
-        <small>
-          {s
-            ? scope107(s.units)
-            : due
-              ? due + ' due today'
-              : lessonLabel(t.lesson.key) + ' · ' + t.lesson.title}
-        </small>
-      </span>
-      <Icon name="ArrowRight" size={16} />
-    </a>
   )
 }

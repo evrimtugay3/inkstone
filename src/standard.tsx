@@ -233,6 +233,20 @@ function Lesson({
         </span>
         <Icon name="ArrowRight" size={18} />
       </button>
+      <div className="sd-lesson-tools">
+        <a href={path107 + '/grammar/' + u.key}>
+          <Icon name="BookOpenText" size={17} />
+          Grammar
+        </a>
+        <a href={path107 + '/builder/' + u.key}>
+          <Icon name="Rows3" size={17} />
+          Build
+        </a>
+        <a href={path107 + '/translate/' + u.key}>
+          <Icon name="Languages" size={17} />
+          Translate
+        </a>
+      </div>
       <section className="sn-panel st-words">
         <div className="sn-topline">
           <h3>Key words · {u.words.length}</h3>

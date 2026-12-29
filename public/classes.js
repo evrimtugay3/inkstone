@@ -1,3 +1,4 @@
+import { validSimulator, validTimedRound } from './syntax-final.js'
 import { unit107, choiceCount107 } from './sin107.js'
 import { units } from './sin123.js'
 
@@ -7,9 +8,10 @@ import { units } from './sin123.js'
 /** @typedef {{hits:number,misses:number,streak:number,last:string,due:string}} ReviewCard */
 /** @typedef {{mode:'workbook'|'review'|'exam'|'mock',units:number[],chars:string,exam?:string}} PracticeScope */
 /** @typedef {PracticeScope & {seed:number,answers:number[]}} WorkbookSession */
-/** @typedef {PracticeScope & {date:string,correct:number,wrong:string,seed?:number,answers?:number[]}} StudyRound */
+/** @typedef {PracticeScope & {date:string,correct:number,wrong:string,seed?:number,answers?:number[],timed?:{duration:number,elapsed:number,split:number}}} StudyRound */
 /** @typedef {{page?:number,start?:string,bookmarks?:Record<string,string>,tasks?:Record<string,boolean>,review?:Record<string,ReviewCard>,rounds?:Record<string,StudyRound>,session?:WorkbookSession}} CourseBook */
-/** @typedef {CourseBook & {volume?:number,pages?:Record<number,number>,pace?:'steady'|'intensive'|'paired',selected?:Record<number,number>}} StandardBook */
+/** @typedef {{hits:number,misses:number,streak:number,last:string}} LabResult */
+/** @typedef {CourseBook & {simulator?:import('./syntax-final.js').TimedAttempt,lab?:Record<string,LabResult>,volume?:number,pages?:Record<number,number>,pace?:'steady'|'intensive'|'paired',selected?:Record<number,number>}} StandardBook */
 /** @typedef {{sin123?:CourseBook,sin107?:StandardBook}} CourseBooks */
 
 export const courseNames = new Map([
@@ -107,6 +109,22 @@ function validScope(item, fields, source) {
     [...chars].every((c) => item.units.includes(source.get(c)))
   )
 }
+function validLab(lab) {
+  return (
+    object(lab) &&
+    Object.entries(lab).every(([id, card]) => {
+      if (!/^(builder|translate)-([1-9]|[12]\d|30)-[0-4]$/.test(id) || !object(card)) return false
+      const { hits, misses, streak, last } = card
+      return (
+        Object.keys(card).length === 4 &&
+        [hits, misses, streak, hits + misses].every(count) &&
+        hits + misses > 0 &&
+        streak <= hits &&
+        validDate(last)
+      )
+    })
+  )
+}
 function validAnswers(item, source) {
   return (
     count(item.seed) &&
@@ -114,7 +132,9 @@ function validAnswers(item, source) {
     Array.isArray(item.answers) &&
     item.answers.length <= item.chars.length &&
     item.answers.every(
-      (n, i) => count(n) && n < (source === unit107 ? choiceCount107(item.chars[i]) : 4),
+      (n, i) =>
+        (item.timed && n === -1) ||
+        (count(n) && n < (source === unit107 ? choiceCount107(item.chars[i]) : 4)),
     )
   )
 }
@@ -123,7 +143,13 @@ function validSession(item, source) {
 }
 function validRound(item, source) {
   return (
-    validScope(item, ['date', 'correct', 'wrong', 'seed', 'answers'], source) &&
+    validScope(
+      item,
+      ['date', 'correct', 'wrong', 'seed', 'answers', ...(source === unit107 ? ['timed'] : [])],
+      source,
+    ) &&
+    (item.timed === undefined ||
+      (object(item.timed) && Array.isArray(item.answers) && validTimedRound(item))) &&
     ((item.seed === undefined && item.answers === undefined) ||
       (validAnswers(item, source) && item.answers.length === item.chars.length)) &&
     validDate(item.date) &&
@@ -168,8 +194,10 @@ function validBook(book, standard) {
         n <= (lesson ? 15 : 147 + Number(level) * 2),
     )
   if (standard) {
-    fields.push('volume', 'pages', 'selected', 'pace')
+    fields.push('volume', 'pages', 'selected', 'pace', 'lab', 'simulator')
     if (
+      (book.lab !== undefined && !validLab(book.lab)) ||
+      (book.simulator !== undefined && !validSimulator(book.simulator)) ||
       ![undefined, 1, 2].includes(book.volume) ||
       ![undefined, 'steady', 'paired', 'intensive'].includes(book.pace) ||
       !cursors(book.pages === undefined ? {} : book.pages, false) ||
@@ -187,6 +215,7 @@ function validBook(book, standard) {
     Object.keys(book).every((k) => fields.includes(k)) &&
     (session === undefined || validSession(session, source)) &&
     object(rounds) &&
+    (!book.simulator || !Object.hasOwn(rounds, book.simulator.id)) &&
     Object.keys(rounds).length <= roundLimit &&
     Object.entries(rounds).every(([id, r]) => uuid(id) && validRound(r, source)) &&
     object(review) &&

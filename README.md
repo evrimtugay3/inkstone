@@ -6,6 +6,16 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## Study dashboard in Inkstone 2.16.5
+
+Open **Today → [Study dashboard](docs/study-dashboard.png)** or **Notebook → My classes → Study dashboard**. The dashboard brings both textbook schedules together. Resume a timed paper or paused practice, check upcoming exams, review due items and complete daily tasks. Choose a date to browse your week. The screenshot shows sample dates and progress.
+
+- **Unit mastery** covers 30 SIN 107 lessons and 15 SIN 123 units. A first correct recall earns half credit. Two consecutive correct answers earn full credit for an item. A miss clears its credit. Mastery includes unseen items in the denominator, while accuracy counts scored attempts. Reading tasks, assisted translations and handwriting are separate.
+- **Sentence builder** offers 150 sentences. Tap words to place them, remove individual pieces or start over. Missed and unseen items come first when reopening a lesson.
+- **Translation practice** checks typed Simplified Chinese against local examples and accepted variants, ignoring spacing and punctuation. Other valid translations may exist. The optional word bank is ungraded. The notebook saves scores without storing typed responses.
+- **Grammar explorer** compares 15 pairs of lessons, with 60 new examples, optional pinyin, English notes, search and links to the relevant pages.
+- **Final exam simulator** offers 10, 20 or 30 questions in two sections, with a 5, 10, 20 or 30 minute limit. Select books, individual lessons or an existing SIN 107 exam. The clock continues away from the page. Expired papers are graded when open or upon return. Skipped items count as misses and join smart review. A timed attempt is independent of a paused workbook round. These original practice papers do not reproduce a university exam.
+
 ## SIN 107 in Inkstone 2.16.4
 
 Open **Notebook → My classes → Textbooks → [HSK Standard Course](docs/sin107-plan.png)**. Each volume has its own selected lesson, last page, notes and offline copy. The two books use different printed page offsets. The chapter links, grammar notes and drills follow the 149-page HSK 1 and 151-page HSK 2 editions.

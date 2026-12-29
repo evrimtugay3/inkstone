@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { SyntaxTools } from './study-dashboard'
+import { masteryPath } from '../public/study-dashboard.js'
 import { Icon } from './components'
 import { exams, examPath, upcoming } from './class-core'
 import { seedForRound, shortDate } from './sin-core'
@@ -12,6 +14,7 @@ import {
   lessonLabel,
   lessons,
   slots107,
+  practicedSlot,
   page107,
 } from '../public/sin107.js'
 import { day } from '../public/study.js'
@@ -63,6 +66,7 @@ export function Workbook107({ initial }: { initial?: string }) {
           ))}
         </select>
       </div>
+      <SyntaxTools lesson={u.key} />
       <div className="sn-prep-layout">
         <section className="sn-panel st-set">
           <h2>{u.title}</h2>
@@ -102,6 +106,9 @@ export function Workbook107({ initial }: { initial?: string }) {
         </section>
         <aside className="sn-panel sn-support">
           <h2>Lesson notes</h2>
+          <a href={masteryPath + '/' + u.level}>
+            Unit mastery <Icon name="ChartNoAxesColumn" size={16} />
+          </a>
           <p>{u.pattern}</p>
           <a href={page107(u.level, u.notes)}>
             Study notes · PDF {u.notes}
@@ -131,7 +138,7 @@ function History107({ examId }: { examId?: string }) {
         <a className="st-row" href={path107 + '/results/' + id} key={id}>
           <span className="grow">
             <strong>
-              {modeNames[r.mode]} · {scope107(r.units)}
+              {r.timed ? 'Timed final' : modeNames[r.mode]} · {scope107(r.units)}
             </strong>
             <small>{shortDate(r.date)}</small>
           </span>
@@ -355,19 +362,28 @@ export function Prep107({ examId }: { examId?: string }) {
               )}
             </div>
           </section>
+          <a
+            className="sd-timed-link sd-panel"
+            href={path107 + '/simulator' + (examId ? '/' + examId : '')}
+          >
+            <Icon name="Clock3" size={22} />
+            <span className="grow">
+              <strong>{book.simulator ? 'Return to timed exam' : 'Final exam simulator'}</strong>
+              <small>
+                {book.simulator
+                  ? 'Your timer continues while you are away.'
+                  : 'Vocabulary and sentences · 5–30 min'}
+              </small>
+            </span>
+            <Icon name="ArrowRight" size={17} />
+          </a>
           <History107 examId={examId} />
         </div>
         {current ? (
           <aside className="sn-panel st-slots">
             <h2>Study plan</h2>
             {slots.map((s) => {
-              const done = Object.values(book.rounds ?? {}).some(
-                (r) =>
-                  r.exam === examId &&
-                  r.date === s.date &&
-                  (s.kind !== 'mock' || r.mode === 'mock') &&
-                  r.units.some((k) => s.ids.includes(k)),
-              )
+              const done = practicedSlot(book.rounds, examId, s)
               return (
                 <button
                   className="st-row"

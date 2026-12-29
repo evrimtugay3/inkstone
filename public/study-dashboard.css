@@ -1,0 +1,975 @@
+/* Class overview and mastery */
+.sd-page {
+  --sd-pad: clamp(19px, 2.15vw, 28px);
+  --sd-gap: 20px;
+  --sd-sub: color-mix(in srgb, var(--muted) 84%, var(--fg));
+  --sd-wash: color-mix(in srgb, var(--leaf) 60%, var(--paper));
+  min-width: 0;
+}
+.sd-page :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.sd-page h1 {
+  font-size: clamp(37px, 4.1vw, 52px);
+}
+.sd-page h2,
+.sd-tools h2 {
+  font: 550 28px/1.15 var(--book);
+  letter-spacing: -0.025em;
+}
+.sd-page h3 {
+  font:
+    670 16px/1.3 DM,
+    sans-serif;
+  letter-spacing: 0;
+}
+.sd-invite,
+.sd-between,
+.sd-week-nav,
+.sd-act,
+.sd-kicker,
+.sd-time,
+.sd-tools a,
+.sd-task,
+.sd-task a,
+.sd-course-title,
+.sd-meter,
+.sd-course-tools,
+.sd-course-tools a,
+.sd-exam,
+.sd-timed-link,
+.sd-lesson-tools,
+.sd-lesson-tools a,
+.sd-panel .text,
+.um-row summary,
+.um-score,
+.um-detail,
+.um-groups,
+.um-actions,
+.um-inner .sd-between a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sd-invite {
+  border: 1px solid color-mix(in srgb, var(--pine) 30%, var(--line));
+  border-radius: 18px;
+  background: linear-gradient(108deg, var(--leaf), var(--paper));
+  gap: 16px;
+  padding: 14px 21px;
+  margin: 0 0 21px;
+}
+.sd-invite:hover,
+.sd-timed-link:hover,
+.sd-options a:hover {
+  border-color: var(--pine);
+}
+.sd-invite.sd-home {
+  margin: 0;
+}
+.sd-invite-icon,
+.sd-symbol,
+.sd-check,
+.um-no {
+  display: grid;
+  place-items: center;
+  color: var(--pine);
+  background: var(--leaf);
+  border-radius: 13px;
+  height: 42px;
+  width: 42px;
+  flex: none;
+}
+.sd-invite-icon {
+  background: var(--paper);
+}
+.sd-invite strong,
+.sd-invite small,
+.sd-page small,
+.sd-task strong,
+.sd-timed-link small,
+.sd-options strong {
+  display: block;
+}
+.sd-invite-count,
+.sd-date {
+  color: var(--pine);
+  font-weight: 650;
+  font-size: 13px;
+}
+.sd-between,
+.sd-course-tools {
+  justify-content: space-between;
+}
+.sd-back {
+  margin: 0 0 19px;
+}
+.sd-back .back {
+  margin: 0;
+}
+.sd-back span,
+.sd-page small,
+.sd-page p,
+.sd-panel .text,
+.sd-week-nav .text {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.sd-back span,
+.sd-page small,
+.sd-page p {
+  color: var(--sd-sub);
+}
+.sd-title {
+  margin: 0 0 21px;
+}
+.sd-title .secondary {
+  font-size: 14px;
+  flex: none;
+}
+.sd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.68fr) minmax(340px, 1fr);
+  gap: var(--sd-gap);
+  align-items: start;
+}
+.sd-column {
+  display: grid;
+  grid-template-columns: 100%;
+  min-width: 0;
+  gap: var(--sd-gap);
+}
+.sd-panel,
+.sd-focus {
+  padding: var(--sd-pad, 24px);
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  min-width: 0;
+}
+.sd-focus {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 234px;
+  padding: clamp(24px, 3vw, 36px);
+  background: #e4ede2;
+}
+.sd-art,
+.sd-art::before,
+.sd-art::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sd-art {
+  z-index: -1;
+  background: inherit;
+}
+.sd-art::before {
+  content: '';
+  background: url(/river.webp) 72% 55% / cover;
+  mix-blend-mode: multiply;
+  opacity: 0.87;
+}
+.sd-art::after {
+  content: '';
+  background: linear-gradient(90deg, #e4ede2 0%, #e4ede2ef 36%, transparent 93%);
+}
+[data-theme='dark'] .sd-focus {
+  background: #203d34;
+  border-color: #395c4e;
+}
+[data-theme='dark'] .sd-art::before {
+  mix-blend-mode: luminosity;
+  opacity: 0.62;
+}
+[data-theme='dark'] .sd-art::after {
+  background: linear-gradient(90deg, #203d34 1%, #203d34f2 32%, #203d3470 69%, #203d3414);
+}
+.sd-focus-body {
+  min-width: 0;
+  max-width: 74%;
+}
+.sd-kicker,
+.sd-options [data-course],
+.sd-task [data-course],
+.sd-course-title [data-course] {
+  font-size: 11px;
+  letter-spacing: 0.115em;
+  line-height: 1.4;
+  font-weight: 750;
+  text-transform: uppercase;
+  color: var(--pine);
+}
+.sd-kicker {
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.sd-kicker b {
+  opacity: 0.65;
+}
+.sd-focus h2 {
+  font-size: clamp(32px, 3.45vw, 43px);
+  margin: 12px 0 5px;
+  text-wrap: balance;
+  line-height: 1.04;
+}
+.sd-focus p {
+  color: var(--fg);
+  font-size: 15px;
+}
+.sd-act {
+  margin-top: 23px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.sd-time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+}
+.sd-page .text,
+.sd-week-nav .text,
+.sd-panel .text {
+  gap: 5px;
+  font-size: 13px;
+}
+.sd-week-nav {
+  gap: 1px;
+}
+.sd-week-nav .icon {
+  height: 34px;
+  width: 34px;
+}
+.sd-week-nav .text {
+  min-height: 34px;
+  padding: 0 7px;
+}
+.sd-week .sd-range {
+  font-size: 13px;
+  margin: 1px 0 16px;
+}
+.sd-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+.sd-strip button {
+  background: var(--cream);
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 9px 0 7px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.4;
+}
+.sd-strip button b {
+  font: 580 26px/1.2 var(--book);
+  padding-top: 4px;
+}
+.sd-strip button[aria-current],
+.sd-strip button:hover {
+  border-color: var(--pine);
+}
+.sd-strip button[aria-pressed='true'],
+.um-groups button[aria-pressed='true'] {
+  background: var(--pine);
+  color: var(--paper);
+  border-color: var(--pine);
+}
+.sd-dots {
+  height: 6px;
+  display: flex;
+  gap: 3px;
+}
+.sd-dots i {
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.sd-dots [data-course='syntax'] {
+  background: var(--pine);
+}
+.sd-dots [data-course='writing'],
+.sd-dots [data-course='exam'] {
+  background: var(--rust);
+}
+.sd-strip button[aria-pressed='true'] .sd-dots i {
+  background: currentColor;
+}
+.sd-day {
+  margin: 21px 0 7px;
+}
+.sd-day small {
+  font-size: 13px;
+}
+.sd-task {
+  gap: 13px;
+}
+.sd-task + .sd-task,
+.sd-course + .sd-course,
+.sd-exam + .sd-exam,
+.um-row,
+.um-detail {
+  border-top: 1px solid var(--line);
+}
+.sd-task a {
+  flex: 1;
+  min-height: 75px;
+  padding: 12px 0;
+}
+.sd-task [data-course='writing'],
+.sd-course [data-course='writing'],
+.sd-options [data-course='writing'] {
+  color: var(--rust);
+}
+.sd-task [data-course] {
+  letter-spacing: 0.07em;
+}
+.sd-task strong,
+.sd-course-title strong,
+.sd-exam strong,
+.sd-options strong {
+  line-height: 1.3;
+  font-size: 16px;
+  display: block;
+  margin: 3px 0;
+  font-weight: 640;
+}
+.sd-task small,
+.sd-course small,
+.sd-options small,
+.sd-exam small {
+  font-size: 13px;
+}
+.sd-check,
+.sd-symbol {
+  width: 37px;
+  height: 37px;
+  border-radius: 12px;
+}
+.sd-check i {
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid var(--pine);
+  border-radius: 100%;
+}
+.sd-check:hover i {
+  background: var(--pine);
+}
+.sd-task[data-done='true'] a {
+  color: var(--muted);
+}
+.sd-task[data-done='true'] strong {
+  text-decoration: line-through;
+}
+.sd-task a:hover,
+.sd-course-title:hover,
+.sd-exam:hover,
+.sd-tools a:hover,
+.um-inner a:hover,
+.um-row summary:hover {
+  color: var(--pine);
+}
+.sd-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 15px;
+}
+.sd-options a {
+  border-radius: 15px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  padding: 13px 16px;
+  position: relative;
+}
+.sd-options a > .inline-block {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  color: var(--pine);
+}
+.sd-catch {
+  border-top: 1px solid var(--line);
+  margin-top: 13px;
+  padding-top: 14px;
+}
+.sd-catch summary,
+.um-overview summary {
+  cursor: pointer;
+  color: var(--pine);
+  font-size: 14px;
+  font-weight: 630;
+}
+.sd-courses {
+  padding-bottom: 14px;
+}
+.sd-course {
+  padding: 21px 0 4px;
+}
+.sd-course-title {
+  gap: 17px;
+}
+.sd-course-title .tb-cloth {
+  font-size: 12px;
+  margin: 0 10px 0 7px;
+}
+.sd-course-title strong {
+  font: 550 23px/1.14 var(--book);
+}
+.sd-meter {
+  margin: 16px 0 3px;
+}
+.sd-meter small {
+  font-size: 12px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.sd-panel progress,
+.sd-section-scores progress {
+  accent-color: var(--pine);
+  width: 100%;
+  border-radius: 4px;
+  height: 6px;
+  min-width: 0;
+}
+.sd-course-tools a,
+.sd-tools a,
+.sd-lesson-tools a,
+.um-actions a {
+  color: var(--pine);
+  gap: 7px;
+  font-weight: 630;
+  font-size: 13px;
+  min-height: 42px;
+}
+.sd-course-tools a:hover,
+.sd-tools a:hover,
+.sd-lesson-tools a:hover,
+.um-actions a:hover {
+  color: var(--rust);
+}
+.sd-tools > div + div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.sd-tools a {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 53px;
+  padding: 10px 13px;
+  font-size: 14px;
+  gap: 11px;
+  color: var(--fg);
+}
+.sd-tools a .inline-block {
+  color: var(--pine);
+}
+.st-page > .sd-tools {
+  margin: 0 0 20px;
+}
+.st-page > .sd-tools > div + div {
+  grid-template-columns: repeat(4, 1fr);
+}
+.sd-exams p {
+  margin-top: 13px;
+}
+.sd-exam {
+  padding: 15px 0;
+  gap: 16px;
+}
+.sd-exam:last-child {
+  padding-bottom: 0;
+}
+.sd-date {
+  width: 45px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--leaf);
+  padding: 6px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.sd-date b {
+  font: 560 23px/1.12 var(--book);
+  padding-top: 2px;
+}
+.sd-timed-link {
+  gap: 17px;
+  color: var(--pine);
+  background: var(--leaf);
+}
+.sd-lesson-tools {
+  justify-content: space-around;
+  gap: 8px;
+}
+.sd-lesson-tools a {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  flex: 1;
+  min-height: 47px;
+  justify-content: center;
+}
+.sd-section-scores,
+.um-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.sd-section-scores {
+  margin: 15px 0;
+  border-radius: 18px;
+  padding: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.sd-section-scores strong,
+.um-metrics strong {
+  display: block;
+  font: 560 clamp(24px, 2.9vw, 35px)/1.3 var(--book);
+  margin: 4px 0;
+}
+.sd-section-scores small {
+  display: block;
+}
+.um-page {
+  max-width: 990px;
+  margin: auto;
+}
+.um-groups {
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 15px;
+  padding: 4px;
+}
+.um-groups button {
+  font-weight: 630;
+  border-radius: 11px;
+  padding: 10px 18px;
+  font-size: 14px;
+}
+.um-metrics {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 20px;
+  margin-bottom: 15px;
+  text-align: center;
+}
+.um-metrics > div + div {
+  border-left: 1px solid var(--line);
+}
+.um-metrics strong {
+  color: var(--pine);
+  margin-bottom: 0;
+}
+.um-overview {
+  margin-bottom: var(--sd-gap);
+  background: linear-gradient(105deg, var(--sd-wash), var(--paper));
+}
+.um-overview p,
+.um-table p {
+  margin-top: 10px;
+}
+.um-table {
+  padding-bottom: 9px;
+}
+.um-table > .sd-between {
+  margin-bottom: 15px;
+}
+.um-table select {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 9px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--fg);
+  border-radius: 10px;
+  min-width: 0;
+}
+.um-row summary {
+  padding: 16px 0;
+  cursor: pointer;
+  list-style: none;
+  gap: 17px;
+}
+.um-row summary::-webkit-details-marker {
+  display: none;
+}
+.um-row[open] summary > .inline-block {
+  transform: rotate(90deg);
+}
+.um-row small {
+  font-size: 13px;
+}
+.um-row b {
+  font-size: 14px;
+  font-weight: 640;
+}
+.um-score {
+  flex: 0 0 28%;
+  min-width: 0;
+  gap: 15px;
+}
+.um-score b {
+  min-width: 43px;
+  color: var(--pine);
+}
+.um-accuracy {
+  width: 83px;
+  text-align: right;
+}
+.um-inner {
+  background: var(--cream);
+  padding: 12px 18px 15px;
+  border-radius: 14px;
+  margin: 0 0 18px;
+}
+.um-inner .sd-between {
+  margin: 4px 0 14px;
+}
+.um-inner [lang] {
+  font: 530 22px/1.35 var(--zh);
+}
+.um-detail {
+  min-height: 57px;
+  font-size: 14px;
+  padding: 9px 0;
+}
+.um-actions {
+  justify-content: flex-end;
+  gap: 22px;
+}
+@media (max-width: 980px) {
+  .sd-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  }
+  .sd-page {
+    --sd-pad: 18px;
+    --sd-gap: 14px;
+  }
+  .sd-course-title {
+    gap: 11px;
+  }
+  .sd-tools a {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .sd-tools a > .inline-block:last-child {
+    display: none;
+  }
+  .st-page > .sd-tools > div + div {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sd-focus {
+    padding: 23px;
+  }
+  .sd-focus-body {
+    max-width: 82%;
+  }
+}
+@media (max-width: 780px) {
+  .sd-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sd-grid .sd-column {
+    display: contents;
+  }
+  .sd-week {
+    order: 1;
+  }
+  .sd-tools {
+    order: 2;
+  }
+  .sd-courses {
+    order: 3;
+  }
+  .sd-exams {
+    order: 4;
+  }
+  .sd-back {
+    margin-bottom: 14px;
+  }
+  .sd-title {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .sd-focus {
+    min-height: 193px;
+  }
+  .sd-act {
+    margin-top: 16px;
+  }
+  .sd-course-title {
+    gap: 16px;
+  }
+  .sd-options a {
+    padding: 12px;
+  }
+  .um-groups {
+    width: 100%;
+  }
+  .um-groups button {
+    flex: 1;
+    padding-inline: 4px;
+  }
+  .um-no {
+    font-size: 12px;
+    width: 24px;
+    height: 32px;
+    border-radius: 8px;
+  }
+  .um-row summary {
+    gap: 10px;
+  }
+}
+@media (max-width: 590px) {
+  .sd-invite {
+    padding: 12px;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sd-invite-count {
+    display: none;
+  }
+  .sd-invite small,
+  .sd-back span {
+    font-size: 12px;
+  }
+  .sd-page h2,
+  .sd-tools h2 {
+    font-size: 24px;
+  }
+  .sd-page .sd-title {
+    margin-bottom: 14px;
+    gap: 9px;
+  }
+  .sd-page h1 {
+    font-size: clamp(27px, 6.9vw, 36px);
+  }
+  .sd-page .sd-title .secondary {
+    font-size: 12px;
+    padding: 6px 9px;
+    min-height: 38px;
+    gap: 5px;
+  }
+  .sd-page .sd-title .secondary > .inline-block {
+    display: none;
+  }
+  .sd-page {
+    --sd-pad: 16px;
+    --sd-gap: 13px;
+  }
+  .sd-focus,
+  .sd-panel {
+    border-radius: 18px;
+  }
+  .sd-focus {
+    padding: 20px;
+  }
+  .sd-focus h2 {
+    font-size: 30px;
+  }
+  .sd-focus p {
+    font-size: 14px;
+  }
+  .sd-focus .primary {
+    min-height: 41px;
+    font-size: 14px;
+  }
+  .sd-kicker {
+    font-size: 10px;
+  }
+  .sd-strip {
+    gap: 4px;
+  }
+  .sd-strip button {
+    font-size: 11px;
+    padding-block: 8px 6px;
+    border-radius: 11px;
+  }
+  .sd-strip button b {
+    font-size: 22px;
+  }
+  .sd-week-nav .text {
+    padding: 0 3px;
+  }
+  .sd-options {
+    gap: 7px;
+  }
+  .sd-options a {
+    padding: 10px;
+  }
+  .sd-options small {
+    font-size: 12px;
+  }
+  .sd-options strong {
+    font-size: 14px;
+  }
+  .sd-options a > .inline-block {
+    top: 14px;
+    right: 9px;
+  }
+  .sd-task {
+    gap: 10px;
+  }
+  .sd-tools,
+  .st-page > .sd-tools {
+    padding: 16px;
+  }
+  .sd-tools a {
+    line-height: 1.4;
+  }
+  .sd-lesson-tools a {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .sd-section-scores,
+  .um-metrics {
+    gap: 5px;
+  }
+  .sd-section-scores {
+    padding: 15px 10px;
+  }
+  .sd-section-scores small,
+  .um-row small,
+  .um-metrics small {
+    font-size: 12px;
+  }
+  .sd-section-scores strong,
+  .um-metrics strong {
+    font-size: 21px;
+  }
+  .um-score {
+    flex-basis: 17%;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .um-score b {
+    min-width: 0;
+  }
+  .um-score progress {
+    height: 5px;
+  }
+  .um-accuracy {
+    width: 55px;
+  }
+  .um-table select {
+    font-size: 13px;
+    max-width: 124px;
+  }
+  .um-table > .sd-between h2 {
+    font-size: 21px;
+  }
+  .um-row summary {
+    font-size: 14px;
+  }
+  .um-inner {
+    padding: 10px;
+  }
+}
+@media (max-width: 370px) {
+  .sd-title .secondary {
+    padding-inline: 6px;
+  }
+  .sd-page h1 {
+    font-size: 23px;
+  }
+  .sd-tools a {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sd-tools a .grow {
+    flex: none;
+  }
+  .sd-page {
+    --sd-pad: 13px;
+  }
+  .sd-week-nav .icon {
+    width: 28px;
+  }
+  .sd-course-tools a {
+    font-size: 12px;
+  }
+  .sd-page .sd-options {
+    grid-template-columns: 1fr;
+  }
+  .sd-lesson-tools a .inline-block {
+    display: none;
+  }
+  .um-inner .sd-between {
+    flex-wrap: wrap;
+  }
+}
+
+.sd-panel progress,
+.sd-section-scores progress {
+  appearance: none;
+  background: var(--line);
+  overflow: hidden;
+}
+.sd-panel progress::-webkit-progress-bar,
+.sd-section-scores progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.sd-panel progress::-webkit-progress-value,
+.sd-section-scores progress::-webkit-progress-value {
+  background: var(--pine);
+  border-radius: 6px;
+}
+.sd-panel progress::-moz-progress-bar,
+.sd-section-scores progress::-moz-progress-bar {
+  background: var(--pine);
+  border-radius: 6px;
+}
+.sd-strip [data-course='exam'] {
+  width: 7px;
+  height: 7px;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--rust);
+}
+.sd-strip [aria-pressed='true'] .sd-dots [data-course='exam'] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.sd-crumb,
+.sd-crumb a.text {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.sd-crumb a.text {
+  font-size: 13px;
+  gap: 5px;
+}
+@media (min-width: 831px) and (max-width: 1020px) {
+  .sd-crumb {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+@media (max-width: 830px) {
+  .sd-crumb {
+    justify-content: space-between;
+  }
+}

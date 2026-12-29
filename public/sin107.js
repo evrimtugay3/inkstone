@@ -211,3 +211,15 @@ export function mock107(ids, seed) {
 }
 
 export const choiceCount107 = (char) => ((char.charCodeAt(0) - 0xe000) % 64 < 32 ? 3 : 4)
+
+// Exam scope may be larger than the sampled paper. A prep session needs
+// an actual response in today's selection, even if the deadline elapsed.
+export function practicedSlot(rounds, examId, slot) {
+  return Object.values(rounds ?? {}).some(
+    (r) =>
+      r.exam === examId &&
+      r.date === slot.date &&
+      (slot.kind !== 'mock' || r.mode === 'mock') &&
+      [...r.chars].some((c, i) => slot.ids.includes(unit107.get(c)) && r.answers?.[i] !== -1),
+  )
+}

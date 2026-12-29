@@ -293,7 +293,8 @@ class ServerTests(unittest.TestCase):
         standard_prefs = dict(start="2026-09-01", pace="paired",
                               bookmarks={"1-27": "", "2-27": "Second volume"})
         syntax = dict(standard_prefs, volume=2, pages={"1": 46, "2": 27}, selected={"2": 1},
-                      tasks={"16-notes": True}, review={}, rounds={})
+                      tasks={"16-notes": True}, review={}, rounds={}, simulator={"cursor": 2},
+                      lab={"builder-1-0": dict(hits=1, misses=0, streak=1, last="2026-09-01")})
         books = {"sin123": book, "sin107": syntax}
         self.assertEqual(self.save(cookie, 0, {"courseBooks": books})[0], 200)
         store = self.app.state

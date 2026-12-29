@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { Icon } from './components'
 import { commit } from './class-core'
-import { state, day } from '../public/study.js'
+import { state } from '../public/study.js'
 import type { CourseBook } from '../public/classes.js'
-import { bookPath, pageCount, pageName, nextTask, unitUrl, readPage } from '../public/textbook.js'
-import { units } from '../public/sin123.js'
+import { bookPath, pageCount, pageName, readPage } from '../public/textbook.js'
 import {
   textbookOffline,
   setTextbookOffline,
@@ -45,24 +44,6 @@ export function BookLink() {
         </small>
       </span>
       <Icon name="ChevronRight" size={17} />
-    </a>
-  )
-}
-export function BookReminder() {
-  const task = nextTask(getBook(), day())
-  if (!task) return null
-  const u = units[task.unit - 1]
-  return (
-    <a className="cl-reminder" href={unitUrl(u.id)}>
-      <Icon name="BookOpenText" />
-      <span className="grow">
-        <strong>SIN 123 · {task.name}</strong>
-        <small>
-          Week {u.id} · {u.title} · PDF {task.page}
-        </small>
-      </span>
-      <span className="text">Study plan</span>
-      <Icon name="ArrowRight" size={16} />
     </a>
   )
 }

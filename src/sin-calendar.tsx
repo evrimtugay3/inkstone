@@ -98,7 +98,7 @@ export function AcademicCalendar({ date }: { date: string }) {
     Number.isFinite(Date.parse(date)) &&
     new Date(date).toISOString().slice(0, 10) === date
   const [active, choose] = useState(valid ? date : today)
-  const [settings, set] = useState(false)
+  const [settings, set] = useState(date === 'setup')
   const table = activities()
   const dates = Array.from({ length: 7 }, (_, i) => plusDays(monday(active), i))
   const events = table.get(active) || []

@@ -80,7 +80,7 @@ function mergeBook(base, local, remote) {
     const b = base?.[key],
       l = local[key],
       r = remote[key]
-    if (key === 'bookmarks' || key === 'tasks') out[key] = entries(b, l, r)
+    if (key === 'bookmarks' || key === 'tasks' || key === 'lab') out[key] = entries(b, l, r)
     else if (key === 'rounds') out.rounds = recentRounds(entries(b, l, r))
     else if (key === 'review') out.review = mergeReview(base, local, remote)
     else if (key === 'pages' || key === 'selected')
@@ -88,7 +88,7 @@ function mergeBook(base, local, remote) {
         here !== undefined && here !== base ? here : pick(base, here, there),
       )
     else if (['page', 'volume'].includes(key) && l !== undefined && l !== b) out[key] = l
-    else if (['page', 'volume', 'pace', 'start', 'session'].includes(key)) {
+    else if (['page', 'volume', 'pace', 'start', 'session', 'simulator'].includes(key)) {
       const value = pick(b, l, r)
       if (value !== undefined) out[key] = value
     } else throw Error('Invalid course book field')

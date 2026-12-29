@@ -23,6 +23,38 @@ export const searchFilters = [
 const shortcuts = [
   ['Flashcards', 'cards', 'Layers', 'Review vocabulary', 'decks'],
   ['Translate', '#translate', 'Languages', 'Dictionary and pinyin', 'translator'],
+  [
+    'Study dashboard',
+    '#notebook/classes/dashboard',
+    'CalendarDays',
+    'SIN 107 and SIN 123 · Weekly plan',
+    'today timetable homework',
+  ],
+  [
+    'Unit mastery',
+    '#notebook/classes/mastery',
+    'ChartNoAxesColumn',
+    'Accuracy and recall by lesson',
+  ],
+  [
+    'Grammar explorer',
+    '#notebook/classes/sin107/grammar',
+    'BookOpenText',
+    'SIN 107 · Compare patterns across HSK 1 and 2',
+  ],
+  [
+    'SIN 107 sentence builder',
+    '#notebook/classes/sin107/builder',
+    'Rows3',
+    'Reorder textbook practice sentences',
+  ],
+  [
+    'Translation practice',
+    '#notebook/classes/sin107/translate',
+    'Languages',
+    'SIN 107 · English to Chinese',
+  ],
+  ['Final exam simulator', '#notebook/classes/sin107/simulator', 'Clock3', 'SIN 107 · Timed exam'],
   ['My classes', '#notebook/classes', 'GraduationCap', 'Folders and exam plans', 'classes'],
   ['Library', '#library', 'Library', 'Stories and dialogues', 'books'],
   ['Practice tests', '#practice/tests', 'ScrollText', 'HSK mock exams', 'tests'],

@@ -58,6 +58,17 @@ export function Back({ to = hub, label = 'My classes' }: { to?: string; label?: 
   )
 }
 
+export function CourseBack() {
+  return (
+    <div className="sd-crumb">
+      <Back />
+      <a href={hub + '/dashboard'} className="text">
+        <Icon name="CalendarDays" size={15} />
+        Study dashboard
+      </a>
+    </div>
+  )
+}
 export function CourseField({
   course,
   setCourse,

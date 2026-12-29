@@ -1,3 +1,4 @@
+import { formatTimer } from '../public/syntax-final.js'
 import { get107, change107, return107, practice107 } from './standard-core'
 import {
   questions107,
@@ -181,7 +182,8 @@ function RoundResult({
         <span className="sn-score">{percent}%</span>
         <div className="grow">
           <div className="eyebrow">
-            {modeNames[round.mode]} · {(standard ? scope107 : scopeName)(round.units)}
+            {round.timed ? 'Timed final' : modeNames[round.mode]} ·{' '}
+            {(standard ? scope107 : scopeName)(round.units)}
           </div>
           <h1>
             {round.correct} of {count} correct
@@ -196,6 +198,30 @@ function RoundResult({
           </p>
         </div>
       </div>
+      {round.timed && (
+        <div className="sd-section-scores">
+          {['Vocabulary', 'Sentences'].map((title, i) => {
+            const n = round.timed!.split
+            const score = chars.slice(i * n, (i + 1) * n).filter((c) => !wrong.includes(c)).length
+            return (
+              <div key={title}>
+                <small>{title}</small>
+                <strong>
+                  {score} / {n}
+                </strong>
+                <progress max={n} value={score} aria-label={title} />
+              </div>
+            )
+          })}
+          <div>
+            <small>
+              {round.timed.elapsed >= round.timed.duration ? 'Time expired' : 'Time used'}
+            </small>
+            <strong>{formatTimer(round.timed.elapsed)}</strong>
+            <small>{session.answers.filter((n) => n === -1).length} unanswered</small>
+          </div>
+        </div>
+      )}
       <div className="sn-buttons">
         {wrong.length > 0 && (
           <button className="primary" onClick={retry}>
@@ -231,7 +257,13 @@ function RoundResult({
                 <strong>
                   {q.cue} · {q.answer}
                 </strong>
-                {!ok && <small>Your answer · {q.choices[session.answers[i]]}</small>}
+                {!ok && (
+                  <small>
+                    {session.answers[i] === -1
+                      ? 'Unanswered'
+                      : 'Your answer · ' + q.choices[session.answers[i]]}
+                  </small>
+                )}
                 <p>{q.explain}</p>
                 {sourceLink(q, standard)}
               </div>

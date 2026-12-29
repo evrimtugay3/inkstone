@@ -39,6 +39,11 @@ import { Workbook, StudySession } from './workbook'
 import { ExamPrep, SmartReview } from './sin-prep'
 import { StudyShortcuts } from './sin-core'
 import { Textbook } from './textbook'
+import { StudyDashboard, DashboardLink } from './study-dashboard'
+import { UnitMastery } from './unit-mastery'
+import { SyntaxLab } from './syntax-lab'
+import { FinalSimulator } from './syntax-final'
+import { GrammarExplorer } from './syntax-grammar'
 import { BookReader } from './book-reader'
 import { bookPath, unitUrl } from '../public/textbook.js'
 export { ClassReminder } from './class-exams'
@@ -154,6 +159,7 @@ function ClassHome() {
           </a>
         ))}
       </div>
+      {(!tab || shelf) && <DashboardLink />}
       {shelf ? (
         <section className="st-shelf">
           <StandardLink />
@@ -935,7 +941,12 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
 
 export function Classes() {
   const [, , key, page, child] = location.hash.split('/')
+  if (key === 'dashboard') return <StudyDashboard initial={page} />
+  if (key === 'mastery') return <UnitMastery initial={page} />
   if (key === 'sin107') {
+    if (page === 'grammar') return <GrammarExplorer initial={child} />
+    if (page === 'builder' || page === 'translate') return <SyntaxLab kind={page} initial={child} />
+    if (page === 'simulator') return <FinalSimulator examId={child} />
     if (page === 'schedule') return <ExamEditor syntaxPreset />
     if (page === 'read') {
       const level = child === '2' ? 2 : 1

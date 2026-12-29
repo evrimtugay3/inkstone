@@ -1,0 +1,292 @@
+/* Timed SIN 107 papers reuse the workbook's typography and answer controls. */
+.sf-setup {
+  max-width: 970px;
+  margin-inline: auto;
+}
+.sf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.sf-config label,
+.sf-config legend {
+  font-size: 15px;
+  font-weight: 670;
+  padding: 0;
+}
+.sf-config select {
+  border: 1px solid var(--line);
+  background: var(--cream);
+  font-size: 16px;
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 10px 0 6px;
+}
+.sf-config fieldset {
+  padding: 0;
+  border: none;
+  min-width: 0;
+  margin: 22px 0 0;
+}
+.sf-options,
+.sf-custom fieldset > div,
+.sf-map > div {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sf-options {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.sf-options button,
+.sf-custom button,
+.sf-map button {
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 620;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  position: relative;
+}
+.sf-options button[aria-pressed='true'],
+.sf-custom button[aria-pressed='true'],
+.sf-map button[data-answered='true'] {
+  color: var(--pine);
+  background: var(--leaf);
+  border-color: var(--pine);
+}
+.sf-options button:hover:not(:disabled),
+.sf-custom button:hover,
+.sf-map button:hover {
+  border-color: var(--pine);
+}
+.sf-options + small {
+  display: block;
+  margin-top: 9px;
+}
+.sf-custom {
+  max-height: 236px;
+  overflow: auto;
+  margin: 10px 0 12px;
+  padding: 1px 6px 4px 2px;
+  scrollbar-width: thin;
+}
+.sf-custom fieldset {
+  margin: 11px 0 0;
+}
+.sf-custom fieldset > div {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.sf-custom button {
+  min-height: 38px;
+  border-radius: 10px;
+}
+.sf-overview {
+  background: linear-gradient(147deg, var(--sn-wash), var(--paper) 77%);
+}
+.sf-overview h2 {
+  font-size: clamp(30px, 3vw, 38px);
+  margin: 8px 0 19px;
+}
+.sf-part {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--sn-edge);
+  font-variant-numeric: tabular-nums;
+}
+.sf-part strong {
+  font-weight: 600;
+}
+.sf-part span:first-child {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--pine);
+  font-weight: 670;
+}
+.sf-overview p {
+  font-size: 14px;
+  margin: 18px 0;
+}
+.sf-start {
+  width: 100%;
+  min-height: 49px;
+}
+.sf-overview small {
+  display: block;
+  text-align: center;
+  margin-top: 10px;
+}
+.sf-room .sf-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--pine);
+  background: var(--leaf);
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-variant-numeric: tabular-nums;
+  font-size: 19px;
+  font-weight: 670;
+}
+.sf-clock span {
+  font-weight: 530;
+  font-size: 13px;
+}
+.sf-room .sf-clock[data-low='true'] {
+  color: var(--rust);
+  background: color-mix(in srgb, var(--rust) 10%, var(--paper));
+}
+.sf-room .sn-topline strong {
+  flex: none;
+}
+.sf-room .sn-prompt {
+  padding-block: 22px;
+}
+.sf-room .sn-cue {
+  min-height: 74px;
+}
+.sf-note,
+.sf-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sf-tools {
+  margin-top: 12px;
+}
+.sf-tools button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 42px;
+  font-size: 14px;
+}
+.sf-tools [aria-pressed='true'] {
+  color: var(--rust);
+}
+.sf-tools [aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.sf-room .sn-bottom {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 18px;
+}
+.sf-note {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sf-room .sf-check h1 {
+  margin-top: 8px;
+  font-size: clamp(30px, 3.5vw, 40px);
+}
+.sf-check p {
+  font-size: 15px;
+  margin-top: 6px;
+}
+.sf-map {
+  margin: 22px 0;
+}
+.sf-map > div {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.sf-map button i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rust);
+  position: absolute;
+  inset: -2px -2px auto auto;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.sf-check .sn-bottom {
+  margin-top: 22px;
+}
+.sf-check .sf-blank {
+  font-size: 13px;
+  color: var(--rust);
+  text-align: right;
+}
+@media (max-width: 850px) {
+  .sf-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .sf-overview h2 {
+    margin-bottom: 14px;
+  }
+  .sf-part {
+    padding-block: 9px;
+  }
+  .sf-overview p {
+    margin: 12px 0;
+  }
+}
+@media (max-width: 620px) {
+  .sf-room .sn-bottom {
+    gap: 8px;
+    padding-top: 14px;
+  }
+  .sf-room .sn-bottom > * {
+    font-size: 14px;
+  }
+  .sf-clock span {
+    display: none;
+  }
+  .sf-room .sn-bottom .primary {
+    padding-inline: 13px;
+  }
+  .sf-note {
+    font-size: 12px;
+  }
+  .sf-map > div {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .sf-options {
+    gap: 5px;
+  }
+  .sf-options button {
+    font-size: 13px;
+  }
+  .sf-setup .sn-panel {
+    padding: 16px;
+  }
+  .sf-custom fieldset > div {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .sf-setup .sn-title {
+    margin-block: 12px 18px;
+  }
+  .sf-room .sn-prompt {
+    padding-block: 16px;
+  }
+  .sf-room .sn-cue {
+    min-height: 60px;
+  }
+}
+@media (max-width: 370px) {
+  .sf-room .sn-bottom .primary > .inline-block {
+    display: none;
+  }
+  .sf-options button {
+    font-size: 12px;
+  }
+}

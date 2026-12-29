@@ -189,7 +189,7 @@ class StateStore:
                     if isinstance(book, dict):
                         book.update(tasks={})
                         if name == "sin107":
-                            for cursor in ("volume", "pages", "selected"):
+                            for cursor in ("volume", "pages", "selected", "simulator", "lab"):
                                 book.pop(cursor, None)
                         else:
                             book["page"] = 1
