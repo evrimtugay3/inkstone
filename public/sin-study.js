@@ -39,7 +39,7 @@ export function stats(ids, book, today) {
 }
 // Use a seeded shuffle for repeatable, balanced mock exams. Include at least
 // one question per selected unit when there is room.
-function shuffled(list, seed) {
+export function shuffled(list, seed) {
   const result = [...list]
   let x = seed >>> 0
   for (let i = result.length - 1; i > 0; i--) {

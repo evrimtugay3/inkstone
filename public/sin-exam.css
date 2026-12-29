@@ -73,6 +73,56 @@
 .sx-list label:hover {
   background: var(--leaf);
 }
+.sx-standard .sx-summary {
+  flex-wrap: nowrap;
+  margin-bottom: 12px;
+}
+.sx-standard .sx-summary .text {
+  flex: none;
+  min-height: 44px;
+  font-size: 14px;
+}
+.sx-level {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+.sx-level-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.sx-level-head label {
+  gap: 8px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.sx-level small {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.sx-level-head small {
+  background: var(--cream);
+  padding: 2px 7px;
+  border-radius: 8px;
+}
+.sx-level-head label:has(:checked, :indeterminate) small {
+  color: var(--pine);
+  background: var(--leaf);
+}
+.sx-level .sx-list {
+  max-height: min(41vh, 306px);
+  overflow-y: auto;
+  margin: 2px 0 10px;
+  padding: 2px;
+  scrollbar-color: var(--muted) transparent;
+  scrollbar-width: thin;
+}
+.sx-level .sx-list label {
+  padding-inline: 8px;
+}
 @media (max-width: 680px) {
   .sx-list:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);

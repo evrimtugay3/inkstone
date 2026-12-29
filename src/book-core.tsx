@@ -5,11 +5,18 @@ import { state, day } from '../public/study.js'
 import type { CourseBook } from '../public/classes.js'
 import { bookPath, pageCount, pageName, nextTask, unitUrl, readPage } from '../public/textbook.js'
 import { units } from '../public/sin123.js'
-import { textbookOffline, setTextbookOffline } from '../public/textbook-offline.js'
+import {
+  textbookOffline,
+  setTextbookOffline,
+  standardOffline,
+  setStandardOffline,
+} from '../public/textbook-offline.js'
 
 export const getBook = (): CourseBook => state.courseBooks?.sin123 ?? {}
 export const changeBook = (patch: Partial<CourseBook>) =>
-  commit({ courseBooks: { ...state.courseBooks, sin123: { ...getBook(), ...patch } } })
+  commit({
+    courseBooks: { ...state.courseBooks, sin123: { ...getBook(), ...patch } },
+  })
 export function toggleTask(id: string) {
   const tasks = { ...getBook().tasks }
   if (tasks[id]) delete tasks[id]
@@ -91,20 +98,19 @@ export function PageSaves({ jump }: { jump?: (n: number) => void }) {
   )
 }
 
-export function OfflineBook() {
+export function OfflineBook({ level }: { level?: number } = {}) {
   const [saved, setSaved] = useState(false)
   const [progress, setProgress] = useState<number>()
   const [message, setMessage] = useState('')
   useEffect(() => {
-    void textbookOffline()
-      .then(setSaved)
-      .catch(() => {})
-  }, [])
+    void (level ? standardOffline(level) : textbookOffline()).then(setSaved).catch(() => {})
+  }, [level])
   async function toggle() {
     setProgress(0)
     setMessage('')
     try {
-      await setTextbookOffline(!saved, setProgress)
+      if (level) await setStandardOffline(level, !saved, setProgress)
+      else await setTextbookOffline(!saved, setProgress)
       setSaved(!saved)
     } catch (error) {
       setMessage(
@@ -124,12 +130,16 @@ export function OfflineBook() {
             : 'Saving pages · ' + progress + '%'
           : saved
             ? 'Remove offline book'
-            : 'Save book offline · 36 MB'}
+            : 'Save ' +
+              (level ? 'HSK ' + level : 'book') +
+              ' offline · ' +
+              (level ? '24' : '36') +
+              ' MB'}
       </button>
       <small role="status">
         {message ||
           (saved
-            ? 'All ' + pageCount + ' pages available offline.'
+            ? 'All ' + (level ? 147 + 2 * level : pageCount) + ' pages available offline.'
             : 'On a private device, enable offline study in Settings first.')}
       </small>
     </div>

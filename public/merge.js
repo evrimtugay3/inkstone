@@ -83,8 +83,12 @@ function mergeBook(base, local, remote) {
     if (key === 'bookmarks' || key === 'tasks') out[key] = entries(b, l, r)
     else if (key === 'rounds') out.rounds = recentRounds(entries(b, l, r))
     else if (key === 'review') out.review = mergeReview(base, local, remote)
-    else if (key === 'page' && l !== undefined && l !== b) out.page = l
-    else if (key === 'page' || key === 'start' || key === 'session') {
+    else if (key === 'pages' || key === 'selected')
+      out[key] = entries(b, l, r, (base, here, there) =>
+        here !== undefined && here !== base ? here : pick(base, here, there),
+      )
+    else if (['page', 'volume'].includes(key) && l !== undefined && l !== b) out[key] = l
+    else if (['page', 'volume', 'pace', 'start', 'session'].includes(key)) {
       const value = pick(b, l, r)
       if (value !== undefined) out[key] = value
     } else throw Error('Invalid course book field')
@@ -167,7 +171,10 @@ export function mergeNotebook(base, local, remote) {
       [remote, right],
     ]) {
       if (same(copy.skillHistory, base.skillHistory)) continue
-      const check = { log: old, skillHistory: structuredClone(base.skillHistory) }
+      const check = {
+        log: old,
+        skillHistory: structuredClone(base.skillHistory),
+      }
       appendAttempts(check, delta)
       if (!same(check.skillHistory, copy.skillHistory)) return null
     }

@@ -1,0 +1,163 @@
+/* Keep the week strip consistent with the SIN 123 writing calendar. */
+.sc107 {
+  font-variant-numeric: tabular-nums;
+}
+.sc107 .sn-calendar {
+  padding-bottom: 17px;
+}
+.sc107 .sn-days button[aria-pressed='true']:hover {
+  color: var(--paper);
+}
+.sc107 .sn-days button[aria-pressed='true'] i[data-kind='exam'] {
+  box-shadow: 0 0 0 1px var(--paper);
+}
+.sc107 .sn-agenda {
+  scroll-margin-block: 18px;
+}
+.sc107-foot,
+.sc107-count,
+.sc107-key,
+.sc107-lesson {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sc107-foot {
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.sc107-foot button {
+  min-height: 40px;
+  flex: none;
+}
+.sc107-count {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+  row-gap: 2px;
+}
+.sc107-count progress {
+  width: clamp(75px, 11vw, 130px);
+}
+.sc107-key {
+  gap: 5px;
+}
+.sc107-key::before {
+  content: '';
+  background: var(--rust);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.sc107 .sn-event:has(+ .sc107-lesson) {
+  border: 0;
+}
+.sc107 .sn-event [role='checkbox'][aria-checked='true'],
+.sc107 .sn-event [role='checkbox'][aria-checked='true']:hover {
+  background: var(--pine);
+  color: var(--paper);
+}
+.sc107-open {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.sc107 .sn-event button:hover {
+  box-shadow: inset 0 0 0 1px var(--pine);
+}
+.sc107-lesson {
+  background: var(--sn-wash);
+  color: var(--pine);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.sc107-lesson[data-level='2'],
+.sc107 .sn-event[data-level='2'] [role='checkbox'][aria-checked='false'] {
+  color: var(--rust);
+  background: color-mix(in srgb, var(--rust) 11%, var(--paper));
+}
+.sc107-lesson:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.sc107-lesson > span:first-child {
+  flex: none;
+}
+.sc107-lesson strong {
+  flex: 1;
+  font-weight: 650;
+}
+.sc107-other h3 {
+  margin-bottom: 9px;
+}
+.sc107-other button,
+.sc107 .sn-support .sc107-exam {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  text-align: left;
+  padding: 10px 0;
+  width: 100%;
+  gap: 12px;
+}
+.sc107-other button:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.sc107-other time {
+  color: var(--pine);
+  font-weight: 640;
+  width: 61px;
+  flex: none;
+}
+.sc107 .sn-support .sc107-exam {
+  color: var(--fg);
+}
+.sc107 .sn-support .sc107-exam:hover {
+  color: var(--rust);
+}
+.sc107 .sn-support p {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.sc107 .sn-support .sc107-exam small,
+.sc107-other small {
+  font-weight: 470;
+}
+@media (max-width: 630px) {
+  .sc107 .sn-calendar {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+  .sc107 .sn-calendar .sn-topline h2 {
+    font-size: clamp(18px, 5.5vw, 21px);
+  }
+  .sc107 .sn-days button b {
+    font-size: clamp(21px, 6vw, 24px);
+  }
+  .sc107-count progress {
+    display: none;
+  }
+  .sc107-foot {
+    margin: 5px 4px -6px;
+  }
+  .sc107-count,
+  .sc107-foot button {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .sc107-lesson,
+  .sc107-other button {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .sc107-lesson {
+    padding-inline: 9px;
+  }
+  .sc107-other time {
+    width: 51px;
+  }
+}

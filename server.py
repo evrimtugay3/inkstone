@@ -185,9 +185,14 @@ class StateStore:
                 }
             books = snapshot.get("courseBooks")
             if isinstance(books, dict):
-                for book in books.values():
+                for name, book in books.items():
                     if isinstance(book, dict):
-                        book.update(tasks={}, page=1)
+                        book.update(tasks={})
+                        if name == "sin107":
+                            for cursor in ("volume", "pages", "selected"):
+                                book.pop(cursor, None)
+                        else:
+                            book["page"] = 1
                         for key in ("review", "rounds", "session"):
                             book.pop(key, None)
             for field in ("tests", "skillHistory", "issues", "readingDays", "resume", "guided"):
@@ -239,10 +244,15 @@ def textbook_files(database):
     root = Path(override or Path(database).parent / "textbooks").resolve()
     if root.is_relative_to(PUBLIC.resolve()):
         raise ValueError("INKSTONE_TEXTBOOKS must point outside the public directory.")
-    names = ["book.pdf"]
-    for page in range(1, 142):
-        names.extend((f"{page}.webp", f"{page}-marked.webp"))
-    return {f"/api/textbooks/sin123/{name}": root / "sin123" / name for name in names}
+    files = {}
+    for book, pages in [("sin123", 141), ("sin107-1", 149), ("sin107-2", 151)]:
+        base = f"/api/textbooks/{book}/"
+        files[base + "book.pdf"] = root / book / "book.pdf"
+        for page in range(1, pages + 1):
+            files[base + f"{page}.webp"] = root / book / f"{page}.webp"
+            if book == "sin123":
+                files[base + f"{page}-marked.webp"] = root / book / f"{page}-marked.webp"
+    return files
 
 
 class InkstoneServer(ThreadingHTTPServer):

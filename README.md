@@ -6,6 +6,19 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## SIN 107 in Inkstone 2.16.4
+
+Open **Notebook → My classes → Textbooks → [HSK Standard Course](docs/sin107-plan.png)**. Each volume has its own selected lesson, last page, notes and offline copy. The two books use different printed page offsets. The chapter links, grammar notes and drills follow the 149-page HSK 1 and 151-page HSK 2 editions.
+
+- **Books** lets you resume either book, search both indexes and follow a related topic across levels. For example, HSK 1 lesson 5 on family and age connects to HSK 2 lesson 11 on comparisons. Save the lesson’s key words to a class folder or bookmark a page in the reader.
+- **Set study dates** lets you study two lessons a week in order, pair one lesson from each volume by topic, or study a single lesson each week for 30 weeks. These are personal study suggestions. No school dates or exam scope are assumed. The calendar combines study tasks, reviews and timed exams. **Save week** exports an iCalendar file using local times.
+- **Workbook** includes 150 original sentence questions and 249 vocabulary prompts with answer explanations. Practice a single lesson or work across its topic pair. Completed rounds schedule smart reviews separately from SIN 123, writing and flashcards.
+- **Exam prep** works with either volume or a selection from both. Choose **Add exam** for a dated plan, daily practice, a mixed mock when time allows and a short warm-up. A mock contains up to 20 questions. These are practice materials independent of any official exam.
+
+### Private SIN 107 reader files
+
+Install PyMuPDF and Pillow separately, then run `python tools/prepare-sin107.py /path/to/level1.pdf /path/to/level2.pdf /path/to/private/textbooks`. The tool creates `sin107-1/` and `sin107-2/` with clean PDF outlines and individually verified WebP pages. Check that the PDF editions match the lesson maps in `public/sin107-1.js` and `public/sin107-2.js`. Use the same private textbook parent directory and read permissions as SIN 123. Keep these directories outside the repository, web root and image. Each book requires an authenticated session. Saving a book offline requires opting in on a private device. The full PDF is online only.
+
 ## SIN 123 practice in Inkstone 2.16.3
 
 Open **Notebook → My classes → [SIN 123 · Final prep](docs/sin123-final.png)**. Start a round immediately, without creating folders or choosing a date. The default final covers units 1–13 and their 186 characters. The screenshot shows a sample date.
@@ -17,10 +30,6 @@ Open **Notebook → My classes → [SIN 123 · Final prep](docs/sin123-final.png
 - **Smart review** schedules misses for the same day and correct recalls after 1, 3, 7, 14, 30 and 60 days. Switch to **Final only** to narrow the scope. Only completed rounds update this schedule. Handwriting remains independent.
 
 One unfinished round per profile can be resumed. The latest 120 completed rounds are retained. Reopen recent answers or retry missed characters. Progress syncs with the notebook and is included in backups. Use the regular offline download for the exercises and separately save the textbook for offline page links.
-
-### Next up in 2.16.4
-
-Map the two SIN 107 books to their course after review.
 
 ## SIN 123 in Inkstone 2.16.2
 

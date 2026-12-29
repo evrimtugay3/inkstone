@@ -1,3 +1,4 @@
+import { unit107, choiceCount107 } from './sin107.js'
 import { units } from './sin123.js'
 
 // A folder links to notebook keys, not copies of the card or its review history.
@@ -8,7 +9,8 @@ import { units } from './sin123.js'
 /** @typedef {PracticeScope & {seed:number,answers:number[]}} WorkbookSession */
 /** @typedef {PracticeScope & {date:string,correct:number,wrong:string,seed?:number,answers?:number[]}} StudyRound */
 /** @typedef {{page?:number,start?:string,bookmarks?:Record<string,string>,tasks?:Record<string,boolean>,review?:Record<string,ReviewCard>,rounds?:Record<string,StudyRound>,session?:WorkbookSession}} CourseBook */
-/** @typedef {{sin123?:CourseBook}} CourseBooks */
+/** @typedef {CourseBook & {volume?:number,pages?:Record<number,number>,pace?:'steady'|'intensive'|'paired',selected?:Record<number,number>}} StandardBook */
+/** @typedef {{sin123?:CourseBook,sin107?:StandardBook}} CourseBooks */
 
 export const courseNames = new Map([
   ['SIN 107', 'Chinese syntax'],
@@ -66,11 +68,11 @@ const list = (items, valid) =>
 const bookPage = (n) => Number.isInteger(n) && n >= 1 && n <= 141
 const bookTask = /^(?:0-read|(?:[1-9]|1[0-5])-(?:read|practice|write|review))$/
 const unitOf = new Map(units.flatMap((u) => [...u.chars].map((char) => [char, u.id])))
-const validUnits = (ids) =>
+const validUnits = (ids, max = units.length) =>
   Array.isArray(ids) &&
   ids.length > 0 &&
-  ids.length <= units.length &&
-  ids.every((n, i) => Number.isInteger(n) && n >= 1 && n <= units.length && (!i || ids[i - 1] < n))
+  ids.length <= max &&
+  ids.every((n, i) => Number.isInteger(n) && n >= 1 && n <= max && (!i || ids[i - 1] < n))
 const count = (n) => Number.isSafeInteger(n) && n >= 0
 function validReview(card) {
   if (!object(card)) return false
@@ -89,34 +91,41 @@ function validReview(card) {
 }
 
 // Exam references remain valid if the student later removes or reschedules the exam.
-function validScope(item, fields) {
-  if (!object(item) || !validUnits(item.units) || !present(item.chars, unitOf.size)) return false
+function validScope(item, fields, source) {
+  if (
+    !object(item) ||
+    !validUnits(item.units, source === unit107 ? 30 : units.length) ||
+    !present(item.chars, source.size)
+  )
+    return false
   const chars = new Set(item.chars)
   return (
     Object.keys(item).every((k) => ['mode', 'chars', 'units', 'exam', ...fields].includes(k)) &&
     ['workbook', 'review', 'exam', 'mock'].includes(item.mode) &&
     (item.exam === undefined || uuid(item.exam)) &&
     chars.size === item.chars.length &&
-    [...chars].every((c) => item.units.includes(unitOf.get(c)))
+    [...chars].every((c) => item.units.includes(source.get(c)))
   )
 }
-function validAnswers(item) {
+function validAnswers(item, source) {
   return (
     count(item.seed) &&
     item.seed <= 2147483647 &&
     Array.isArray(item.answers) &&
     item.answers.length <= item.chars.length &&
-    item.answers.every((n) => count(n) && n <= 3)
+    item.answers.every(
+      (n, i) => count(n) && n < (source === unit107 ? choiceCount107(item.chars[i]) : 4),
+    )
   )
 }
-function validSession(item) {
-  return validScope(item, ['seed', 'answers']) && validAnswers(item)
+function validSession(item, source) {
+  return validScope(item, ['seed', 'answers'], source) && validAnswers(item, source)
 }
-function validRound(item) {
+function validRound(item, source) {
   return (
-    validScope(item, ['date', 'correct', 'wrong', 'seed', 'answers']) &&
+    validScope(item, ['date', 'correct', 'wrong', 'seed', 'answers'], source) &&
     ((item.seed === undefined && item.answers === undefined) ||
-      (validAnswers(item) && item.answers.length === item.chars.length)) &&
+      (validAnswers(item, source) && item.answers.length === item.chars.length)) &&
     validDate(item.date) &&
     count(item.correct) &&
     text(item.wrong, item.chars.length) &&
@@ -138,29 +147,56 @@ export function recentRounds(rounds) {
 
 export function validCourseBooks(books) {
   if (books === undefined) return true
-  if (!object(books) || Object.keys(books).some((k) => k !== 'sin123')) return false
-  if (books.sin123 === undefined) return true
-  const book = books.sin123
+  return (
+    object(books) &&
+    Object.entries(books).every(
+      ([id, book]) => (id === 'sin123' || id === 'sin107') && validBook(book, id === 'sin107'),
+    )
+  )
+}
+function validBook(book, standard) {
   if (!object(book)) return false
+  const source = standard ? unit107 : unitOf
+  const fields = ['start', 'bookmarks', 'tasks', 'review', 'rounds', 'session']
+  const cursors = (map, lesson) =>
+    object(map) &&
+    Object.entries(map).every(
+      ([level, n]) =>
+        ['1', '2'].includes(level) &&
+        Number.isInteger(n) &&
+        n >= 1 &&
+        n <= (lesson ? 15 : 147 + Number(level) * 2),
+    )
+  if (standard) {
+    fields.push('volume', 'pages', 'selected', 'pace')
+    if (
+      ![undefined, 1, 2].includes(book.volume) ||
+      ![undefined, 'steady', 'paired', 'intensive'].includes(book.pace) ||
+      !cursors(book.pages === undefined ? {} : book.pages, false) ||
+      !cursors(book.selected === undefined ? {} : book.selected, true)
+    )
+      return false
+  } else fields.push('page')
+  const validBookmark = (p) =>
+    standard
+      ? /^[12]-[1-9]\d{0,2}$/.test(p) && cursors({ [p[0]]: Number(p.slice(2)) }, false)
+      : String(Number(p)) === p && bookPage(Number(p))
+  const task = standard ? /^(?:[1-9]|[12]\d|30)-(?:read|notes|exercises|review)$/ : bookTask
   const { page, start, bookmarks = {}, tasks = {}, review = {}, rounds = {}, session } = book
   return (
-    Object.keys(book).every((k) =>
-      ['page', 'start', 'bookmarks', 'tasks', 'review', 'rounds', 'session'].includes(k),
-    ) &&
-    (session === undefined || validSession(session)) &&
+    Object.keys(book).every((k) => fields.includes(k)) &&
+    (session === undefined || validSession(session, source)) &&
     object(rounds) &&
     Object.keys(rounds).length <= roundLimit &&
-    Object.entries(rounds).every(([id, r]) => uuid(id) && validRound(r)) &&
+    Object.entries(rounds).every(([id, r]) => uuid(id) && validRound(r, source)) &&
     object(review) &&
-    Object.entries(review).every(([c, card]) => unitOf.has(c) && validReview(card)) &&
+    Object.entries(review).every(([c, card]) => source.has(c) && validReview(card)) &&
     (page === undefined || bookPage(page)) &&
     (start === undefined || validDate(start)) &&
     object(bookmarks) &&
-    Object.entries(bookmarks).every(
-      ([p, note]) => String(Number(p)) === p && bookPage(Number(p)) && text(note, 300),
-    ) &&
+    Object.entries(bookmarks).every(([p, note]) => validBookmark(p) && text(note, 300)) &&
     object(tasks) &&
-    Object.entries(tasks).every(([key, done]) => bookTask.test(key) && done === true)
+    Object.entries(tasks).every(([key, done]) => task.test(key) && done === true)
   )
 }
 
@@ -184,7 +220,9 @@ export function validClasses(
       exams,
       (e) =>
         examKinds.includes(e.kind) &&
-        (e.units === undefined || (e.course === 'SIN 123' && validUnits(e.units))) &&
+        (e.units === undefined ||
+          (e.course === 'SIN 123' && validUnits(e.units)) ||
+          (e.course === 'SIN 107' && validUnits(e.units, 30))) &&
         validDate(e.date) &&
         (e.time === undefined ||
           (typeof e.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(e.time))) &&
@@ -240,7 +278,10 @@ export function prepareImport(notebook, id, keys, additions, known) {
 export function fitsNotebook(notebook, patch) {
   return (
     new Blob([
-      JSON.stringify({ version: Number.MAX_SAFE_INTEGER, data: { ...notebook, ...patch } }),
+      JSON.stringify({
+        version: Number.MAX_SAFE_INTEGER,
+        data: { ...notebook, ...patch },
+      }),
     ]).size <=
     4 * 1024 * 1024
   )

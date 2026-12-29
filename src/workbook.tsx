@@ -1,3 +1,13 @@
+import { get107, change107, return107, practice107 } from './standard-core'
+import {
+  questions107,
+  path107,
+  scope107,
+  page107,
+  lessonLabel,
+  lessons,
+  material107,
+} from '../public/sin107.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './components'
 import { Back } from './class-core'
@@ -133,12 +143,28 @@ export function Workbook({ initial }: { initial: string }) {
   )
 }
 
+const writingBook = getBook,
+  changeWritingBook = changeBook,
+  writingPrepUrl = prepUrl,
+  writingWorkbookUrl = workbookUrl,
+  writingReviewUrl = reviewUrl
+const sourceLink = (q: Question, standard: boolean) => (
+  <a
+    className="text"
+    href={standard ? page107(lessons[q.unit - 1].level, q.page) : readPage(q.page, q.unit)}
+  >
+    {standard ? lessonLabel(q.unit) : 'Unit ' + q.unit} · PDF {q.page}{' '}
+    <Icon name="ArrowUpRight" size={14} />
+  </a>
+)
 function RoundResult({
+  standard,
   session,
   round,
   questions,
   retry,
 }: {
+  standard: boolean
   session: WorkbookSession
   round: StudyRound
   questions: Question[]
@@ -155,7 +181,7 @@ function RoundResult({
         <span className="sn-score">{percent}%</span>
         <div className="grow">
           <div className="eyebrow">
-            {modeNames[round.mode]} · {scopeName(round.units)}
+            {modeNames[round.mode]} · {(standard ? scope107 : scopeName)(round.units)}
           </div>
           <h1>
             {round.correct} of {count} correct
@@ -164,9 +190,9 @@ function RoundResult({
             {wrong.length
               ? wrong.length +
                 ' ' +
-                (wrong.length === 1 ? 'character is' : 'characters are') +
+                (wrong.length === 1 ? 'item is' : 'items are') +
                 ' ready for another try.'
-              : 'Every answer was correct. Smart review will bring these characters back later.'}
+              : 'Every answer was correct. Smart review will bring these items back later.'}
           </p>
         </div>
       </div>
@@ -177,7 +203,10 @@ function RoundResult({
             <Icon name="Repeat2" size={17} />
           </button>
         )}
-        <a className={wrong.length ? 'secondary' : 'primary'} href={returnPath(session)}>
+        <a
+          className={wrong.length ? 'secondary' : 'primary'}
+          href={(standard ? return107 : returnPath)(session)}
+        >
           Back to {returnLabel(session)}
         </a>
       </div>
@@ -196,7 +225,7 @@ function RoundResult({
           return (
             <article key={q.char} data-ok={ok}>
               <span className="sn-hanzi" lang="zh-Hans">
-                {q.char}
+                {standard ? i + 1 : q.char}
               </span>
               <div className="grow">
                 <strong>
@@ -204,9 +233,7 @@ function RoundResult({
                 </strong>
                 {!ok && <small>Your answer · {q.choices[session.answers[i]]}</small>}
                 <p>{q.explain}</p>
-                <a href={readPage(q.page, q.unit)}>
-                  Unit {q.unit} · PDF {q.page} <Icon name="ArrowUpRight" size={14} />
-                </a>
+                {sourceLink(q, standard)}
               </div>
               <Icon name={ok ? 'CircleCheck' : 'Repeat2'} size={17} />
             </article>
@@ -218,7 +245,18 @@ function RoundResult({
 }
 const returnLabel = (s: WorkbookSession) =>
   s.mode === 'workbook' ? 'workbook' : s.mode === 'review' && !s.exam ? 'review' : 'exam prep'
-export function StudySession({ roundId }: { roundId?: string }) {
+export function StudySession({
+  roundId,
+  standard = false,
+}: {
+  roundId?: string
+  standard?: boolean
+}) {
+  const getBook = standard ? get107 : writingBook,
+    changeBook = standard ? change107 : changeWritingBook
+  const prepUrl = standard ? path107 + '/prep' : writingPrepUrl
+  const workbookUrl = standard ? path107 + '/workbook' : writingWorkbookUrl
+  const reviewUrl = standard ? path107 + '/review' : writingReviewUrl
   const book = getBook()
   const saved = roundId ? book.rounds?.[roundId] : undefined
   const result = saved?.answers && saved.seed !== undefined ? saved : undefined
@@ -228,8 +266,9 @@ export function StudySession({ roundId }: { roundId?: string }) {
       ? undefined
       : book.session
   const questions = useMemo(
-    () => (session ? questionsFor([...session.chars], session.seed) : []),
-    [session?.chars, session?.seed],
+    () =>
+      session ? (standard ? questions107 : questionsFor)([...session.chars], session.seed) : [],
+    [standard, session?.chars, session?.seed],
   )
   const [index, go] = useState(() => (session ? Math.max(0, session.answers.length - 1) : 0))
   const panel = useRef<HTMLDivElement>(null)
@@ -276,8 +315,21 @@ export function StudySession({ roundId }: { roundId?: string }) {
     const key = crypto.randomUUID()
     const rounds = recentRounds({ ...book.rounds, [key]: round })
     const review = updateReview(book, round)
-    if (changeBook({ rounds, review, session: undefined })) {
-      location.replace(bookPath + '/results/' + key)
+    const tasks = { ...book.tasks }
+    if (standard && session.mode === 'workbook') {
+      for (const key of session.units) {
+        if (material107([key], 'sentences').every((c) => review[c])) tasks[key + '-review'] = true
+      }
+    }
+    if (
+      changeBook({
+        rounds,
+        review,
+        ...(standard ? { tasks } : {}),
+        session: undefined,
+      })
+    ) {
+      location.replace((standard ? path107 : bookPath) + '/results/' + key)
     }
   }
   useEffect(() => {
@@ -325,13 +377,19 @@ export function StudySession({ roundId }: { roundId?: string }) {
   if (result)
     return (
       <div className="cl-page sn-page sn-room">
-        <Back to={returnPath(session)} label="Finish" />
+        <Back to={(standard ? return107 : returnPath)(session)} label="Finish" />
         <RoundResult
+          standard={standard}
           session={session}
           round={result}
           questions={questions}
           retry={() => {
-            practice('review', session.units, [...result.wrong], session.exam)
+            ;(standard ? practice107 : practice)(
+              'review',
+              session.units,
+              [...result.wrong],
+              session.exam,
+            )
           }}
         />
       </div>
@@ -339,12 +397,12 @@ export function StudySession({ roundId }: { roundId?: string }) {
   return (
     <div className="cl-page sn-page sn-room">
       <div className="sn-topline">
-        <Back to={returnPath(session)} label="Save & exit" />
+        <Back to={(standard ? return107 : returnPath)(session)} label="Save & exit" />
         <span>
-          {modeNames[session.mode]} · {scopeName(session.units)}
+          {modeNames[session.mode]} · {(standard ? scope107 : scopeName)(session.units)}
         </span>
       </div>
-      <div className="sn-panel sn-question" ref={panel} tabIndex={-1}>
+      <div className="sn-panel sn-question" data-standard={standard} ref={panel} tabIndex={-1}>
         <div className="sn-topline">
           <span className="eyebrow">{q.kind}</span>
           <strong>
@@ -393,10 +451,7 @@ export function StudySession({ roundId }: { roundId?: string }) {
           <div className="sn-feedback" aria-live="polite" data-ok={right}>
             <strong>{right ? 'Correct' : 'Answer · ' + q.answer}</strong>
             <p>{q.explain}</p>
-            <a className="text" href={readPage(q.page, q.unit)}>
-              Unit {q.unit} · PDF {q.page}
-              <Icon name="ArrowUpRight" size={14} />
-            </a>
+            {sourceLink(q, standard)}
           </div>
         )}
         <div className="sn-bottom">

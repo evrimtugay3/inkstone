@@ -32,7 +32,9 @@ export function scheduledFinal() {
   )
 }
 export function prepFor(id?: string) {
-  return id && exams()[id]?.units?.length ? examPath(id) : prepUrl
+  return id && exams()[id]?.course === 'SIN 123' && exams()[id].units?.length
+    ? examPath(id)
+    : prepUrl
 }
 export function returnPath(s: PracticeScope) {
   if (s.mode === 'workbook') return workbookUrl + '/' + s.units[0]

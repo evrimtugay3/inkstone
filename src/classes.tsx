@@ -30,6 +30,9 @@ import {
 import { Calendar, ExamPreview, ExamDetail, ExamEditor } from './class-exams'
 import { ClassImport, type ImportedWord } from './class-import'
 import { ClassExport } from './class-export'
+import { StandardLink } from './standard-core'
+import { path107, lessons, lessonLabel } from '../public/sin107.js'
+import { Standard } from './standard'
 import { BookLink } from './book-core'
 import { AcademicCalendar } from './sin-calendar'
 import { Workbook, StudySession } from './workbook'
@@ -97,7 +100,8 @@ function ClassHome() {
   const [date, setDate] = useState(initialDate || '')
   const showingExams = tab === 'exams'
   const guides = tab === 'guides'
-  const active = showingExams ? 'exams' : guides ? 'guides' : ''
+  const shelf = tab === 'textbooks'
+  const active = shelf ? 'textbooks' : showingExams ? 'exams' : guides ? 'guides' : ''
   const examDate = date && /^\d{4}-\d\d-\d\d$/.test(date) && date >= day() ? '/' + date : ''
 
   const all = Object.entries(folders()).sort(
@@ -136,7 +140,7 @@ function ClassHome() {
       <div className="cl-tabs cx-sections" role="navigation" aria-label="My classes">
         {[
           ['', 'Folders', 'BookOpen'],
-          ['books', 'Textbooks', 'BookOpenText'],
+          ['textbooks', 'Textbooks', 'BookOpenText'],
           ['exams', 'Exams', 'CalendarDays'],
           ['guides', 'Course guides', 'GraduationCap'],
         ].map(([key, label, icon]) => (
@@ -150,12 +154,21 @@ function ClassHome() {
           </a>
         ))}
       </div>
-      {showingExams ? (
+      {shelf ? (
+        <section className="st-shelf">
+          <StandardLink />
+          <div className="sn-card">
+            <BookLink />
+            <StudyShortcuts />
+          </div>
+        </section>
+      ) : showingExams ? (
         <Calendar focusDate={date} setSelected={setDate} />
       ) : guides ? (
         <section className="cl-starters">
           <h2>Course guides</h2>
           <p>Open a study guide or add a folder with an optional starter list.</p>
+          <StandardLink compact />
           <BookLink />
           <div className="cl-card">
             {[...courseNames].map(([name, topic]) => (
@@ -245,6 +258,7 @@ function ClassHome() {
             )}
           </div>
           <div className="tb-hub">
+            <StandardLink />
             <div className="sn-card">
               <BookLink />
               <StudyShortcuts />
@@ -309,7 +323,9 @@ function FolderEditor({
         ...new Set([...(starter ? suggestions : []), ...(linked ? matches : [])]),
       ],
     }
-    const patch: Partial<typeof state> = { classFolders: { ...folders(), [key]: f } }
+    const patch: Partial<typeof state> = {
+      classFolders: { ...folders(), [key]: f },
+    }
     if (original && original.course !== f.course)
       patch.classExams = rescopeExams(exams(), key, f.course)
     if (commit(patch)) location.hash = folderPath(key)
@@ -319,7 +335,12 @@ function FolderEditor({
       return toast('This folder changed. Reopen it before deleting.')
     const next = { ...folders() }
     delete next[id]
-    if (commit({ classFolders: next, classExams: rescopeExams(exams(), id, null) }))
+    if (
+      commit({
+        classFolders: next,
+        classExams: rescopeExams(exams(), id, null),
+      })
+    )
       location.hash = hub
   }
   return (
@@ -730,7 +751,11 @@ function FolderWords({ id, f, words }: { id: string; f: Folder; words: Word[] })
                   aria-label={'Remove ' + w.hanzi + ' from folder'}
                   title="Remove from folder"
                   onClick={() => {
-                    if (updateFolder(id, { words: f.words.filter((k) => k !== key) }))
+                    if (
+                      updateFolder(id, {
+                        words: f.words.filter((k) => k !== key),
+                      })
+                    )
                       setUndo({ key, index: f.words.indexOf(key) })
                   }}
                 >
@@ -861,6 +886,16 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
           ) : (
             <p>Add words to unlock worksheets, vocabulary lists and Anki cards.</p>
           )}
+          {f.course === 'SIN 107' && (
+            <a
+              className="cl-source"
+              href={path107 + '/' + (lessons.find((u) => lessonLabel(u.key) === f.unit)?.key || '')}
+            >
+              <Icon name="BookOpenText" size={18} />
+              Textbooks &amp; study plan
+              <Icon name="ChevronRight" size={16} />
+            </a>
+          )}
           {f.course === 'SIN 123' && (
             <a
               className="cl-source"
@@ -900,6 +935,16 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
 
 export function Classes() {
   const [, , key, page, child] = location.hash.split('/')
+  if (key === 'sin107') {
+    if (page === 'schedule') return <ExamEditor syntaxPreset />
+    if (page === 'read') {
+      const level = child === '2' ? 2 : 1
+      return <BookReader key={level} level={level} initial={location.hash.split('/')[5]} from="" />
+    }
+    if (page === 'session' || page === 'results')
+      return <StudySession standard roundId={page === 'results' ? child || 'missing' : undefined} />
+    return <Standard page={page} child={child} />
+  }
   if (key === 'books') {
     if (page === 'calendar') return <AcademicCalendar date={child} />
     if (page === 'workbook') return <Workbook initial={child} />

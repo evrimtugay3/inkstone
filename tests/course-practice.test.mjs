@@ -35,7 +35,8 @@ test('SIN 123 unit scopes round-trip alongside folders and survive later exam de
   assert.ok(validClasses(file({ units: [1, 4, 15] })))
   const linked = { ...exam, folders: [id(7)] }
   assert.deepEqual(rescopeExams({ [id(1)]: linked }, id(7), null)[id(1)], exam)
-  assert.equal(validClasses(file({ course: 'SIN 107' })), false)
+  assert.ok(validClasses(file({ course: 'SIN 107' })))
+  assert.equal(validClasses(file({ course: 'SIN 113' })), false)
   for (const scope of [null, [], [1, 1], [4, 2], ['1'], [1.5], [0], [16]]) {
     assert.equal(validClasses(file({ units: scope })), false)
     assert.equal(validClasses(data({ session: { ...session, units: scope } })), false)

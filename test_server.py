@@ -217,6 +217,39 @@ class ServerTests(unittest.TestCase):
         self.request("/api/logout", "POST", Origin=self.app.origin, Cookie=cookie)
         self.assertEqual(self.request(url, Cookie=cookie, Range="bytes=0-2")[0], 401)
 
+    def test_sin107_titles_are_private_and_have_distinct_scans_and_pdf_ranges(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        books = [("sin107-1", 149), ("sin107-2", 151)]
+        for book, pages in books:
+            folder = root / book
+            folder.mkdir()
+            for name in ["1.webp", f"{pages}.webp", f"{pages + 1}.webp", "1-marked.webp",
+                         "01.webp", "0.webp", "book.pdf", "extra.pdf"]:
+                (folder / name).write_bytes(book.encode())
+        with patch.dict("os.environ", INKSTONE_TEXTBOOKS=str(root)):
+            self.start_server()
+        cookie = self.cookie()
+        for book, pages in books:
+            base = f"/api/textbooks/{book}/"
+            with self.subTest(book=book):
+                for method in ["GET", "HEAD"]:
+                    for name in ["1.webp", f"{pages}.webp", "book.pdf"]:
+                        self.assertEqual(self.request(base + name, method)[0], 401)
+                        status, headers, body = self.request(base + name, method, Cookie=cookie)
+                        self.assertEqual(status, 200)
+                        self.assertEqual(headers["Cache-Control"], "private, no-store")
+                        self.assertEqual(body, b"" if method == "HEAD" else book.encode())
+                for name in [f"{pages + 1}.webp", "1-marked.webp", "01.webp", "0.webp", "extra.pdf"]:
+                    self.assertEqual(self.request(base + name, Cookie=cookie)[0], 404)
+                url = base + "book.pdf"
+                status, headers, body = self.request(url, Range="bytes=-1", Cookie=cookie)
+                self.assertEqual((status, headers["Content-Type"], body),
+                                 (206, "application/pdf", book[-1].encode()))
+                self.assertEqual(self.request(url, Cookie=cookie, Origin="https://other.example")[0], 403)
+        self.request("/api/logout", "POST", Origin=self.app.origin, Cookie=cookie)
+        for book, _ in books:
+            self.assertEqual(self.request(f"/api/textbooks/{book}/1.webp", Cookie=cookie)[0], 401)
+
     def test_textbook_pdf_range(self):
         root = Path(self.enterContext(TemporaryDirectory()))
         (root / "sin123").mkdir()
@@ -257,12 +290,18 @@ class ServerTests(unittest.TestCase):
                             dict(scope, date="2026-09-01", correct=1, wrong="")},
                     session=dict(scope, seed=42, answers=[]))
         cookie = self.cookie()
-        self.assertEqual(self.save(cookie, 0, {"courseBooks": {"sin123": book}})[0], 200)
+        standard_prefs = dict(start="2026-09-01", pace="paired",
+                              bookmarks={"1-27": "", "2-27": "Second volume"})
+        syntax = dict(standard_prefs, volume=2, pages={"1": 46, "2": 27}, selected={"2": 1},
+                      tasks={"16-notes": True}, review={}, rounds={})
+        books = {"sin123": book, "sin107": syntax}
+        self.assertEqual(self.save(cookie, 0, {"courseBooks": books})[0], 200)
         store = self.app.state
         self.assertEqual(store.load(1)["data"]["courseBooks"]["sin123"], book)
         self.app.shutdown()
         store.reset_progress(1)
         self.assertEqual(store.load(1)["data"]["courseBooks"]["sin123"], dict(prefs, page=1, tasks={}))
+        self.assertEqual(store.load(1)["data"]["courseBooks"]["sin107"], dict(standard_prefs, tasks={}))
 
     def test_expiry(self):
         with patch("server.time.monotonic", return_value=42):

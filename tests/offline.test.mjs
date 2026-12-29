@@ -4,7 +4,12 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import vm from 'node:vm'
 import { markedPages } from '../public/textbook-pages.js'
-import { setTextbookOffline, textbookOffline } from '../public/textbook-offline.js'
+import {
+  setStandardOffline,
+  setTextbookOffline,
+  standardOffline,
+  textbookOffline,
+} from '../public/textbook-offline.js'
 
 // Exercise the worker with a tiny authenticated download and no browser dependencies.
 const script = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
@@ -168,6 +173,74 @@ test('default offline fallback contains no protected content and API requests al
 const book = '/api/textbooks/sin123/'
 const first = book + '1.webp'
 const marked = book + markedPages[0] + '-marked.webp'
+const standards = [
+  { book: 'sin107-1', pages: 149 },
+  { book: 'sin107-2', pages: 151 },
+]
+const standardPage = (id, n = 1) => '/api/textbooks/' + id + '/' + n + '.webp'
+
+test('SIN 107 books need separate consent and use only their own unmarked scans', async () => {
+  const w = worker()
+  await w.install()
+  assert.equal(await standardOffline(1), false)
+  await assert.rejects(
+    setStandardOffline(2, true, () => {}),
+    /Download for offline use/,
+  )
+  await assert.rejects(
+    setStandardOffline(3, false, () => {}),
+    /Unknown textbook/,
+  )
+  assert.equal(await w.command('enable'), true)
+  assert.equal(await w.command('book-enable', false, { book: 'sin107-3', markedPages: [] }), false)
+  assert.deepEqual(w.connection.pages, [])
+  for (const { book, pages } of standards) {
+    const options = { book, markedPages: undefined }
+    assert.equal(await w.command('book-status', false, options), false)
+    assert.equal(await w.command('book-enable', false, { book, markedPages: [1] }), false)
+    assert.equal(w.get('/api/textbooks/' + book + '/book.pdf', 'bytes=20-'), undefined)
+    for (const page of [0, '01', '1-marked', pages + 1]) {
+      assert.equal(w.get(standardPage(book, page)), undefined)
+    }
+    assert.deepEqual(w.connection.pages, [])
+    assert.equal(await w.command('book-enable', true, options), true)
+    assert.equal(await w.command('book-status', false, options), true)
+    assert.equal(await w.command('book-enable', false, options), true)
+    assert.deepEqual(
+      w.connection.pages,
+      Array.from({ length: pages }, (_, i) => standardPage(book, i + 1)),
+    )
+    assert.equal(w.connection.progress.at(-1), 99)
+    w.connection.pages.length = 0
+    w.connection.progress.length = 0
+  }
+  assert.equal(await w.command('book-status'), false)
+  assert.equal(await w.command('book-enable'), true)
+  w.connection.online = false
+  for (const { book, pages } of standards) {
+    const url = standardPage(book, pages)
+    assert.equal(await (await w.get(url)).text(), url)
+    assert.equal(await w.command('book-disable', false, { book }), true)
+    assert.equal((await w.get(standardPage(book))).type, 'error')
+    assert.equal(await (await w.get(marked)).text(), marked)
+  }
+})
+
+test('a failed SIN 107 download leaves only the completed title readable', async () => {
+  const w = worker()
+  await w.install()
+  await w.command('enable')
+  const one = { book: 'sin107-1', markedPages: undefined }
+  const two = { book: 'sin107-2', markedPages: undefined }
+  await w.command('book-enable', false, one)
+  w.connection.interrupt = standardPage(two.book, 151)
+  assert.equal(await w.command('book-enable', false, two), false)
+  w.connection.online = false
+  assert.equal(await w.command('book-status', false, one), true)
+  assert.equal(await w.command('book-status', false, two), false)
+  assert.equal((await w.get(standardPage(two.book))).type, 'error')
+})
+
 test('SIN 123 needs independent consent and downloads exactly the plain and marked scans', async () => {
   const w = worker()
   await w.install()
@@ -223,10 +296,19 @@ test('upgrades preserve the current notebook’s textbook, sign-out and denial r
     await w.install()
     await w.command('enable')
     await w.command('book-enable')
+    for (const { book } of standards) {
+      assert.equal(await w.command('book-enable', false, { book, markedPages: undefined }), true)
+    }
     const newer = worker(w.collections, { ...library, revision: 'newer' })
     await newer.install()
     assert.equal(await newer.command('enable'), true)
     assert.equal(await newer.command('book-status'), true)
+    for (const { book } of standards) {
+      assert.equal(
+        await newer.command('book-status', false, { book, markedPages: undefined }),
+        true,
+      )
+    }
     assert.deepEqual(newer.connection.pages, [])
     if (mode === 'disable') await newer.command('disable')
     if (mode === 'expired') newer.expire()
@@ -242,6 +324,13 @@ test('upgrades preserve the current notebook’s textbook, sign-out and denial r
     newer.connection.online = false
     assert.equal(await newer.command('book-status'), false, mode)
     assert.equal((await newer.get(marked)).type, 'error', mode)
+    for (const { book } of standards) {
+      assert.equal((await newer.get(standardPage(book))).type, 'error', mode)
+      assert.equal(
+        await newer.command('book-status', false, { book, markedPages: undefined }),
+        false,
+      )
+    }
   }
 })
 

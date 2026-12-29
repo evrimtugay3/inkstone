@@ -3,11 +3,28 @@ const library = /* BUILD_LIBRARY */ null
 const publicCache = 'inkstone-shell-v2'
 const prefix = 'inkstone-private-v2-'
 const marker = '/.inkstone-library'
-// A separate opt-in cache survives shell upgrades for the same notebook.
-// The private prefix lets disable(), logout and profile changes remove it too.
-const bookCache = prefix + 'sin123-v1'
-const bookMarker = '/.inkstone-sin123'
-const bookPath = /^\/api\/textbooks\/sin123\/(?:[1-9]\d?|1[0-3]\d|14[01])(?:-marked)?\.webp$/
+// Each title has its own opt-in cache. Preserve the original SIN 123 keys.
+// The private prefix lets disable(), logout and profile changes remove them all.
+const books = new Map()
+for (const [id, pages] of [
+  ['sin123', 141],
+  ['sin107-1', 149],
+  ['sin107-2', 151],
+]) {
+  books.set(id, {
+    pages,
+    marked: id === 'sin123',
+    base: '/api/textbooks/' + id + '/',
+    cacheName: prefix + id + '-v1',
+    marker: '/.inkstone-' + id,
+  })
+}
+function pageBook(path) {
+  const match = /^\/api\/textbooks\/([^/]+)\/([1-9]\d{0,2})(-marked)?\.webp$/.exec(path)
+  if (!match) return
+  const book = books.get(match[1])
+  if (book && Number(match[2]) <= book.pages && (!match[3] || book.marked)) return book
+}
 const paths = new Set([...(library?.files ?? []), ...(library?.clips ?? []).map(([url]) => url)])
 
 self.addEventListener('install', (event) => {
@@ -53,8 +70,8 @@ async function bookOwner(current) {
   const page = await caches.match('/', { cacheName: current.name })
   return page?.headers.get('X-Inkstone-Notebook')
 }
-async function savedFor(notebook) {
-  const owner = await caches.match(bookMarker, { cacheName: bookCache })
+async function savedFor(book, notebook) {
+  const owner = await caches.match(book.marker, { cacheName: book.cacheName })
   return !!notebook && (await owner?.text()) === notebook
 }
 async function checkLogin(notebook) {
@@ -66,28 +83,29 @@ async function checkLogin(notebook) {
     throw Error('Sign in again before downloading.')
 }
 
-async function textbook({ inkstone, notebook, markedPages }, progress) {
-  if (!notebook || (await bookOwner(await selected())) !== notebook)
+async function textbook({ inkstone, notebook, book: id = 'sin123', markedPages }, progress) {
+  const book = books.get(id)
+  if (!book || !notebook || (await bookOwner(await selected())) !== notebook)
     throw Error('Offline study is unavailable.')
   if (inkstone === 'book-disable') {
-    await caches.delete(bookCache)
+    await caches.delete(book.cacheName)
     return
   }
   // Accept page numbers only, never a URL or the original PDF.
+  if (!book.marked && markedPages === undefined) markedPages = []
   if (
     !Array.isArray(markedPages) ||
-    markedPages.length > 141 ||
+    markedPages.length > (book.marked ? book.pages : 0) ||
     new Set(markedPages).size !== markedPages.length ||
-    !markedPages.every((p) => Number.isInteger(p) && p >= 1 && p <= 141)
+    !markedPages.every((p) => Number.isInteger(p) && p >= 1 && p <= book.pages)
   )
     throw Error('Invalid textbook index.')
-  const base = '/api/textbooks/sin123/'
   const files = [
-    ...Array.from({ length: 141 }, (_, i) => base + (i + 1) + '.webp'),
-    ...markedPages.map((n) => base + n + '-marked.webp'),
+    ...Array.from({ length: book.pages }, (_, i) => book.base + (i + 1) + '.webp'),
+    ...markedPages.map((n) => book.base + n + '-marked.webp'),
   ]
-  if (await savedFor(notebook)) {
-    const cache = await caches.open(bookCache)
+  if (await savedFor(book, notebook)) {
+    const cache = await caches.open(book.cacheName)
     const keys = new Set(
       (await cache.keys()).map((k) => new URL(k.url ?? k, self.location.origin).pathname),
     )
@@ -97,8 +115,8 @@ async function textbook({ inkstone, notebook, markedPages }, progress) {
 
   progress(1)
   await checkLogin(notebook)
-  await caches.delete(bookCache)
-  const cache = await caches.open(bookCache)
+  await caches.delete(book.cacheName)
+  const cache = await caches.open(book.cacheName)
   try {
     // Bound memory and parallel requests. Finish the current batch before
     // cleanup, and publish the owner marker only after the final recheck.
@@ -120,10 +138,10 @@ async function textbook({ inkstone, notebook, markedPages }, progress) {
     }
     await checkLogin(notebook)
     if ((await bookOwner(await selected())) !== notebook) throw Error('Offline session expired.')
-    await cache.put(bookMarker, new Response(notebook))
+    await cache.put(book.marker, new Response(notebook))
     progress(99)
   } catch (error) {
-    await caches.delete(bookCache)
+    await caches.delete(book.cacheName)
     throw error
   }
 }
@@ -373,8 +391,8 @@ async function respond(request, path, navigation, book) {
   } catch {
     const current = await selected()
     if (book) {
-      if (await savedFor(await bookOwner(current)))
-        return (await caches.match(path, { cacheName: bookCache })) ?? Response.error()
+      if (await savedFor(book, await bookOwner(current)))
+        return (await caches.match(path, { cacheName: book.cacheName })) ?? Response.error()
       return Response.error()
     }
     if (current?.until > Date.now()) {
@@ -391,7 +409,8 @@ async function respond(request, path, navigation, book) {
   if (navigation && response.ok && !response.headers.has('X-Inkstone-Session-Seconds')) {
     await serialize(disable)
   }
-  if (book && response.status === 401) await serialize(() => caches.delete(bookCache))
+  if (book && response.status === 401)
+    await serialize(() => Promise.all([...books.values()].map((b) => caches.delete(b.cacheName))))
   return response
 }
 self.addEventListener('fetch', (event) => {
@@ -403,7 +422,7 @@ self.addEventListener('fetch', (event) => {
     library?.studio &&
     !request.headers.has('Authorization') &&
     (url.pathname === '/api/studio' || released.test(url.pathname))
-  const book = !request.headers.has('Authorization') && bookPath.test(url.pathname)
+  const book = !request.headers.has('Authorization') && pageBook(url.pathname)
   if (navigation || paths.has(url.pathname) || speech || book)
     event.respondWith(respond(request, url.pathname, navigation, book))
 })

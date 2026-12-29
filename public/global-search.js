@@ -84,6 +84,32 @@ const shortcuts = [
   ['Saved sentences', '#notebook/sentences', 'Bookmark', 'Revisit bookmarked examples'],
   ['Add word', 'add', 'Plus', 'Create a notebook entry', 'new word'],
   [
+    'HSK Standard Course',
+    '#notebook/classes/sin107',
+    'BookOpenText',
+    'SIN 107 · Textbooks and study plan',
+    'HSK 1 HSK 2 PDF Chinese syntax schedule',
+  ],
+  [
+    'SIN 107 calendar',
+    '#notebook/classes/sin107/calendar',
+    'CalendarDays',
+    'Weekly study schedule',
+  ],
+  [
+    'SIN 107 workbook',
+    '#notebook/classes/sin107/workbook',
+    'PenLine',
+    'Sentence practice and key words',
+  ],
+  [
+    'SIN 107 exam prep',
+    '#notebook/classes/sin107/prep',
+    'GraduationCap',
+    'Mixed mock exams and practice',
+  ],
+  ['SIN 107 smart review', '#notebook/classes/sin107/review', 'Repeat2', 'Review missed questions'],
+  [
     'Chinese with Me',
     '#notebook/classes/books',
     'BookOpenText',

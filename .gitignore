@@ -1,5 +1,6 @@
 private/
 **/textbooks/sin123/
+**/textbooks/sin107-[12]/
 *.pdf
 .env
 .env.*

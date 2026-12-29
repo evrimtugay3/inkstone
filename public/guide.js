@@ -98,6 +98,7 @@ export function showGuide(code) {
       ${guide.examples.map(example).join('')}
     </div>
     <p class="help left">${esc(guide.tip)}</p>
+    ${String(code) === '107' ? '<a class="secondary" href="#notebook/classes/sin107">Open textbooks &amp; study plan</a>' : ''}
     ${String(code) === '123' ? '<a class="secondary" href="#notebook/classes/books">Open textbook &amp; study plan</a>' : ''}
     <div class="control">${btn(guide.action, esc(guide.label) + icon('ArrowRight', 18))}</div>`,
   )

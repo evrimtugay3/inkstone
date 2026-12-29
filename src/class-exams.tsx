@@ -6,7 +6,9 @@ import { cards } from '../public/app.js'
 import { day, state } from '../public/study.js'
 import { compareExams, examKinds } from '../public/classes.js'
 import { ExamPrep } from './sin-prep'
+import { Prep107 } from './standard-prep'
 import { examPlan } from '../public/class-plan.js'
+import { lessonLabel, lessons, path107, scope107 } from '../public/sin107.js'
 import { units as writingUnits } from '../public/sin123.js'
 import { bookPath, bookTitle } from '../public/textbook.js'
 import { toast } from '../public/ui.js'
@@ -46,7 +48,8 @@ const countText = (n: number) => n + (n === 1 ? ' exam' : ' exams')
 const schedule = (e: Exam) => e.time || 'Time not set'
 const allWritingIds = writingUnits.map((unit) => unit.id)
 const finalWritingIds = allWritingIds.filter((id) => id <= 13)
-function scopeLabel(ids: number[]) {
+function scopeLabel(ids: number[], course = 'SIN 123') {
+  if (course === 'SIN 107') return scope107(ids)
   if (!ids.length) return 'No units selected'
   if (ids.length === 1) return 'Unit ' + ids[0]
   return ids.at(-1)! - ids[0] + 1 === ids.length
@@ -79,7 +82,7 @@ export function ClassReminder() {
               </strong>
               <small>
                 {(e.units
-                  ? [e.course, scopeLabel(e.units)]
+                  ? [e.course, scopeLabel(e.units, e.course)]
                   : [e.course, task?.title, task?.keys.length ? wordCount(task.keys.length) : '']
                 )
                   .filter(Boolean)
@@ -111,7 +114,7 @@ function ExamRow({ id, e, preview = false }: { id: string; e: Exam; preview?: bo
       <span className="grow">
         <strong>{e.title}</strong>
         <small>
-          {[e.course, e.kind, e.units && scopeLabel(e.units), preview && e.time]
+          {[e.course, e.kind, e.units && scopeLabel(e.units, e.course), preview && e.time]
             .filter(Boolean)
             .join(' · ')}
         </small>
@@ -134,7 +137,7 @@ export function ExamPreview() {
       {items.length ? (
         items.slice(0, 3).map(([id, e]) => <ExamRow key={id} id={id} e={e} preview />)
       ) : (
-        <p>Add an exam to plan your review by folder or SIN 123 unit.</p>
+        <p>Add an exam to plan your review by folder or textbook lesson.</p>
       )}
       <a className="text cx-view" href={agenda}>
         <Icon name="CalendarDays" size={16} />
@@ -395,16 +398,123 @@ function TextbookScope({ ids, onSelect }: { ids: number[]; onSelect: (ids: numbe
   )
 }
 
+const standardBooks = [1, 2].map((level) => ({
+  level,
+  chapters: lessons.filter((lesson) => lesson.level === level),
+}))
+
+function StandardScope({ ids, onSelect }: { ids: number[]; onSelect: (ids: number[]) => void }) {
+  const [expanded, expand] = useState<number>()
+  function toggle(keys: number[], include: boolean) {
+    const next = new Set(ids)
+    for (const key of keys) {
+      if (include) next.add(key)
+      else next.delete(key)
+    }
+    onSelect([...next].sort((a, b) => a - b))
+  }
+  return (
+    <fieldset className="cl-scope sx-units sx-standard">
+      <legend>HSK Standard Course</legend>
+      <div className="sx-summary">
+        <div role="status">
+          <strong>{ids.length ? scope107(ids) : 'Folders only'}</strong>
+          <small>
+            {ids.length
+              ? ids.length + (ids.length === 1 ? ' lesson selected' : ' lessons selected')
+              : 'Choose lessons from either book to add textbook practice.'}
+          </small>
+        </div>
+        {ids.length > 0 && (
+          <button
+            type="button"
+            className="text"
+            aria-label="Clear all textbook lessons"
+            onClick={() => onSelect([])}
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+      {standardBooks.map(({ level, chapters }) => {
+        const selected = chapters.filter((u) => ids.includes(u.key)).length
+        const open = expanded === level
+        const name = 'HSK ' + level
+        const list = 'sx-lessons-' + level
+        return (
+          <div key={level} className="sx-level">
+            <div className="sx-level-head">
+              <label>
+                <input
+                  type="checkbox"
+                  aria-label={'All ' + name + ' lessons'}
+                  ref={(box) => {
+                    if (box) box.indeterminate = selected > 0 && selected < chapters.length
+                  }}
+                  checked={selected === chapters.length}
+                  onChange={(e) =>
+                    toggle(
+                      chapters.map((u) => u.key),
+                      e.target.checked,
+                    )
+                  }
+                />
+                {name}
+                <small>
+                  {selected}/{chapters.length}
+                </small>
+              </label>
+              <button
+                type="button"
+                className="sx-expand"
+                aria-label={(open ? 'Hide lessons for ' : 'Choose lessons for ') + name}
+                aria-controls={list}
+                aria-expanded={open}
+                onClick={() => expand(open ? undefined : level)}
+              >
+                {open ? 'Hide lessons' : 'Choose lessons'}
+                <Icon name="ChevronRight" size={16} />
+              </button>
+            </div>
+            <div
+              id={list}
+              className="sx-list"
+              role="group"
+              aria-label={name + ' lessons'}
+              hidden={!open}
+            >
+              {chapters.map(({ key, title, id }) => (
+                <label key={key}>
+                  <input
+                    type="checkbox"
+                    aria-label={lessonLabel(key) + ' · ' + title}
+                    checked={ids.includes(key)}
+                    onChange={(e) => toggle([key], e.target.checked)}
+                  />
+                  <small>{String(id).padStart(2, '0')}</small>
+                  <span>{title}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </fieldset>
+  )
+}
+
 export function ExamEditor({
   id = '',
   date = '',
   folderId = '',
   finalPreset = false,
+  syntaxPreset = false,
 }: {
   id?: string
   date?: string
   folderId?: string
   finalPreset?: boolean
+  syntaxPreset?: boolean
 }) {
   const [initial] = useState(() => exams()[id])
   const source = Object.hasOwn(folders(), folderId) ? folders()[folderId] : undefined
@@ -413,7 +523,9 @@ export function ExamEditor({
     initial?.course ||
       (finalPreset
         ? 'SIN 123'
-        : source?.course || Object.values(folders())[0]?.course || 'SIN 107'),
+        : syntaxPreset
+          ? 'SIN 107'
+          : source?.course || Object.values(folders())[0]?.course || 'SIN 107'),
   )
   const [custom, setCustom] = useState(false)
   const [selected, select] = useState<string[]>(initial?.folders ?? (source ? [folderId] : []))
@@ -426,8 +538,17 @@ export function ExamEditor({
   const [unitDraft, setUnitDraft] = useState<number[] | undefined>(
     initial?.course === 'SIN 123' ? (initial.units ?? []) : undefined,
   )
+  // The same number means different things in each course. Keep both drafts independent.
+  const [lessonDraft, setLessonDraft] = useState<number[]>(
+    initial?.course === 'SIN 107' ? (initial.units ?? []) : [],
+  )
   const writing = course.trim() === 'SIN 123'
-  const unitIds = writing ? (unitDraft ?? (kind === 'Final' ? finalWritingIds : [])) : []
+  const syntax = course.trim() === 'SIN 107'
+  const unitIds = writing
+    ? (unitDraft ?? (kind === 'Final' ? finalWritingIds : []))
+    : syntax
+      ? lessonDraft
+      : []
   const [titleDraft, setTitleDraft] = useState(initial?.title)
   const chosen = groups.filter(([k]) => selected.includes(k))
   const size = new Set((chosen.length ? chosen : groups).flatMap(([, f]) => f.words)).size
@@ -439,11 +560,13 @@ export function ExamEditor({
     ? examPath(id)
     : finalPreset
       ? bookPath + '/final'
-      : source
-        ? folderPath(folderId)
-        : date
-          ? onDate(date)
-          : agenda
+      : syntaxPreset
+        ? path107 + '/prep'
+        : source
+          ? folderPath(folderId)
+          : date
+            ? onDate(date)
+            : agenda
   function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault()
     const form = new FormData(ev.currentTarget)
@@ -477,7 +600,15 @@ export function ExamEditor({
       <Back
         to={back}
         label={
-          initial ? 'Exam plan' : finalPreset ? 'Final preparation' : source ? 'Folder' : 'Exams'
+          initial
+            ? 'Exam plan'
+            : finalPreset
+              ? 'Final preparation'
+              : syntaxPreset
+                ? 'Exam preparation'
+                : source
+                  ? 'Folder'
+                  : 'Exams'
         }
       />
       <h1>{initial ? 'Edit exam' : 'Add exam'}</h1>
@@ -551,6 +682,7 @@ export function ExamEditor({
           </div>
         )}
         {writing && <TextbookScope ids={unitIds} onSelect={setUnitDraft} />}
+        {syntax && <StandardScope ids={lessonDraft} onSelect={setLessonDraft} />}
         {(groups.length > 0 || !unitIds.length) && (
           <fieldset className="cl-scope">
             <legend>{unitIds.length ? 'Folder review' : 'What to study'}</legend>
@@ -624,7 +756,11 @@ export function ExamDetail({ id }: { id: string }) {
     <div className="cl-page">
       {exam.units?.length ? (
         <>
-          <ExamPrep id={id} date={location.hash.split('/')[4]} />
+          {exam.course === 'SIN 107' ? (
+            <Prep107 examId={id} />
+          ) : (
+            <ExamPrep id={id} date={location.hash.split('/')[4]} />
+          )}
           {scope.length > 0 && (
             <details className="sn-folders">
               <summary>Additional folder materials · {scope.length}</summary>

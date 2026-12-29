@@ -116,6 +116,9 @@ export function AcademicCalendar({ date }: { date: string }) {
         <div>
           <div className="eyebrow">SIN 123 · Chinese writing</div>
           <h1>Academic calendar</h1>
+          <a className="text" href={'#notebook/classes/sin107/calendar/' + active}>
+            SIN 107 calendar <Icon name="ArrowRight" size={15} />
+          </a>
         </div>
         <button className="secondary" onClick={() => set(!settings)} aria-expanded={settings}>
           <Icon name="CalendarDays" size={17} />

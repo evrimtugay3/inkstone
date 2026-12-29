@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { PathBanner } from './guided'
 import { ClassReminder } from './classes'
 import { PracticeReminder } from './sin-core'
+import { Reminder107 } from './standard-core'
 import { BookReminder } from './book-core'
 import { Icon, Save, Sound } from './components'
 import { PlanBar, Planner } from './planner'
@@ -83,7 +84,10 @@ function StudyPulse({ missed }: { missed: number }) {
         <ol>
           {week.map(({ key, studied }, i) => {
             const date = new Date(key)
-            const weekday = date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
+            const weekday = date.toLocaleDateString('en-US', {
+              weekday: 'short',
+              timeZone: 'UTC',
+            })
             const info =
               weekday +
               ' ' +
@@ -231,7 +235,11 @@ export function Today() {
     hour = now.getHours()
   const greeting =
     hour < 5 ? 'Hello' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
-  const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  const date = now.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
   const s = daily()
   const left = s.plan.length - s.index
   const count = s.plan.slice(s.index).filter(([mode]) => mode === 'Words').length
@@ -320,6 +328,7 @@ export function Today() {
       </div>
       <PathBanner compact />
       <ClassReminder />
+      <Reminder107 />
       <BookReminder />
       <PracticeReminder />
       <ContinueLearning items={items} />

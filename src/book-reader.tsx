@@ -1,6 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon } from './components'
 import { PageSaves, getBook, changeBook, toggleTask } from './book-core'
+import { get107, change107, toggle107, Saved107 } from './standard-core'
+import {
+  path107,
+  page107,
+  lessonAt,
+  printed107,
+  label107,
+  lessons,
+  related,
+  steps107,
+} from '../public/sin107.js'
 import {
   bookPath,
   bookBase,
@@ -8,7 +19,7 @@ import {
   readPage,
   printed,
   pageName,
-  pageCount,
+  pageCount as count123,
   sections,
   normalize,
   sectionAt,
@@ -52,20 +63,7 @@ function Control({
     </button>
   )
 }
-function Index({ page, jump }: { page: number; jump: Jump }) {
-  const [query, search] = useState('')
-  const q = normalize(query)
-  const toc = sections.filter(
-    (s) =>
-      !q ||
-      normalize(s.title + ' ' + s.page + ' ' + ('radicals' in s ? s.radicals : '')).includes(q),
-  )
-  const current = sections.findLast((s) => s.page <= page)
-  const found = q
-    ? Object.entries(characterIndex).filter(([ch, [py, en]]) =>
-        normalize(ch + ' ' + py + ' ' + en).includes(q),
-      )
-    : []
+function useCurrentSection(q: string, current?: number) {
   const shelf = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const node = shelf.current
@@ -81,6 +79,23 @@ function Index({ page, jump }: { page: number; jump: Jump }) {
     )
       node.scrollTop = here.offsetTop - 56
   }, [q, current])
+  return shelf
+}
+function Index({ page, jump }: { page: number; jump: Jump }) {
+  const [query, search] = useState('')
+  const q = normalize(query)
+  const toc = sections.filter(
+    (s) =>
+      !q ||
+      normalize(s.title + ' ' + s.page + ' ' + ('radicals' in s ? s.radicals : '')).includes(q),
+  )
+  const current = sections.findLast((s) => s.page <= page)
+  const found = q
+    ? Object.entries(characterIndex).filter(([ch, [py, en]]) =>
+        normalize(ch + ' ' + py + ' ' + en).includes(q),
+      )
+    : []
+  const shelf = useCurrentSection(q, current?.page)
   return (
     <>
       <label className="br-filter">
@@ -131,22 +146,185 @@ function Index({ page, jump }: { page: number; jump: Jump }) {
     </>
   )
 }
-function Notes({ page, jump }: { page: number; jump: Jump }) {
-  const saved = getBook().bookmarks?.[page]
+function Volumes({ level, page }: { level: number; page: number }) {
+  const pages = get107().pages
+  return (
+    <div className="br-volumes" role="navigation" aria-label="Switch textbooks">
+      {[1, 2].map((volume) => {
+        const active = level === volume
+        const target = active ? page : pages?.[volume] || 21
+        const description = 'HSK ' + volume + ' · ' + label107(volume, target) + ' · PDF ' + target
+        return (
+          <a
+            key={volume}
+            href={page107(volume, target)}
+            aria-current={active ? 'page' : undefined}
+            aria-label={description}
+            title={description}
+          >
+            HSK {volume}
+          </a>
+        )
+      })}
+    </div>
+  )
+}
+
+// Index one-based PDF locations, independently of each volume's printed folios.
+function sections107(level: number) {
+  const list = lessons.filter((u) => u.level === level)
+  const references = level === 1 ? [139, 147, 148, 149] : [141, 149, 150, 151]
+  return [1, 2, 15, ...list.map((u) => u.start), ...references]
+}
+
+function reading(value: string) {
+  return normalize(value)
+    .replace(/u:|v/g, 'u')
+    .replace(/[\s'’0-5]/g, '')
+}
+
+function StandardIndex({ level, page, jump }: { level: number; page: number; jump: Jump }) {
+  const [query, search] = useState('')
+  const q = normalize(query)
+  const pyQuery = reading(q)
+  const current = sections107(level).findLast((p) => p <= page)
+  const shelf = useCurrentSection(q, current)
+  const lesson = lessonAt(level, page)
+  const pair = lesson && related(lesson)
+  const results = (q ? [level, 3 - level] : [level]).map((volume) => {
+    const toc = sections107(volume).filter((p) => {
+      if (!q) return true
+      const u = lessonAt(volume, p)
+      return (
+        [label107(volume, p), u?.zh, u?.pattern, u?.aim, String(p)].some(
+          (field) => field && normalize(field).includes(q),
+        ) ||
+        (u &&
+          pyQuery &&
+          reading(u.words.reduce((text, [zh, py]) => text.replaceAll(zh, py), u.zh)).includes(
+            pyQuery,
+          ))
+      )
+    })
+    const words = q
+      ? lessons
+          .filter((u) => u.level === volume)
+          .flatMap((u) =>
+            u.words
+              .filter(
+                ([zh, py, en]) =>
+                  zh.includes(q) ||
+                  normalize(en).includes(q) ||
+                  (pyQuery && reading(py).includes(pyQuery)),
+              )
+              .map(([zh, py, en]) => ({ zh, py, en, u })),
+          )
+      : []
+    return { volume, toc, words }
+  })
+  function link(volume: number, p: number) {
+    return {
+      href: page107(volume, p),
+      onClick: (e: React.MouseEvent) => {
+        if (volume !== level || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        e.preventDefault()
+        jump(p)
+      },
+    }
+  }
+  return (
+    <>
+      <label className="br-filter">
+        <Icon name="Search" size={16} />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+          placeholder="Search both books"
+          aria-label="Search lessons, hanzi, pinyin or meanings in both books"
+        />
+      </label>
+      <div className="br-list br-contents" ref={shelf}>
+        {results.every((r) => !r.toc.length && !r.words.length) && (
+          <p role="status">No matches. Try 旅游, lǚyóu or travel.</p>
+        )}
+        {results.map(({ volume, toc, words }) =>
+          toc.length || words.length ? (
+            <React.Fragment key={volume}>
+              {q && <h3>HSK {volume}</h3>}
+              {toc.map((p) => {
+                const u = lessonAt(volume, p)
+                const active = volume === level && p === current
+                return (
+                  <React.Fragment key={p}>
+                    <a {...link(volume, p)} aria-current={active ? 'location' : undefined}>
+                      {u && <b>{String(u.id).padStart(2, '0')}</b>}
+                      <span className="grow">
+                        {u ? u.title : label107(volume, p)}
+                        {u && <small lang="zh-Hans">{u.zh}</small>}
+                      </span>
+                      <small>{p}</small>
+                    </a>
+                    {active && u && !q && (
+                      <div className="br-stops">
+                        {steps107(u)
+                          .slice(0, 3)
+                          .map((step) => (
+                            <button key={step.id} onClick={() => jump(step.page)}>
+                              {step.name}
+                              <small>{step.page}</small>
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </React.Fragment>
+                )
+              })}
+              {words.map(({ zh, py, en, u }) => (
+                <a key={u.key + zh} {...link(volume, u.start)}>
+                  <span className="grow">
+                    <strong lang="zh-Hans">{zh}</strong> {py}
+                    <small>{en}</small>
+                  </span>
+                  <small>Lesson {u.id}</small>
+                </a>
+              ))}
+            </React.Fragment>
+          ) : null,
+        )}
+      </div>
+      {pair && !q && (
+        <a className="br-related" href={page107(pair.level, pair.start)}>
+          <span className="grow">
+            <small>
+              Related · HSK {pair.level} · Lesson {pair.id}
+            </small>
+            {pair.title}
+          </span>
+          <Icon name="ArrowRight" size={17} />
+        </a>
+      )}
+    </>
+  )
+}
+
+function Notes({ level, page, jump }: { level?: number; page: number; jump: Jump }) {
+  const id = level ? level + '-' + page : String(page)
+  const saved = (level ? get107() : getBook()).bookmarks?.[id]
   const [text, change] = useState(saved || '')
   function save(remove = false) {
-    const bookmarks = { ...getBook().bookmarks }
-    if (remove) delete bookmarks[page]
-    else bookmarks[page] = text.trim()
-    if (changeBook({ bookmarks })) {
-      change(bookmarks[page] ?? '')
+    const bookmarks = { ...(level ? get107() : getBook()).bookmarks }
+    if (remove) delete bookmarks[id]
+    else bookmarks[id] = text.trim()
+    if ((level ? change107 : changeBook)({ bookmarks })) {
+      change(bookmarks[id] ?? '')
       toast(remove ? 'Bookmark removed.' : 'Page saved.')
     }
   }
   return (
     <div className="br-list br-notes">
       <label>
-        PDF {page} · {pageName(page)}
+        PDF {page} · {level ? label107(level, page) : pageName(page)}
         <textarea
           maxLength={300}
           placeholder="Add a note to this page…"
@@ -170,8 +348,8 @@ function Notes({ page, jump }: { page: number; jump: Jump }) {
           </button>
         )}
       </div>
-      <h3>Saved pages</h3>
-      <PageSaves jump={jump} />
+      <h3>{level ? 'HSK ' + level + ' · Saved pages' : 'Saved pages'}</h3>
+      {level ? <Saved107 level={level} jump={jump} /> : <PageSaves jump={jump} />}
     </div>
   )
 }
@@ -187,13 +365,23 @@ function remember(key: string, value: string) {
     localStorage.setItem('inkstone.reader.' + key, value)
   } catch {}
 }
-export function BookReader({ initial, from }: { initial: string; from: string }) {
+export function BookReader({
+  initial,
+  from,
+  level,
+}: {
+  initial: string
+  from: string
+  level?: number
+}) {
+  const pageCount = level === 1 ? 149 : level === 2 ? 151 : count123
   const [page, setPage] = useState(() => {
     const n = Number(initial)
-    return Number.isInteger(n) && n >= 1 && n <= pageCount ? n : getBook().page || 7
+    if (Number.isInteger(n) && n >= 1 && n <= pageCount) return n
+    return level ? get107().pages?.[level] || 21 : getBook().page || 7
   })
   const [panel, open] = useState<Panel>(() => (window.innerWidth >= 1020 ? 'contents' : ''))
-  const [ink, setInk] = useState(() => stored('annotations', 'no') === 'yes')
+  const [ink, setInk] = useState(() => !level && stored('annotations', 'no') === 'yes')
   const [tone, setTone] = useState(() => stored('tone', 'Paper'))
   const [fit, setFit] = useState<'page' | 'width' | number>(() =>
     window.innerWidth < 680 ? 'width' : 'page',
@@ -205,23 +393,28 @@ export function BookReader({ initial, from }: { initial: string; from: string })
   const [focus, hide] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
   const [area, size] = useState({ w: 0, h: 0 })
+  const [aspect, setAspect] = useState(576 / 775)
   const swipe = useRef<{ x: number; y: number } | null>(null)
-  const book = getBook()
-  const u = sectionAt(page)
-  const origin = units[Number(from) - 1]
+  const book = level ? get107() : getBook()
+  const u = level ? undefined : sectionAt(page)
+  const origin = level ? undefined : units[Number(from) - 1]
+  const lesson = level ? lessonAt(level, page) : undefined
   const returnTo = page >= 130 && page <= 133 ? origin : u
   const studyUnit = returnTo || origin
-  const back = studyUnit ? unitUrl(studyUnit.id) : bookPath
-  const saved = book.bookmarks?.[page] !== undefined
-  const marked = markedPages.includes(page)
-  const url = (p: number) =>
-    bookBase + p + (ink && markedPages.includes(p) ? '-marked' : '') + '.webp'
+  const back = level
+    ? lesson
+      ? path107 + '/' + lesson.key
+      : path107
+    : studyUnit
+      ? unitUrl(studyUnit.id)
+      : bookPath
+  const bookmarkId = level ? level + '-' + page : String(page)
+  const saved = book.bookmarks?.[bookmarkId] !== undefined
+  const marked = !level && markedPages.includes(page)
+  const base = level ? '/api/textbooks/sin107-' + level + '/' : bookBase
+  const url = (p: number) => base + p + (ink && markedPages.includes(p) ? '-marked' : '') + '.webp'
   const width =
-    fit === 'page'
-      ? Math.min(area.w, (area.h * 576) / 775)
-      : fit === 'width'
-        ? area.w
-        : area.w * fit
+    fit === 'page' ? Math.min(area.w, area.h * aspect) : fit === 'width' ? area.w : area.w * fit
   const pct = area.w ? Math.round((100 * width) / area.w) : 100
   const zoom = (delta: number) =>
     setFit(Math.max(0.25, Math.min(4, Math.round((pct / 100 + delta) * 100) / 100)))
@@ -232,7 +425,7 @@ export function BookReader({ initial, from }: { initial: string; from: string })
       fail(false)
       busy(true)
       setPage(n)
-      history.replaceState(history.state, '', readPage(n, origin?.id))
+      history.replaceState(history.state, '', level ? page107(level, n) : readPage(n, origin?.id))
     }
     if (window.matchMedia('(max-width: 899px)').matches) open('')
   }
@@ -254,7 +447,8 @@ export function BookReader({ initial, from }: { initial: string; from: string })
       open('bookmarks')
       return
     }
-    if (changeBook({ bookmarks: { ...book.bookmarks, [page]: '' } })) toast('Page bookmarked.')
+    const bookmarks = { ...book.bookmarks, [bookmarkId]: '' }
+    if ((level ? change107 : changeBook)({ bookmarks })) toast('Page bookmarked.')
   }
   useEffect(() => {
     const node = stage.current!
@@ -306,8 +500,17 @@ export function BookReader({ initial, from }: { initial: string; from: string })
       next.src = url(page + 1)
     }
   }, [page, loading, failed, ink])
-  const heading = pageName(page)
-  const activeTask = taskAt(page, origin)
+  const heading = level ? label107(level, page) : pageName(page)
+  const title = level ? 'HSK ' + level + ' Standard Course' : 'Chinese with Me'
+  const folio = level ? printed107(level, page) : printed(page)
+  const activeTask = level ? undefined : taskAt(page, origin)
+  // Several HSK 2 lessons share a page for grammar notes and exercises.
+  const steps = lesson
+    ? steps107(lesson)
+        .slice(0, 3)
+        .filter((step) => step.page <= page)
+    : []
+  const tasks = activeTask ? [activeTask] : steps.filter((step) => step.page === steps.at(-1)?.page)
   return (
     <div className="br-reader" data-focus={focus}>
       <div className="br-bar">
@@ -316,9 +519,12 @@ export function BookReader({ initial, from }: { initial: string; from: string })
           <span>Study plan</span>
         </a>
         <div className="br-divider" />
+        {level && <Volumes level={level} page={page} />}
         <div className="br-title grow">
           <strong>{heading}</strong>
-          <small>SIN 123 · Chinese with Me</small>
+          <small>
+            {level ? 'SIN 107' : 'SIN 123'} · {title}
+          </small>
         </div>
         <div className="br-controls">
           <Control
@@ -363,9 +569,13 @@ export function BookReader({ initial, from }: { initial: string; from: string })
                 <Control text="Close sidebar" icon="X" action={() => open('')} />
               </div>
               {panel === 'contents' ? (
-                <Index page={page} jump={jump} />
+                level ? (
+                  <StandardIndex level={level} page={page} jump={jump} />
+                ) : (
+                  <Index page={page} jump={jump} />
+                )
               ) : panel === 'bookmarks' ? (
-                <Notes key={page} page={page} jump={jump} />
+                <Notes key={bookmarkId} level={level} page={page} jump={jump} />
               ) : (
                 <div className="br-list br-settings">
                   <h3>Page color</h3>
@@ -386,17 +596,22 @@ export function BookReader({ initial, from }: { initial: string; from: string })
                       </button>
                     ))}
                   </div>
-                  <h3>Class annotations</h3>
-                  <button role="switch" aria-checked={ink} onClick={marks}>
-                    Show original markings <span />
-                  </button>
-                  <p>
-                    61 pages have a marked version. Hide the markings to try the exercises on a
-                    clean page.
-                  </p>
+                  {!level && (
+                    <>
+                      <h3>Class annotations</h3>
+                      <button role="switch" aria-checked={ink} onClick={marks}>
+                        Show original markings <span />
+                      </button>
+                      <p>
+                        61 pages have a marked version. Hide the markings to try the exercises on a
+                        clean page.
+                      </p>
+                    </>
+                  )}
                   <h3>PDF file</h3>
-                  <a href={bookBase + 'book.pdf#page=' + page} target="_blank" rel="noreferrer">
-                    Open clean PDF <Icon name="ArrowUpRight" size={16} />
+                  <a href={base + 'book.pdf#page=' + page} target="_blank" rel="noreferrer">
+                    {level ? 'Open HSK ' + level + ' PDF' : 'Open clean PDF'}{' '}
+                    <Icon name="ArrowUpRight" size={16} />
                   </a>
                   <p>The printable scan opens online in a new tab. Your notes stay in Inkstone.</p>
                   <h3>Shortcuts</h3>
@@ -412,7 +627,8 @@ export function BookReader({ initial, from }: { initial: string; from: string })
         <div className="br-canvas">
           <div className="br-tools">
             <div className="br-folio">
-              {printed(page) ? 'Book p. ' + printed(page) : 'PDF ' + page}
+              {level && <strong className="br-mobile-title">{lesson?.title || heading}</strong>}
+              {folio ? (lesson ? 'L' + lesson.id + ' · p. ' : 'Book p. ') + folio : 'PDF ' + page}
             </div>
             {marked && (
               <button
@@ -518,11 +734,12 @@ export function BookReader({ initial, from }: { initial: string; from: string })
                 key={url(page) + '-' + retry}
                 data-tone={tone}
                 alt={
-                  'Chinese with Me · ' +
+                  title +
+                  ' · ' +
                   heading +
                   ', PDF page ' +
                   page +
-                  (printed(page) ? ', printed page ' + printed(page) : '')
+                  (folio ? ', printed page ' + folio : '')
                 }
                 src={url(page)}
                 style={{ width: Math.floor(width), opacity: loading ? 0 : 1 }}
@@ -542,8 +759,22 @@ export function BookReader({ initial, from }: { initial: string; from: string })
                 }}
                 onLoad={(e) => {
                   if (!e.currentTarget.isConnected) return
+                  const { naturalWidth, naturalHeight } = e.currentTarget
+                  if (naturalWidth && naturalHeight) setAspect(naturalWidth / naturalHeight)
                   busy(false)
-                  if (getBook().page !== page) changeBook({ page })
+                  if (level) {
+                    const latest = get107()
+                    if (
+                      latest.volume !== level ||
+                      latest.pages?.[level] !== page ||
+                      (lesson && latest.selected?.[level] !== lesson.id)
+                    )
+                      change107({
+                        volume: level,
+                        pages: { ...latest.pages, [level]: page },
+                        ...(lesson ? { selected: { ...latest.selected, [level]: lesson.id } } : {}),
+                      })
+                  } else if (getBook().page !== page) changeBook({ page })
                 }}
                 onError={() => {
                   fail(true)
@@ -552,16 +783,25 @@ export function BookReader({ initial, from }: { initial: string; from: string })
               />
             )}
           </div>
-          {activeTask && !failed && (
-            <button
-              className="br-task"
-              aria-pressed={!!book.tasks?.[activeTask.id]}
-              onClick={() => toggleTask(activeTask.id)}
-            >
-              <Icon name="CircleCheck" size={16} />
-              {book.tasks?.[activeTask.id] ? 'Completed' : activeTask.name}
-              <span>{book.tasks?.[activeTask.id] ? 'Undo' : 'Mark done'}</span>
-            </button>
+          {tasks.length > 0 && !failed && (
+            <div className="br-tasks">
+              {tasks.map((task) => {
+                const done = !!book.tasks?.[task.id]
+                return (
+                  <button
+                    key={task.id}
+                    className="br-task"
+                    aria-pressed={done}
+                    disabled={loading}
+                    onClick={() => (level ? toggle107 : toggleTask)(task.id)}
+                  >
+                    <Icon name="CircleCheck" size={16} />
+                    {done && !level ? 'Completed' : task.name}
+                    <span>{done ? 'Undo' : 'Mark done'}</span>
+                  </button>
+                )
+              })}
+            </div>
           )}
         </div>
       </div>
