@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, type Word } from './components'
-import { Back, folders, folderPath, commit } from './class-core'
+import { StudyLinks, Resume } from './sin-core'
+import { workbookUrl } from '../public/sin-study.js'
+import { folders, folderPath, commit } from './class-core'
 import { ClothBook, getBook, changeBook, toggleTask, OfflineBook, PageSaves } from './book-core'
 import { day, deck, state } from '../public/study.js'
 import { cards } from '../public/app.js'
@@ -35,7 +37,7 @@ function dates(s: string, id: number) {
   return short(weekDate(s, id)) + ' – ' + short(weekDate(s, id, 6))
 }
 
-function StudyDates({ close }: { close: () => void }) {
+export function StudyDates({ close }: { close: () => void }) {
   const previous = getBook().start
   const [value, change] = useState(previous || day())
   const save = (start?: string) => {
@@ -170,6 +172,11 @@ function Rehearsal({ u }: { u: TextbookUnit }) {
           </button>
         )}
       </div>
+      <a className="primary sn-workbook-open" href={workbookUrl + '/' + u.id}>
+        <Icon name="PenLine" size={17} />
+        Open unit workbook
+        <Icon name="ArrowRight" size={16} />
+      </a>
       <div className="tb-activities">
         <button className="secondary" onClick={() => cards(pool)} disabled={!pool.length}>
           <Icon name="Layers" size={17} />
@@ -314,7 +321,8 @@ export function Textbook({ initial }: { initial: string }) {
   }, [id, panel])
   return (
     <div className="cl-page tb-plan">
-      <Back />
+      <StudyLinks active="book" />
+      <Resume />
       <section className="tb-hero">
         <ClothBook />
         <div className="tb-title">

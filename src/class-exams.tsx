@@ -5,7 +5,10 @@ import { start } from '../public/sessions.js'
 import { cards } from '../public/app.js'
 import { day, state } from '../public/study.js'
 import { compareExams, examKinds } from '../public/classes.js'
+import { ExamPrep } from './sin-prep'
 import { examPlan } from '../public/class-plan.js'
+import { units as writingUnits } from '../public/sin123.js'
+import { bookPath, bookTitle } from '../public/textbook.js'
 import { toast } from '../public/ui.js'
 import {
   Back,
@@ -41,6 +44,15 @@ type Pair = [string, Exam]
 const sorted = () => Object.entries(exams()).sort((a, b) => compareExams(a[1], b[1]))
 const countText = (n: number) => n + (n === 1 ? ' exam' : ' exams')
 const schedule = (e: Exam) => e.time || 'Time not set'
+const allWritingIds = writingUnits.map((unit) => unit.id)
+const finalWritingIds = allWritingIds.filter((id) => id <= 13)
+function scopeLabel(ids: number[]) {
+  if (!ids.length) return 'No units selected'
+  if (ids.length === 1) return 'Unit ' + ids[0]
+  return ids.at(-1)! - ids[0] + 1 === ids.length
+    ? 'Units ' + ids[0] + '–' + ids.at(-1)
+    : ids.length + ' units'
+}
 const displayDay = (date: string, today: string) =>
   (date === today ? 'Today' : asDate(date).toLocaleDateString('en-US', { weekday: 'short' })) +
   ' · ' +
@@ -66,7 +78,10 @@ export function ClassReminder() {
                 {e.time && ' · ' + e.time}
               </strong>
               <small>
-                {[e.course, task?.title, task?.keys.length ? wordCount(task.keys.length) : '']
+                {(e.units
+                  ? [e.course, scopeLabel(e.units)]
+                  : [e.course, task?.title, task?.keys.length ? wordCount(task.keys.length) : '']
+                )
                   .filter(Boolean)
                   .join(' · ')}
               </small>
@@ -95,7 +110,11 @@ function ExamRow({ id, e, preview = false }: { id: string; e: Exam; preview?: bo
       )}
       <span className="grow">
         <strong>{e.title}</strong>
-        <small>{[e.course, e.kind, preview && e.time].filter(Boolean).join(' · ')}</small>
+        <small>
+          {[e.course, e.kind, e.units && scopeLabel(e.units), preview && e.time]
+            .filter(Boolean)
+            .join(' · ')}
+        </small>
       </span>
       <Icon name="ChevronRight" size={16} />
     </a>
@@ -115,7 +134,7 @@ export function ExamPreview() {
       {items.length ? (
         items.slice(0, 3).map(([id, e]) => <ExamRow key={id} id={id} e={e} preview />)
       ) : (
-        <p>Add an exam to build a study plan from your folders.</p>
+        <p>Add an exam to plan your review by folder or SIN 123 unit.</p>
       )}
       <a className="text cx-view" href={agenda}>
         <Icon name="CalendarDays" size={16} />
@@ -306,34 +325,125 @@ export function Calendar({
     </div>
   )
 }
+function TextbookScope({ ids, onSelect }: { ids: number[]; onSelect: (ids: number[]) => void }) {
+  const isFinal =
+    ids.length === finalWritingIds.length && ids.every((n, i) => n === finalWritingIds[i])
+  const [expanded, expand] = useState(
+    ids.length > 0 && !isFinal && ids.length < allWritingIds.length,
+  )
+  const count = writingUnits
+    .filter((u) => ids.includes(u.id))
+    .reduce((sum, u) => sum + u.chars.length, 0)
+  return (
+    <fieldset className="cl-scope sx-units">
+      <legend>Textbook units</legend>
+      <div className="sx-summary">
+        <div>
+          <strong>{bookTitle}</strong>
+          <small role="status">
+            {scopeLabel(ids)}
+            {count > 0 && ' · ' + count + ' characters'}
+          </small>
+        </div>
+        <button
+          type="button"
+          className="sx-expand"
+          aria-controls="sx-unit-list"
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? 'Hide units' : 'Choose units'}
+          <Icon name="ChevronRight" size={16} />
+        </button>
+      </div>
+      <div className="sx-options" role="group" aria-label="Textbook presets">
+        <button type="button" aria-pressed={isFinal} onClick={() => onSelect(finalWritingIds)}>
+          Final · 1–13
+        </button>
+        <button
+          type="button"
+          aria-pressed={ids.length === allWritingIds.length}
+          onClick={() => onSelect(allWritingIds)}
+        >
+          All 15
+        </button>
+        <button type="button" aria-pressed={!ids.length} onClick={() => onSelect([])}>
+          Folders only
+        </button>
+      </div>
+      <div id="sx-unit-list" className="sx-list" hidden={!expanded}>
+        {writingUnits.map((u) => (
+          <label key={u.id}>
+            <input
+              type="checkbox"
+              checked={ids.includes(u.id)}
+              onChange={(e) =>
+                onSelect(
+                  e.target.checked
+                    ? [...ids, u.id].sort((a, b) => a - b)
+                    : ids.filter((n) => n !== u.id),
+                )
+              }
+            />
+            <span>
+              Unit {u.id} · {u.title}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 export function ExamEditor({
   id = '',
   date = '',
   folderId = '',
+  finalPreset = false,
 }: {
   id?: string
   date?: string
   folderId?: string
+  finalPreset?: boolean
 }) {
   const [initial] = useState(() => exams()[id])
   const source = Object.hasOwn(folders(), folderId) ? folders()[folderId] : undefined
   const today = day()
   const [course, setCourse] = useState(
-    initial?.course || source?.course || Object.values(folders())[0]?.course || 'SIN 107',
+    initial?.course ||
+      (finalPreset
+        ? 'SIN 123'
+        : source?.course || Object.values(folders())[0]?.course || 'SIN 107'),
   )
   const [custom, setCustom] = useState(false)
   const [selected, select] = useState<string[]>(initial?.folders ?? (source ? [folderId] : []))
   const groups = Object.entries(folders())
     .filter(([, f]) => f.course === course.trim())
     .sort((a, b) => Number(a[1].week) - Number(b[1].week))
-  const [kind, setKind] = useState(initial?.kind || 'Quiz')
+  const [kind, setKind] = useState(initial?.kind || (finalPreset ? 'Final' : 'Quiz'))
+  // Preserve a manual scope (including folders only) across course and type changes.
+  // A pre-existing SIN 123 exam without units stays folder-based when reopened.
+  const [unitDraft, setUnitDraft] = useState<number[] | undefined>(
+    initial?.course === 'SIN 123' ? (initial.units ?? []) : undefined,
+  )
+  const writing = course.trim() === 'SIN 123'
+  const unitIds = writing ? (unitDraft ?? (kind === 'Final' ? finalWritingIds : [])) : []
+  const [titleDraft, setTitleDraft] = useState(initial?.title)
   const chosen = groups.filter(([k]) => selected.includes(k))
   const size = new Set((chosen.length ? chosen : groups).flatMap(([, f]) => f.words)).size
   const [examDate, setExamDate] = useState(initial?.date || date)
   const [time, setTime] = useState(initial?.time || '')
   const others = sorted().filter(([k, e]) => k !== id && e.date === examDate)
   const clash = !!time && others.some(([, e]) => e.time === time)
-  const back = initial ? examPath(id) : source ? folderPath(folderId) : date ? onDate(date) : agenda
+  const back = initial
+    ? examPath(id)
+    : finalPreset
+      ? bookPath + '/final'
+      : source
+        ? folderPath(folderId)
+        : date
+          ? onDate(date)
+          : agenda
   function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault()
     const form = new FormData(ev.currentTarget)
@@ -351,6 +461,7 @@ export function ExamEditor({
       ...(time ? { time } : {}),
       start: initial && initial.start <= to ? initial.start : today,
       folders: chosen.map(([k]) => k),
+      ...(unitIds.length ? { units: unitIds } : {}),
     }
     if (commit({ classExams: { ...exams(), [key]: entry } })) location.hash = examPath(key)
   }
@@ -363,7 +474,12 @@ export function ExamEditor({
   }
   return (
     <div className="cl-page cl-editor">
-      <Back to={back} label={initial ? 'Exam plan' : source ? 'Folder' : 'Exams'} />
+      <Back
+        to={back}
+        label={
+          initial ? 'Exam plan' : finalPreset ? 'Final preparation' : source ? 'Folder' : 'Exams'
+        }
+      />
       <h1>{initial ? 'Edit exam' : 'Add exam'}</h1>
       <form className="cl-form cl-card cx-form" onSubmit={submit}>
         <div className="cl-fields">
@@ -389,7 +505,10 @@ export function ExamEditor({
             <input
               name="title"
               maxLength={100}
-              defaultValue={initial?.title}
+              value={
+                titleDraft ?? (finalPreset && writing && kind === 'Final' ? 'SIN 123 Final' : '')
+              }
+              onChange={(e) => setTitleDraft(e.target.value)}
               placeholder={course + ' ' + kind.toLowerCase()}
             />
           </label>
@@ -431,39 +550,42 @@ export function ExamEditor({
             ))}
           </div>
         )}
-        <fieldset className="cl-scope">
-          <legend>What to study</legend>
-          {groups.length ? (
-            <>
-              <p>
-                {chosen.length ? chosen.length + ' selected' : 'All weeks in this course'} ·{' '}
-                {wordCount(size)}.{' '}
-                {chosen.length
-                  ? 'Clear your selection to include every week.'
-                  : 'Select folders to narrow the plan.'}
-              </p>
-              {groups.map(([key, f]) => (
-                <label key={key}>
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(key)}
-                    onChange={(e) =>
-                      select(
-                        e.target.checked ? [...selected, key] : selected.filter((k) => k !== key),
-                      )
-                    }
-                  />
-                  <span className="grow">
-                    Week {f.week} · {f.title}
-                  </span>
-                  <small>{wordCount(f.words.length)}</small>
-                </label>
-              ))}
-            </>
-          ) : (
-            <p>New folders for this course will appear in your plan automatically.</p>
-          )}
-        </fieldset>
+        {writing && <TextbookScope ids={unitIds} onSelect={setUnitDraft} />}
+        {(groups.length > 0 || !unitIds.length) && (
+          <fieldset className="cl-scope">
+            <legend>{unitIds.length ? 'Folder review' : 'What to study'}</legend>
+            {groups.length ? (
+              <>
+                <p>
+                  {chosen.length ? chosen.length + ' selected' : 'All weeks in this course'} ·{' '}
+                  {wordCount(size)}.{' '}
+                  {chosen.length
+                    ? 'Clear your selection to include every week.'
+                    : 'Select folders to narrow the plan.'}
+                </p>
+                {groups.map(([key, f]) => (
+                  <label key={key}>
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(key)}
+                      onChange={(e) =>
+                        select(
+                          e.target.checked ? [...selected, key] : selected.filter((k) => k !== key),
+                        )
+                      }
+                    />
+                    <span className="grow">
+                      Week {f.week} · {f.title}
+                    </span>
+                    <small>{wordCount(f.words.length)}</small>
+                  </label>
+                ))}
+              </>
+            ) : (
+              <p>New folders for this course will appear in your plan automatically.</p>
+            )}
+          </fieldset>
+        )}
 
         <div className="cl-cta">
           <a className="secondary" href={back}>
@@ -500,138 +622,162 @@ export function ExamDetail({ id }: { id: string }) {
   )
   return (
     <div className="cl-page">
-      <Back to={onDate(exam.date)} label="Exams" />
-      <div className="cl-head split">
-        <div className="grow">
-          <div className="eyebrow">
-            {exam.course} · {exam.kind}
-          </div>
-          <h1>{exam.title}</h1>
-          <p>
-            {dateText(exam)} · {left(plan.daysLeft)} · {wordCount(plan.keys.length)}
-          </p>
-        </div>
-        <a className="secondary" href={examPath(id) + '/edit'}>
-          <Icon name="Pencil" size={16} />
-          Edit exam
-        </a>
-      </div>
-      {exam.date >= today && (
-        <div className="cx-follow">
-          <a className="text" href={onDate(exam.date)}>
-            <Icon name="CalendarDays" size={16} />
-            {countText(sorted().filter(([, e]) => e.date === exam.date).length)} on{' '}
-            {when(exam.date)}
-          </a>
-          <a className="text" href={examLink + '/' + exam.date}>
-            <Icon name="Plus" size={16} />
-            Add another exam
-          </a>
-        </div>
-      )}
-      <div className="cl-plan">
-        <section className="cl-plan-task cl-card">
-          <div className="eyebrow">
-            {task.date === today ? 'Today' : when(task.date, true)} · {wordCount(words.length)}
-          </div>
-          <h2>{task.title}</h2>
-          <p>{task.description}</p>
-          {words.length > 0 && (
-            <>
-              <div className="cl-chips">
-                {words.slice(0, 14).map((w, i) => (
-                  <button
-                    key={i}
-                    lang="zh-Hans"
-                    className="zh"
-                    data-action={'details:' + encodeURIComponent(task.keys[i])}
-                  >
-                    {w.hanzi}
-                  </button>
-                ))}
-                {words.length > 14 && <small>+{words.length - 14} more</small>}
+      {exam.units?.length ? (
+        <>
+          <ExamPrep id={id} date={location.hash.split('/')[4]} />
+          {scope.length > 0 && (
+            <details className="sn-folders">
+              <summary>Additional folder materials · {scope.length}</summary>
+              <p>These folders are separate from the selected textbook units.</p>
+              {scope.map(([key, f]) => (
+                <a href={folderPath(key)} className="cl-source" key={key}>
+                  <Icon name="BookOpen" size={17} />
+                  {f.title}
+                  <Icon name="ChevronRight" size={16} />
+                </a>
+              ))}
+            </details>
+          )}
+        </>
+      ) : (
+        <>
+          <Back to={onDate(exam.date)} label="Exams" />
+          <div className="cl-head split">
+            <div className="grow">
+              <div className="eyebrow">
+                {exam.course} · {exam.kind}
               </div>
-              <button
-                className="primary"
-                onClick={() =>
-                  picker(start, words, { direction: task.direction, examSession: true })
-                }
-              >
-                Practice these words
-                <Icon name="ArrowRight" size={17} />
-              </button>
-            </>
-          )}
-          {!words.length && (
-            <a
-              className="primary"
-              href={scope.length ? folderPath(scope[0][0]) + '/notes' : hub + '/new/for/' + id}
-            >
-              {scope.length ? 'Open class notes' : 'Create a folder'}
-              <Icon name="ArrowRight" size={17} />
+              <h1>{exam.title}</h1>
+              <p>
+                {dateText(exam)} · {left(plan.daysLeft)} · {wordCount(plan.keys.length)}
+              </p>
+            </div>
+            <a className="secondary" href={examPath(id) + '/edit'}>
+              <Icon name="Pencil" size={16} />
+              Edit exam
             </a>
-          )}
-          {task.studied > 0 && (
-            <p className="cl-actual">
-              <Icon name="CircleCheck" size={15} />
-              {wordCount(task.studied)} practiced across this exam’s folders on {when(task.date)}.
-            </p>
-          )}
-        </section>
-        <section className="cl-timeline cl-card">
-          <div className="split">
-            <h2>Study plan</h2>
-            <small>
-              {plan.days.length} {plan.days.length === 1 ? 'day' : 'days'}
-            </small>
           </div>
-          {plan.days[0].date > today && (
-            <p>Starts {when(plan.days[0].date)}. Preview any day to practice early.</p>
+          {exam.date >= today && (
+            <div className="cx-follow">
+              <a className="text" href={onDate(exam.date)}>
+                <Icon name="CalendarDays" size={16} />
+                {countText(sorted().filter(([, e]) => e.date === exam.date).length)} on{' '}
+                {when(exam.date)}
+              </a>
+              <a className="text" href={examLink + '/' + exam.date}>
+                <Icon name="Plus" size={16} />
+                Add another exam
+              </a>
+            </div>
           )}
-          {plan.days.map((d) => (
-            <button
-              key={d.date}
-              aria-pressed={d === task}
-              onClick={() => {
-                focusOn(d.date)
-                const panel = document.querySelector('.cl-plan-task')
-                if (panel && panel.getBoundingClientRect().top < 0)
-                  panel.scrollIntoView({ block: 'start' })
-              }}
-            >
-              <span>{d.date === today ? 'Today' : when(d.date)}</span>
-              <strong className="grow">{d.title}</strong>
-              <small>{d.keys.length ? wordCount(d.keys.length) : 'Notes'}</small>
-              <Icon name="ChevronRight" size={15} />
-            </button>
-          ))}
-          <p>
-            Missed words and due reviews come first. Practice counts use recent flashcard and
-            dictation attempts in these folders.
-          </p>
-        </section>
-        <section className="cl-sources cl-card">
-          <h2>Study material</h2>
-          {scope.map(([key, f]) => (
-            <a key={key} href={folderPath(key)} className="cl-source">
-              <Icon name="BookOpen" size={17} />
-              <span className="grow">
-                Week {f.week} · {f.title}
-              </span>
-              <Icon name="ChevronRight" size={16} />
-            </a>
-          ))}
-          {!scope.length ? (
-            <p>Create a weekly folder for {exam.course} to include your vocabulary and notes.</p>
-          ) : (
-            plan.keys.length > 0 && (
-              <button className="text" onClick={() => cards(listFor(plan.keys))}>
-                Review all {wordCount(plan.keys.length)} <Icon name="ArrowRight" size={16} />
-              </button>
-            )
-          )}
-        </section>
-      </div>
+          <div className="cl-plan">
+            <section className="cl-plan-task cl-card">
+              <div className="eyebrow">
+                {task.date === today ? 'Today' : when(task.date, true)} · {wordCount(words.length)}
+              </div>
+              <h2>{task.title}</h2>
+              <p>{task.description}</p>
+              {words.length > 0 && (
+                <>
+                  <div className="cl-chips">
+                    {words.slice(0, 14).map((w, i) => (
+                      <button
+                        key={i}
+                        lang="zh-Hans"
+                        className="zh"
+                        data-action={'details:' + encodeURIComponent(task.keys[i])}
+                      >
+                        {w.hanzi}
+                      </button>
+                    ))}
+                    {words.length > 14 && <small>+{words.length - 14} more</small>}
+                  </div>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      picker(start, words, { direction: task.direction, examSession: true })
+                    }
+                  >
+                    Practice these words
+                    <Icon name="ArrowRight" size={17} />
+                  </button>
+                </>
+              )}
+              {!words.length && (
+                <a
+                  className="primary"
+                  href={scope.length ? folderPath(scope[0][0]) + '/notes' : hub + '/new/for/' + id}
+                >
+                  {scope.length ? 'Open class notes' : 'Create a folder'}
+                  <Icon name="ArrowRight" size={17} />
+                </a>
+              )}
+              {task.studied > 0 && (
+                <p className="cl-actual">
+                  <Icon name="CircleCheck" size={15} />
+                  {wordCount(task.studied)} practiced across this exam’s folders on{' '}
+                  {when(task.date)}.
+                </p>
+              )}
+            </section>
+            <section className="cl-timeline cl-card">
+              <div className="split">
+                <h2>Study plan</h2>
+                <small>
+                  {plan.days.length} {plan.days.length === 1 ? 'day' : 'days'}
+                </small>
+              </div>
+              {plan.days[0].date > today && (
+                <p>Starts {when(plan.days[0].date)}. Preview any day to practice early.</p>
+              )}
+              {plan.days.map((d) => (
+                <button
+                  key={d.date}
+                  aria-pressed={d === task}
+                  onClick={() => {
+                    focusOn(d.date)
+                    const panel = document.querySelector('.cl-plan-task')
+                    if (panel && panel.getBoundingClientRect().top < 0)
+                      panel.scrollIntoView({ block: 'start' })
+                  }}
+                >
+                  <span>{d.date === today ? 'Today' : when(d.date)}</span>
+                  <strong className="grow">{d.title}</strong>
+                  <small>{d.keys.length ? wordCount(d.keys.length) : 'Notes'}</small>
+                  <Icon name="ChevronRight" size={15} />
+                </button>
+              ))}
+              <p>
+                Missed words and due reviews come first. Practice counts use recent flashcard and
+                dictation attempts in these folders.
+              </p>
+            </section>
+            <section className="cl-sources cl-card">
+              <h2>Study material</h2>
+              {scope.map(([key, f]) => (
+                <a key={key} href={folderPath(key)} className="cl-source">
+                  <Icon name="BookOpen" size={17} />
+                  <span className="grow">
+                    Week {f.week} · {f.title}
+                  </span>
+                  <Icon name="ChevronRight" size={16} />
+                </a>
+              ))}
+              {!scope.length ? (
+                <p>
+                  Create a weekly folder for {exam.course} to include your vocabulary and notes.
+                </p>
+              ) : (
+                plan.keys.length > 0 && (
+                  <button className="text" onClick={() => cards(listFor(plan.keys))}>
+                    Review all {wordCount(plan.keys.length)} <Icon name="ArrowRight" size={16} />
+                  </button>
+                )
+              )}
+            </section>
+          </div>
+        </>
+      )}
     </div>
   )
 }

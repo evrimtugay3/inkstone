@@ -1,7 +1,13 @@
+import { units } from './sin123.js'
+
 // A folder links to notebook keys, not copies of the card or its review history.
 /** @typedef {{title:string,course:string,week:string,book:string,unit:string,notes:string,words:string[]}} ClassFolder */
-/** @typedef {{title:string,course:string,date:string,time?:string,kind:string,folders:string[],start:string}} ClassExam */
-/** @typedef {{page?:number,start?:string,bookmarks?:Record<string,string>,tasks?:Record<string,boolean>}} CourseBook */
+/** @typedef {{title:string,course:string,date:string,time?:string,kind:string,folders:string[],start:string,units?:number[]}} ClassExam */
+/** @typedef {{hits:number,misses:number,streak:number,last:string,due:string}} ReviewCard */
+/** @typedef {{mode:'workbook'|'review'|'exam'|'mock',units:number[],chars:string,exam?:string}} PracticeScope */
+/** @typedef {PracticeScope & {seed:number,answers:number[]}} WorkbookSession */
+/** @typedef {PracticeScope & {date:string,correct:number,wrong:string,seed?:number,answers?:number[]}} StudyRound */
+/** @typedef {{page?:number,start?:string,bookmarks?:Record<string,string>,tasks?:Record<string,boolean>,review?:Record<string,ReviewCard>,rounds?:Record<string,StudyRound>,session?:WorkbookSession}} CourseBook */
 /** @typedef {{sin123?:CourseBook}} CourseBooks */
 
 export const courseNames = new Map([
@@ -43,15 +49,12 @@ const validDate = (d) =>
   /^\d{4}-\d{2}-\d{2}$/.test(d) &&
   Number.isFinite(Date.parse(d)) &&
   new Date(d).toISOString().slice(0, 10) === d
+const uuid = (id) => typeof id === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(id)
 const records = (map, valid) =>
   object(map) &&
   Object.entries(map).every(
     ([id, v]) =>
-      /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(id) &&
-      object(v) &&
-      present(v.course, 60) &&
-      present(v.title, 100) &&
-      valid(v),
+      uuid(id) && object(v) && present(v.course, 60) && present(v.title, 100) && valid(v),
   )
 const list = (items, valid) =>
   Array.isArray(items) &&
@@ -62,15 +65,94 @@ const list = (items, valid) =>
 // bookmark note is a saved page. Only completed tasks are stored.
 const bookPage = (n) => Number.isInteger(n) && n >= 1 && n <= 141
 const bookTask = /^(?:0-read|(?:[1-9]|1[0-5])-(?:read|practice|write|review))$/
+const unitOf = new Map(units.flatMap((u) => [...u.chars].map((char) => [char, u.id])))
+const validUnits = (ids) =>
+  Array.isArray(ids) &&
+  ids.length > 0 &&
+  ids.length <= units.length &&
+  ids.every((n, i) => Number.isInteger(n) && n >= 1 && n <= units.length && (!i || ids[i - 1] < n))
+const count = (n) => Number.isSafeInteger(n) && n >= 0
+function validReview(card) {
+  if (!object(card)) return false
+  const { hits, misses, streak, last, due } = card
+  return (
+    Object.keys(card).every((k) => ['hits', 'misses', 'streak', 'last', 'due'].includes(k)) &&
+    [hits, misses, streak].every(count) &&
+    count(hits + misses) &&
+    hits + misses > 0 &&
+    streak <= hits &&
+    validDate(last) &&
+    validDate(due) &&
+    due >= last &&
+    (streak > 0 || due === last)
+  )
+}
+
+// Exam references remain valid if the student later removes or reschedules the exam.
+function validScope(item, fields) {
+  if (!object(item) || !validUnits(item.units) || !present(item.chars, unitOf.size)) return false
+  const chars = new Set(item.chars)
+  return (
+    Object.keys(item).every((k) => ['mode', 'chars', 'units', 'exam', ...fields].includes(k)) &&
+    ['workbook', 'review', 'exam', 'mock'].includes(item.mode) &&
+    (item.exam === undefined || uuid(item.exam)) &&
+    chars.size === item.chars.length &&
+    [...chars].every((c) => item.units.includes(unitOf.get(c)))
+  )
+}
+function validAnswers(item) {
+  return (
+    count(item.seed) &&
+    item.seed <= 2147483647 &&
+    Array.isArray(item.answers) &&
+    item.answers.length <= item.chars.length &&
+    item.answers.every((n) => count(n) && n <= 3)
+  )
+}
+function validSession(item) {
+  return validScope(item, ['seed', 'answers']) && validAnswers(item)
+}
+function validRound(item) {
+  return (
+    validScope(item, ['date', 'correct', 'wrong', 'seed', 'answers']) &&
+    ((item.seed === undefined && item.answers === undefined) ||
+      (validAnswers(item) && item.answers.length === item.chars.length)) &&
+    validDate(item.date) &&
+    count(item.correct) &&
+    text(item.wrong, item.chars.length) &&
+    item.correct + item.wrong.length === item.chars.length &&
+    new Set(item.wrong).size === item.wrong.length &&
+    [...item.wrong].every((c) => item.chars.includes(c))
+  )
+}
+const roundLimit = 120
+// The insertion order breaks ties for multiple practice sessions on the same day.
+/** @param {Record<string,StudyRound>} rounds */
+export function recentRounds(rounds) {
+  return Object.fromEntries(
+    Object.entries(rounds)
+      .sort(([, a], [, b]) => a.date.localeCompare(b.date))
+      .slice(-roundLimit),
+  )
+}
+
 export function validCourseBooks(books) {
   if (books === undefined) return true
   if (!object(books) || Object.keys(books).some((k) => k !== 'sin123')) return false
   if (books.sin123 === undefined) return true
   const book = books.sin123
   if (!object(book)) return false
-  const { page, start, bookmarks = {}, tasks = {} } = book
+  const { page, start, bookmarks = {}, tasks = {}, review = {}, rounds = {}, session } = book
   return (
-    Object.keys(book).every((k) => ['page', 'start', 'bookmarks', 'tasks'].includes(k)) &&
+    Object.keys(book).every((k) =>
+      ['page', 'start', 'bookmarks', 'tasks', 'review', 'rounds', 'session'].includes(k),
+    ) &&
+    (session === undefined || validSession(session)) &&
+    object(rounds) &&
+    Object.keys(rounds).length <= roundLimit &&
+    Object.entries(rounds).every(([id, r]) => uuid(id) && validRound(r)) &&
+    object(review) &&
+    Object.entries(review).every(([c, card]) => unitOf.has(c) && validReview(card)) &&
     (page === undefined || bookPage(page)) &&
     (start === undefined || validDate(start)) &&
     object(bookmarks) &&
@@ -102,6 +184,7 @@ export function validClasses(
       exams,
       (e) =>
         examKinds.includes(e.kind) &&
+        (e.units === undefined || (e.course === 'SIN 123' && validUnits(e.units))) &&
         validDate(e.date) &&
         (e.time === undefined ||
           (typeof e.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(e.time))) &&

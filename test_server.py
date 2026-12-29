@@ -249,7 +249,13 @@ class ServerTests(unittest.TestCase):
 
     def test_textbook_progress_reset_keeps_bookmarks_and_schedule(self):
         prefs = {"start": "2026-09-01", "bookmarks": {"27": "Review"}}
-        book = dict(prefs, page=30, tasks={"1-read": True})
+        scope = dict(mode="workbook", units=[1], chars="你")
+        book = dict(prefs, page=30, tasks={"1-read": True},
+                    review={"你": dict(hits=1, misses=0, streak=1,
+                                      last="2026-09-01", due="2026-09-02")},
+                    rounds={"728535ae-4bc8-4968-88eb-7a1de6668b2f":
+                            dict(scope, date="2026-09-01", correct=1, wrong="")},
+                    session=dict(scope, seed=42, answers=[]))
         cookie = self.cookie()
         self.assertEqual(self.save(cookie, 0, {"courseBooks": {"sin123": book}})[0], 200)
         store = self.app.state

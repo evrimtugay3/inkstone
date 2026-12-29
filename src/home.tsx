@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { PathBanner } from './guided'
 import { ClassReminder } from './classes'
+import { PracticeReminder } from './sin-core'
 import { BookReminder } from './book-core'
 import { Icon, Save, Sound } from './components'
 import { PlanBar, Planner } from './planner'
@@ -320,6 +321,7 @@ export function Today() {
       <PathBanner compact />
       <ClassReminder />
       <BookReminder />
+      <PracticeReminder />
       <ContinueLearning items={items} />
       <div className="today-tools">
         <QuickAccess missed={missed} />

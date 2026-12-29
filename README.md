@@ -6,6 +6,22 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## SIN 123 practice in Inkstone 2.16.3
+
+Open **Notebook → My classes → [SIN 123 · Final prep](docs/sin123-final.png)**. Start a round immediately, without creating folders or choosing a date. The default final covers units 1–13 and their 186 characters. The screenshot shows a sample date.
+
+- **Exam prep** offers short practice rounds with explanations and a mixed, 20-question mock with feedback after submission. Every selected unit appears in the mock. With fewer than 20 characters the mock uses each once. These are original study exercises, independent of any official exam.
+- **Set exam date** saves a personal exam with an optional time. Pick specific units, use the final preset or study all 15. The plan distributes material over the final two weeks or the remaining time, reserves a mock day when possible and ends with a short warm-up. Other folder material stays separate. Existing folder-only exams keep their original scope until edited.
+- **Calendar** combines the 15-week textbook plan, exam preparation, exam times and scheduled reviews. Choose **Set study dates** to anchor the reading and writing sessions to your own calendar.
+- **Workbook** covers 219 characters in 15 units with reading, pinyin, meaning, component and contextual questions. Select a unit and length, or follow the link from its study plan. Use the number keys to answer. Each explanation links to a page of the private textbook.
+- **Smart review** schedules misses for the same day and correct recalls after 1, 3, 7, 14, 30 and 60 days. Switch to **Final only** to narrow the scope. Only completed rounds update this schedule. Handwriting remains independent.
+
+One unfinished round per profile can be resumed. The latest 120 completed rounds are retained. Reopen recent answers or retry missed characters. Progress syncs with the notebook and is included in backups. Use the regular offline download for the exercises and separately save the textbook for offline page links.
+
+### Next up in 2.16.4
+
+Map the two SIN 107 books to their course after review.
+
 ## SIN 123 in Inkstone 2.16.2
 
 Open **Notebook → My classes → [Textbooks](docs/sin123-plan.png)**. The first course pairs SIN 123 Chinese writing with *Chinese with Me · A Chinese Character Course Book (I)* by Chen Yi, Peking University Press.

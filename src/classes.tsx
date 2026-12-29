@@ -31,6 +31,10 @@ import { Calendar, ExamPreview, ExamDetail, ExamEditor } from './class-exams'
 import { ClassImport, type ImportedWord } from './class-import'
 import { ClassExport } from './class-export'
 import { BookLink } from './book-core'
+import { AcademicCalendar } from './sin-calendar'
+import { Workbook, StudySession } from './workbook'
+import { ExamPrep, SmartReview } from './sin-prep'
+import { StudyShortcuts } from './sin-core'
 import { Textbook } from './textbook'
 import { BookReader } from './book-reader'
 import { bookPath, unitUrl } from '../public/textbook.js'
@@ -241,7 +245,10 @@ function ClassHome() {
             )}
           </div>
           <div className="tb-hub">
-            <BookLink />
+            <div className="sn-card">
+              <BookLink />
+              <StudyShortcuts />
+            </div>
             <ExamPreview />
           </div>
         </div>
@@ -893,6 +900,15 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
 
 export function Classes() {
   const [, , key, page, child] = location.hash.split('/')
+  if (key === 'books') {
+    if (page === 'calendar') return <AcademicCalendar date={child} />
+    if (page === 'workbook') return <Workbook initial={child} />
+    if (page === 'review') return <SmartReview final={child === 'final'} />
+    if (page === 'session') return <StudySession />
+    if (page === 'results') return <StudySession roundId={child || 'missing'} />
+    if (page === 'schedule') return <ExamEditor finalPreset />
+    if (page === 'final') return <ExamPrep />
+  }
   if (key === 'books')
     return page === 'read' ? (
       <BookReader initial={child} from={location.hash.split('/')[5]} />

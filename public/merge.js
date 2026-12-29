@@ -1,6 +1,6 @@
 import { appendAttempts, logLimit } from './skill-history.js'
 import { wordKey } from './levels.js'
-import { validClasses } from './classes.js'
+import { validClasses, recentRounds } from './classes.js'
 import { fromLog } from './memory.js'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -14,7 +14,7 @@ function entries(base, local, remote, choose = pick) {
   const out = {}
   for (const key of keys(base, local, remote)) {
     if (key in Object.prototype) throw Error('Invalid notebook field')
-    const next = choose(base?.[key], local?.[key], remote?.[key])
+    const next = choose(base?.[key], local?.[key], remote?.[key], key)
     if (next !== undefined) out[key] = next
   }
   return out
@@ -27,6 +27,50 @@ function combine(base = [], local = [], remote = [], key = (x) => x) {
     .map((k) => merged[k])
 }
 
+function mergeReview(base, local, remote) {
+  return entries(base?.review, local.review, remote.review, (prior, left, right, char) => {
+    if (!left || !right || same(prior, left) || same(prior, right)) return pick(prior, left, right)
+    // Two offline sessions can produce identical scores for different rounds.
+    // Check each device's increments before counting the union of new round IDs.
+    const fresh = (copy) =>
+      Object.entries(copy.rounds ?? {}).filter(
+        ([id, r]) => !Object.hasOwn(base?.rounds ?? {}, id) && r.chars.includes(char),
+      )
+    const totals = (rows) => {
+      let hits = prior?.hits ?? 0,
+        misses = prior?.misses ?? 0
+      for (const [, r] of rows) {
+        if (r.wrong.includes(char)) misses++
+        else hits++
+      }
+      return { hits, misses }
+    }
+    const a = fresh(local),
+      b = fresh(remote)
+    for (const [rows, card] of [
+      [a, left],
+      [b, right],
+    ]) {
+      const { hits, misses } = totals(rows)
+      if (card.hits !== hits || card.misses !== misses) throw Error('Overlapping review history')
+    }
+    const rounds = new Map([...a, ...b])
+    if (a.length === rounds.size && b.length === rounds.size) return pick(prior, left, right)
+    if (a.length === rounds.size) return left
+    if (b.length === rounds.size) return right
+    // Day-level timestamps cannot order two attempts on the same day. Never
+    // extend a streak or postpone a review based on an uncertain ordering.
+    const last = left.last > right.last ? left.last : right.last
+    const due = left.due < right.due ? left.due : right.due
+    return {
+      ...totals(rounds),
+      streak: Math.min(left.streak, right.streak),
+      last,
+      due: due < last ? last : due,
+    }
+  })
+}
+
 function mergeBook(base, local, remote) {
   if (!local || !remote) return pick(base, local, remote)
   // Browsing on another device must not block notes or move an active
@@ -37,8 +81,10 @@ function mergeBook(base, local, remote) {
       l = local[key],
       r = remote[key]
     if (key === 'bookmarks' || key === 'tasks') out[key] = entries(b, l, r)
+    else if (key === 'rounds') out.rounds = recentRounds(entries(b, l, r))
+    else if (key === 'review') out.review = mergeReview(base, local, remote)
     else if (key === 'page' && l !== undefined && l !== b) out.page = l
-    else if (key === 'page' || key === 'start') {
+    else if (key === 'page' || key === 'start' || key === 'session') {
       const value = pick(b, l, r)
       if (value !== undefined) out[key] = value
     } else throw Error('Invalid course book field')

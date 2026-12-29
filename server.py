@@ -188,6 +188,8 @@ class StateStore:
                 for book in books.values():
                     if isinstance(book, dict):
                         book.update(tasks={}, page=1)
+                        for key in ("review", "rounds", "session"):
+                            book.pop(key, None)
             for field in ("tests", "skillHistory", "issues", "readingDays", "resume", "guided"):
                 snapshot.pop(field, None)
             snapshot.update(log=[], reviews={}, daily=None, totals={})
