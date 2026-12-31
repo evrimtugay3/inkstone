@@ -136,7 +136,7 @@ export function UnitMastery({ initial }: { initial?: string }) {
           </p>
           <p>
             {level
-              ? 'SIN 107 combines vocabulary, sentence gaps, building and translation. Assisted translations do not change your score.'
+              ? 'SIN 107 combines vocabulary, sentence gaps, building and translation. Assisted and excluded translations do not change your score.'
               : 'SIN 123 measures workbook and exam recall. Handwriting is tracked separately.'}{' '}
             Reading and task checkmarks never affect mastery.
           </p>

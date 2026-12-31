@@ -142,9 +142,13 @@ function glossScore(english, query, at) {
   return at === 0 ? 142 : 112
 }
 
-function lookup(db, text, limit) {
+function byRelevance(a, b) {
+  return b.score - a.score || a.row.d.length - b.row.d.length
+}
+
+function lookup(db, text, limit, separate = false) {
   const direct = db.words.get(text) || []
-  if (direct.length >= limit) return direct.slice(0, limit).map(entry)
+  if (!separate && direct.length >= limit) return direct.slice(0, limit).map(entry)
   const candidates = []
   if (han.test(text)) {
     for (const row of db.rows) {
@@ -155,6 +159,10 @@ function lookup(db, text, limit) {
       }
     }
   } else {
+    // The translator needs both lists before truncation. A short spelling
+    // can easily have more than a page of homophones or English glosses.
+    const englishMatches = []
+    const readings = []
     // Build the additional indexes only when someone first searches Latin text.
     db.keys ??= db.rows.map(({ p }) => plain(compact(p)))
     db.glosses ??= db.rows.map(({ d }) => d.toLowerCase())
@@ -172,28 +180,60 @@ function lookup(db, text, limit) {
       const row = db.rows[i]
       const syllables = db.keys[i]
       const english = db.glosses[i]
-      let score = 0
+      let sound = 0
       if (key && syllables.startsWith(key)) {
         const exact = syllables === key
-        if (!specifiesTone) score = exact ? 184 : 86
+        if (!specifiesTone) sound = exact ? 184 : 86
         else {
           const reading = compact(numbers ? row.p : marked(row.p))
-          if (reading === tone) score = 230
+          if (reading === tone) sound = 230
           // Some syllabus readings keep a full tone where the dictionary
           // gives a neutral syllable (e.g. xuéshēng / xué sheng).
-          else if (exact && db.priority.get(row.h) === toneMarks && row.p.includes('5')) score = 218
-          else if (reading.startsWith(tone)) score = 120
+          else if (exact && db.priority.get(row.h) === toneMarks && row.p.includes('5')) sound = 218
+          else if (reading.startsWith(tone)) sound = 120
         }
-        if (exact && score && syllableCount > 1) {
-          score += row.p.split(' ').length === syllableCount ? 25 : -25
+        if (exact && sound && syllableCount > 1) {
+          sound += row.p.split(' ').length === syllableCount ? 25 : -25
         }
       }
       const at = english.indexOf(query)
-      if (at >= 0) score = Math.max(score, glossScore(english, query, at))
-      if (score) candidates.push({ row, score: score + row.rank - Math.min(row.h.length, 10) })
+      let meaning = at >= 0 ? glossScore(english, query, at) : 0
+      // The first sense of 上海 is "Shanghai municipality ...". A complete
+      // romanized place name is stronger evidence than a toneless homophone.
+      if (
+        meaning &&
+        query.length >= 3 &&
+        syllables === query &&
+        /^[A-Z]/.test(row.p) &&
+        (at === 0 || english[at - 1] === '/') &&
+        !/[a-z]/.test(english[at + query.length] || '')
+      )
+        meaning = 210
+      if (!sound && !meaning) continue
+      const weight = row.rank - Math.min(row.h.length, 10)
+      if (separate) {
+        if (meaning && !specifiesTone)
+          englishMatches.push({ row, score: meaning + weight, exact: meaning >= 176 })
+        if (sound && syllables === key) readings.push({ row, score: sound + weight })
+      } else candidates.push({ row, score: Math.max(sound, meaning) + weight })
+    }
+    if (separate) {
+      const top = (list) =>
+        list
+          .sort(byRelevance)
+          .slice(0, limit)
+          .map(({ row }) => entry(row))
+      const en = top(englishMatches)
+      const zh = top(readings)
+      return {
+        en,
+        zh,
+        exactEnglish: !!englishMatches[0]?.exact,
+        preferEnglish: !zh.length || (englishMatches[0]?.score ?? 0) >= readings[0].score,
+      }
     }
   }
-  candidates.sort((a, b) => b.score - a.score || a.row.d.length - b.row.d.length)
+  candidates.sort(byRelevance)
   return direct.concat(candidates.slice(0, limit - direct.length).map((x) => x.row)).map(entry)
 }
 
@@ -244,6 +284,7 @@ export async function run({ type, text, limit, preferred = [] }) {
     throw error
   })
   const db = await ready
+  if (type === 'latin') return lookup(db, text, limit, true)
   if (type === 'lookup') return lookup(db, text, limit)
   return segment(db, text)
 }

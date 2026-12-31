@@ -11,6 +11,7 @@ import {
 } from '../public/classes.js'
 import { state, save, deck } from '../public/study.js'
 import { wordKey } from '../public/levels.js'
+import { courseFolders } from '../public/course-folders.js'
 import { toast } from '../public/ui.js'
 
 export type Folder = ClassFolder
@@ -18,7 +19,7 @@ export type Exam = ClassExam
 export const hub = '#notebook/classes'
 export const folderPath = (id: string) => hub + '/' + id
 export const examPath = (id: string) => hub + '/exam/' + id
-export const folders = (): Record<string, Folder> => state.classFolders ?? {}
+export const folders = (): Record<string, Folder> => courseFolders(state.classFolders ?? {})
 export const exams = (): Record<string, Exam> => state.classExams ?? {}
 export const upcoming = (today: string) =>
   Object.entries(exams())

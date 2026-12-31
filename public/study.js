@@ -1,4 +1,5 @@
 import { appendAttempts } from './skill-history.js'
+import { courseDays } from './course-activity.js'
 import { catalog } from './glossary.js'
 import { hasRecording } from './audio.js'
 import { buildPlan } from './adaptive.js'
@@ -100,12 +101,28 @@ function addActivity(totals, row) {
   entry.seconds += row.seconds || 0
   if (row.right) entry.right++
 }
-export function activityTotals() {
+// The practice log and its cumulative totals are a pair for sync and backup.
+// Merge course scores into a read-only report, never into the saved log.
+function practiceTotals() {
   if (state.totals) return state.totals
   const totals = {}
   for (const row of state.log) addActivity(totals, row)
   return totals
 }
+export function activityTotals() {
+  const totals = { ...practiceTotals() }
+  for (const [date, courses] of Object.entries(courseDays(state.courseBooks))) {
+    const day = { ...(totals[date] ?? { attempts: 0, right: 0, seconds: 0 }) }
+    for (const [n, r, s] of Object.values(courses)) {
+      day.attempts += n
+      day.right += r
+      day.seconds += s
+    }
+    totals[date] = day
+  }
+  return totals
+}
+export const answerSeconds = (seconds) => Math.min(300, Math.max(0, Math.round(seconds)))
 /** @param {string=} direction */
 export function record(
   kind,
@@ -139,9 +156,9 @@ export function record(
     id,
     right,
     answer,
-    seconds: Math.min(300, Math.max(0, Math.round(seconds))),
+    seconds: answerSeconds(seconds),
   }
-  state.totals = activityTotals()
+  state.totals = practiceTotals()
   addActivity(state.totals, row)
   state.issues ??= fromLog(state.log)
   trackIssue(state.issues, row)

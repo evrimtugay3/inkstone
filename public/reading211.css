@@ -406,6 +406,16 @@
 .rp-chat .rp-reply .rp-speaker {
   color: var(--pine);
 }
+.passage .reading-turn {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.passage .reading-turn strong {
+  font-size: 14px;
+  color: var(--pine);
+}
 .rp-chat .line-number {
   flex-shrink: 0;
 }

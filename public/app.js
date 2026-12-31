@@ -1,6 +1,7 @@
 import { validGuided } from './guided.js'
 import { skillSummary, activeDayCount } from './learning.js'
 import { skillDays, validHistory } from './skill-history.js'
+import { courseLabels } from './course-activity.js'
 import { validQuickAccess } from './home.js'
 import { validResume } from './resume.js'
 import { validMemory, moveWord } from './memory.js'
@@ -185,7 +186,7 @@ function activity() {
   const totals = activityTotals()
   const history = skillDays(state)
   const today = state.log.filter((r) => r.date === key)
-  const scores = skills
+  const scores = [...skills, ...Object.values(courseLabels).filter((k) => history[key]?.[k])]
     .map((k) => {
       const row = skillSummary(history, [{ key }], k)
       return (
@@ -348,7 +349,7 @@ function activity() {
 function about() {
   modal(
     'About Inkstone',
-    `<div class="stack left about"><h2>Inkstone 2.16.5</h2>
+    `<div class="stack left about"><h2>Inkstone 2.16.6</h2>
     <p>Practice tests follow the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 sample format</a>. Inkstone supplies its own questions, illustrations and practice scores. Exam playback uses full recordings when available and word clips for remaining lines. Listening sets use complete spoken lines.</p>
     <p>Dictionary entries from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noreferrer">CC-CEDICT contributors via MDBG</a> · <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">CC BY-SA 4.0 and credits</a>.</p>
     <p>Independent Mandarin study. The Library includes original readings and licensed editions. Open a book’s credits for its source and terms. HSK tags use the <a href="https://www.chinesetest.cn/hsk" target="_blank" rel="noreferrer">HSK 3.0 syllabus</a> with the complete Level 1 and Level 2 lists. The legacy list uses HSK 2.0.</p>

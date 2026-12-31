@@ -10,6 +10,7 @@ import { canWrite } from '../public/ink.js'
 import { start } from '../public/sessions.js'
 import { prepareImport } from '../public/classes.js'
 import { wordKey } from '../public/levels.js'
+import { writingKey } from '../public/course-folders.js'
 import { toast } from '../public/ui.js'
 import { units, characterIndex, type TextbookUnit } from '../public/sin123.js'
 import {
@@ -99,7 +100,7 @@ export function StudyDates({ close }: { close: () => void }) {
 
 function createWeek(u: TextbookUnit) {
   const id = crypto.randomUUID()
-  const keys = [...u.chars]
+  const keys = [...u.chars].map(writingKey)
   const known = new Set<string>(deck().map(wordKey))
   const additions = keys
     .filter((c) => !known.has(c))
@@ -135,7 +136,7 @@ function createWeek(u: TextbookUnit) {
 function Rehearsal({ u }: { u: TextbookUnit }) {
   const known = new Map<string, Word>(deck().map((w: Word) => [wordKey(w), w]))
   const letters = [...u.chars]
-  const pool = letters.map((c) => known.get(c)).filter((x): x is Word => !!x)
+  const pool = letters.map((c) => known.get(writingKey(c))).filter((x): x is Word => !!x)
   const ink = letters.filter(canWrite)
   const existing = Object.entries(folders()).find(
     ([, f]) => f.course === 'SIN 123' && f.unit === unitLabel(u.id) && f.book === bookTitle,

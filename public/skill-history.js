@@ -1,3 +1,5 @@
+import { courseDays } from './course-activity.js'
+
 // Only rows outside the detailed log belong here. A bucket contains counts
 // and seconds, never answers, handwriting, personal words or exercise IDs.
 /** @typedef {Record<string,Record<string,[number,number,number]>>} SkillHistory */
@@ -33,9 +35,13 @@ export function appendAttempts(notebook, added) {
 
 // Include older notebooks on first view without writing on page load.
 /** @returns {SkillHistory} */
-export function skillDays({ log, skillHistory }) {
+export function skillDays({ log, skillHistory, courseBooks }) {
   const all = structuredClone(skillHistory ?? {})
   for (const row of log) countAttempt(all, row)
+  // Courses are report-only groups. Keep the stored archive and the list
+  // of allowed HSK exercises independent of course practice.
+  for (const [date, groups] of Object.entries(courseDays(courseBooks)))
+    Object.assign((all[date] ??= {}), groups)
   return all
 }
 

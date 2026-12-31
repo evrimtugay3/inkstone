@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { Icon, Save, Sound } from './components'
 import { PathWriting, PathSpeaking } from './path-skills'
+import { useElapsed } from './elapsed'
 import { play, stopAudio } from '../public/audio.js'
 import { state, save, record, preferences, day } from '../public/study.js'
 import { grammarById, grammarQuestions } from '../public/grammar-bank.js'
@@ -715,30 +716,6 @@ function SpeakingPractice({
   )
 }
 
-function useElapsed(index: number) {
-  const elapsed = useRef(0),
-    start = useRef(0)
-  useEffect(() => {
-    elapsed.current = 0
-    const dialog = document.querySelector('dialog')
-    const update = () => {
-      const now = performance.now()
-      if (start.current) elapsed.current += now - start.current
-      start.current = document.hidden || dialog?.open ? 0 : now
-    }
-    update()
-    document.addEventListener('visibilitychange', update)
-    dialog?.addEventListener('toggle', update)
-    return () => {
-      start.current = 0
-      stopAudio()
-      document.removeEventListener('visibilitychange', update)
-      dialog?.removeEventListener('toggle', update)
-    }
-  }, [index])
-  return () => (elapsed.current + (start.current ? performance.now() - start.current : 0)) / 1000
-}
-
 function Lesson({ page }: { page: PathPage }) {
   const [initial] = useState(() => freshRun(page, state))
   const [feedback, reveal] = useState<Run>()
@@ -750,7 +727,7 @@ function Lesson({ page }: { page: PathPage }) {
   const index = run.answers.length - Number(show)
   const task = plan[index],
     complete = !task
-  const elapsed = useElapsed(index)
+  const elapsed = useElapsed(index, stopAudio)
   const more = useRef<HTMLButtonElement>(null)
   const advance = () => {
     reveal(undefined)

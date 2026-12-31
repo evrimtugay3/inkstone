@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import { day, state, preferences, normalize, deck } from '../public/study.js'
 import { levels, wordKey } from '../public/levels.js'
 import { readingSummary, eligibleTime } from '../public/reading-log.js'
@@ -8,6 +8,7 @@ import { readings } from '../public/readings.js'
 import { start } from '../public/sessions.js'
 import { Icon, Heading, type Word } from './components'
 import type { Story } from './books'
+import { idleTimer, pauseTimer, runTimer, type ReadingTimer, type Stopwatch } from './reading-session'
 
 const activity = '#library/activity'
 const summary = () => readingSummary(state.readingDays, day())
@@ -262,49 +263,35 @@ export function Warmup({
 const timeString = (ms: number) =>
   Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0')
 // An explicit stopwatch keeps browsing, previews and background tabs out of pace samples.
-export function useReadingTimer(page: Story, chars: number, stop: () => void) {
-  const running = useRef<number | null>(null),
-    elapsed = useRef(0)
-  const [mode, setMode] = useState<'idle' | 'running' | 'paused' | 'done'>('idle')
-  const [ms, show] = useState(0)
-  const [notice, notify] = useState('')
-  const current = () =>
-    Math.round(
-      elapsed.current + (running.current === null ? 0 : performance.now() - running.current),
-    )
+export function useReadingTimer(page: Story, chars: number, stop: () => void, saved?: ReadingTimer) {
+  const [timer, setTimer] = useState<Stopwatch>(saved ?? idleTimer)
+  const { mode, notice } = timer
+  const [ms, show] = useState(timer.elapsed)
+  const snapshot = () => pauseTimer(timer, performance.now())
   function pause() {
-    if (running.current === null) return
-    elapsed.current = current()
-    running.current = null
-    show(elapsed.current)
-    setMode('paused')
+    const paused = snapshot()
+    show(paused.elapsed)
+    setTimer(paused)
   }
   function run() {
     stop()
     if (mode !== 'paused') {
-      elapsed.current = 0
       show(0)
       document.querySelector('.folio section')?.scrollIntoView({ block: 'start' })
     }
-    notify('')
-    running.current = performance.now()
-    setMode('running')
+    setTimer(runTimer(timer, performance.now()))
   }
   function reset() {
-    running.current = null
-    elapsed.current = 0
-    setMode('idle')
-    notify('')
+    setTimer(idleTimer)
     show(0)
   }
   useEffect(() => {
     if (mode !== 'running') return
     const tick = () => {
-      show(current())
-      if (current() >= 10800000) {
-        pause()
-        notify('Time limit reached. Reset to try again.')
-      }
+      const paused = snapshot()
+      show(paused.elapsed)
+      if (paused.elapsed >= 10800000)
+        setTimer({ ...paused, notice: 'Time limit reached. Reset to try again.' })
     }
     const handle = () => {
       if (document.hidden || document.querySelector('dialog[open]')) pause()
@@ -321,24 +308,20 @@ export function useReadingTimer(page: Story, chars: number, stop: () => void) {
       document.removeEventListener('visibilitychange', handle)
       window.removeEventListener('pagehide', pause)
     }
-  }, [mode])
+  }, [timer])
   const active = mode === 'paused' || mode === 'running'
   function finish() {
-    const total = current()
-    running.current = null
+    const total = snapshot().elapsed
     const eligible = eligibleTime(page.id, total)
     completeReading(page, eligible ? total : 0)
-    setMode('done')
-    show(total)
-    notify(
-      eligible
-        ? Math.round((chars * 60000) / total) + ' chars/min · ' + timeString(total)
-        : total > 10800000
-          ? 'Reading saved. Timer exceeded three hours.'
-          : 'Reading saved. Read the full text for at least ' +
-            Math.max(5, Math.ceil(chars / 10)) +
-            ' seconds to record a pace.',
-    )
+    const message = eligible
+      ? Math.round((chars * 60000) / total) + ' chars/min · ' + timeString(total)
+      : total > 10800000
+        ? 'Reading saved. Timer exceeded three hours.'
+        : 'Reading saved. Read the full text for at least ' +
+          Math.max(5, Math.ceil(chars / 10)) +
+          ' seconds to record a pace.'
+    setTimer({ mode: 'done', elapsed: total, notice: message })
   }
   const control = active ? (
     <div className="rp-watch">
@@ -356,5 +339,5 @@ export function useReadingTimer(page: Story, chars: number, stop: () => void) {
       {mode === 'done' ? 'Time again' : 'Time reading'}
     </button>
   )
-  return { active, pause, reset, finish, control, notice }
+  return { active, pause, reset, finish, control, notice, snapshot }
 }

@@ -6,6 +6,14 @@ Inkstone is a private Mandarin study app with a separate notebook for each learn
 
 See the [study planner](docs/planner.png), [HSK 2 course](docs/level2.png), [practice tests](docs/hsk1-tests.png), [listening exercise](docs/listening.png), [reading library](docs/library-211.png) and [sentence breakdown](docs/translate.png).
 
+## Course progress and exam priorities in Inkstone 2.16.6
+
+- **[Today during exam week](docs/exam-week-2166.png)** and **Study dashboard** share the same class priority. A running timed final comes first, followed by the earliest unfinished exam preparation. When a scheduled exam starts, the next one takes priority. Daily HSK practice is still available. The weekly view separates course tasks and exam preparation.
+- **Progress** includes scored SIN 107 and SIN 123 work in study days, streaks, time, activity and skill trends. Mock grades count on submission. Assisted translations, excluded answers and unanswered timed questions are omitted. Older profiles retain their existing history. Reports can recover stored rounds and the last dated grade per translation or sentence-building prompt. Earlier attempts and unrecorded time cannot be reconstructed.
+- **Textbook vocabulary** keeps distinct readings and meanings when opening a card, playing audio or adding lessons to My classes. Existing generated word lists are matched on read. Hand-picked lists and review histories are preserved.
+- **Translate** recognizes all 150 SIN 107 model pairs in both directions, including their lesson references and word breakdowns. Use Auto, English or Chinese / pinyin to disambiguate searches. In Translation practice, choose **Exclude from score** after an unmatched typed answer to leave it ungraded.
+- **Library** restores the active line, reading options and paused timer when returning from Explore in the same tab. Message comprehension questions and explanations retain speaker names.
+
 ## Study dashboard in Inkstone 2.16.5
 
 Open **Today → [Study dashboard](docs/study-dashboard.png)** or **Notebook → My classes → Study dashboard**. The dashboard brings both textbook schedules together. Resume a timed paper or paused practice, check upcoming exams, review due items and complete daily tasks. Choose a date to browse your week. The screenshot shows sample dates and progress.

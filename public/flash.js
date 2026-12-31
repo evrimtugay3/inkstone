@@ -14,6 +14,7 @@ import {
   save,
 } from './study.js'
 import { levels, legacy, wordKey, isSense } from './levels.js'
+import { isCourseHomograph } from './course-words.js'
 import { translatePhrase } from './phrases.js'
 import { hasRecording, play } from './audio.js'
 import { exampleAudio, btn, modal, esc, star, zh, sound, icon, dialog, toast, $ } from './ui.js'
@@ -324,7 +325,7 @@ export function flash(word, mode = 'read', screen, result, advance) {
       ' character' +
       (h.length === 1 ? '' : 's') +
       (levels[key] ? ' · HSK ' + levels[key] : '')
-    : (isSense(h) || h === '只') && word.pos
+    : (isSense(h) || h === '只' || isCourseHomograph(h)) && word.pos
       ? ' · ' + esc(word.pos)
       : ''
   const large = (label) => '<div class="translation">' + esc(label) + '</div>'

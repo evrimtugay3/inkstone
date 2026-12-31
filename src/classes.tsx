@@ -801,7 +801,13 @@ function FolderPage({ id, f, page }: { id: string; f: Folder; page: string }) {
   }
   function add(keys: string[], extra: ImportedWord[]) {
     try {
-      const patch = prepareImport(state, id, keys, extra, new Set(deck().map(wordKey)))
+      const patch = prepareImport(
+        { ...state, classFolders: folders() },
+        id,
+        keys,
+        extra,
+        new Set(deck().map(wordKey)),
+      )
       if (commit(patch)) {
         cancel()
         toast(wordCount(keys.length) + ' added to ' + f.title)

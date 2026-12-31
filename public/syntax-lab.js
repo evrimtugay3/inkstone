@@ -1,5 +1,6 @@
 import { lessons } from './sin107.js'
 import { shuffled } from './sin-study.js'
+import { courseGrade } from './course-activity.js'
 
 // In course order, each row supplies hand-selected phrase boundaries followed
 // by other accepted translations. Keep the workbook as the source of prompts,
@@ -11,7 +12,7 @@ const readings = [
     '王先生 您 好|您好王先生',
     '小李 小王 你们 好|小王小李你们好|你们好小李小王|你们好小王小李|小李和小王你们好|小王和小李你们好',
     '小王 对 不 起|对不起小王|小王很抱歉|很抱歉小王',
-    '对不起 没 关系|对不起没事|对不起没事儿|不好意思没关系',
+    '对不起 没 关系|对不起没事|对不起没事儿|不好意思没关系|对不起不要紧|不好意思不要紧',
   ],
   [
     '王老师 谢谢 您|谢谢您王老师|王老师谢谢你|谢谢你王老师|王老师谢谢|谢谢王老师',
@@ -272,4 +273,34 @@ export function gradeLab(old, correct, assisted, today) {
     streak: correct ? (old?.streak || 0) + 1 : 0,
     last: today,
   }
+}
+
+// Only the current prompt can be excluded. Retain the two changed records
+// in memory so exclusion can restore them without touching other sessions.
+/** @param {import('./classes.js').StandardBook} book */
+export function labAttempt(book, id, key, correct, guided, date, seconds) {
+  if (guided) return null
+  const previous = book.lab?.[key]
+  const before = book.activity?.[id]
+  const score = gradeLab(previous, correct, false, date)
+  const activity = courseGrade(book, id, date, Number(correct), seconds)
+  const patch = { lab: { ...book.lab, [key]: score }, activity }
+  /** @param {import('./classes.js').StandardBook} current */
+  function exclude(current) {
+    if (
+      correct ||
+      !key.startsWith('translate-') ||
+      JSON.stringify(current.lab?.[key]) !== JSON.stringify(score) ||
+      JSON.stringify(current.activity?.[id]) !== JSON.stringify(activity[id])
+    )
+      return null
+    const lab = { ...current.lab }
+    const restored = { ...current.activity }
+    if (previous) lab[key] = previous
+    else delete lab[key]
+    if (before) restored[id] = before
+    else delete restored[id]
+    return { lab, activity: restored }
+  }
+  return { patch, exclude }
 }

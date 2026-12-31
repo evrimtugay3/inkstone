@@ -1,6 +1,7 @@
 import { words } from './lessons.js'
 import { editions, extraVocabulary, onlyAdverb } from './editions.js'
 import { wordKey } from './levels.js'
+import { courseWords } from './course-words.js'
 
 // Keep the syllabus decks unchanged. Shared words use the same stable card
 // across editions, class notes, flashcards and difficulty estimates.
@@ -51,7 +52,7 @@ for (const { id, title, lines } of editions)
       Object.assign(entry, { example, examplePy: py, translation: en })
     }
   }
-export const catalog = [...entries.values()].map((w) =>
+export const catalog = [...entries.values(), ...courseWords].map((w) =>
   additionalUsage[w.hanzi]
     ? { ...w, usage: [w.usage, additionalUsage[w.hanzi]].filter(Boolean).join(' ') }
     : w,

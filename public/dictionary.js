@@ -64,6 +64,17 @@ export async function lookup(query, limit = 20) {
 }
 
 /**
+ * Distinguish English glosses from exact pinyin readings in one dictionary scan.
+ * @param {string} text
+ * @returns {Promise<{en:Entry[], zh:Entry[], exactEnglish:boolean, preferEnglish:boolean}>}
+ */
+export async function lookupLatin(text) {
+  if (!text.trim() || /\p{Script=Han}/u.test(text))
+    return { en: [], zh: [], exactEnglish: false, preferEnglish: true }
+  return request({ type: 'latin', text: text.trim().normalize('NFC'), limit: 12 })
+}
+
+/**
  * Preserve every character. Unrecognized spans have no dictionary entries.
  * @param {string} text
  * @returns {Promise<{text:string,entries:Entry[]}[]>}

@@ -1,6 +1,8 @@
 import { ReadingActivity, useReadingTimer, Warmup } from './reading-tools'
+import { clearReadingSession, readingSession, rememberReading } from './reading-session'
+import { currentNotebook } from '../public/sync.js'
 import { wordKey } from '../public/levels.js'
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useLayoutEffect, useRef } from 'react'
 import { Icon, Glyph } from './components'
 import { completeReading, shelfItem, updateStory, readingChecks } from '../public/collection.js'
 
@@ -45,21 +47,23 @@ export function Reader({ id }: { id: string }) {
 function Pages({ page, target }: { page: Story; target?: number }) {
   const { id, title, lines, level, genre } = page
   const { list, fresh, minutes, count, percent, reviewed, chars } = statsFor(page)
+  const [saved] = useState(() => readingSession(currentNotebook(), id))
+  const returning = saved && (target === undefined || target === saved.target) ? saved : undefined
   const hasPictures = !!lines[0].image
-  const [pictures, togglePictures] = useState(hasPictures)
-  const [showAllWords, setAllWords] = useState(false)
-  const [narration, setNarration] = useState(!!lines[0].audio)
+  const [pictures, togglePictures] = useState(saved?.pictures ?? hasPictures)
+  const [showAllWords, setAllWords] = useState(saved?.showAllWords ?? false)
+  const [narration, setNarration] = useState(saved?.narration ?? !!lines[0].audio)
   const group = sequenceFor(id)
   const part = group?.ids.indexOf(id)
 
   const item = shelfItem(id)
-  const [pin, setPin] = useState(false)
-  const [en, setEn] = useState(false)
-  const [parallel, setParallel] = useState(false)
-  const timer = useReadingTimer(page, chars, stop)
-  const [large, setLarge] = useState(false)
-  const [slow, setSlow] = useState(false)
-  const [shown, setShown] = useState<number[]>([])
+  const [pin, setPin] = useState(saved?.pin ?? false)
+  const [en, setEn] = useState(saved?.en ?? false)
+  const [parallel, setParallel] = useState(saved?.parallel ?? false)
+  const timer = useReadingTimer(page, chars, stop, saved?.timer)
+  const [large, setLarge] = useState(saved?.large ?? false)
+  const [slow, setSlow] = useState(saved?.slow ?? false)
+  const [shown, setShown] = useState<number[]>(saved?.shown ?? [])
   const [speaking, setSpeaking] = useState('')
   const sequence = useRef(0)
   const nodes = useRef<(HTMLElement | null)[]>([])
@@ -71,8 +75,15 @@ function Pages({ page, target }: { page: Story; target?: number }) {
         block: node.offsetHeight > window.innerHeight * 0.7 ? 'start' : 'center',
       })
   }
-  useEffect(() => {
-    if (target !== undefined && lines[target]) jump(target)
+  useLayoutEffect(() => {
+    if (saved) clearReadingSession(id, saved)
+    if (returning) {
+      const { line, offset } = returning
+      const node = nodes.current[line]
+      if (node && offset !== undefined && offset < window.innerHeight && offset > -node.offsetHeight)
+        window.scrollBy(0, node.getBoundingClientRect().top - offset)
+      else jump(line)
+    } else if (target !== undefined && lines[target]) jump(target)
     else if (item.recent && !item.finished && item.place > 0) jump(item.place)
     return () => {
       sequence.current++
@@ -86,6 +97,26 @@ function Pages({ page, target }: { page: Story; target?: number }) {
   }
   function mark(i: number, finished = false) {
     updateStory(id, { place: i, finished: finished || item.finished, recent: Date.now() })
+  }
+  function explore(line: number, text: string) {
+    stop()
+    rememberReading(currentNotebook(), id, {
+      line,
+      target,
+      offset: nodes.current[line]?.getBoundingClientRect().top,
+      pin,
+      en,
+      parallel,
+      large,
+      slow,
+      narration,
+      pictures,
+      showAllWords,
+      shown,
+      timer: timer.snapshot(),
+    })
+    mark(line)
+    analyze(text)
   }
   async function listen(i: number, rest: boolean) {
     stop()
@@ -308,7 +339,7 @@ function Pages({ page, target }: { page: Story; target?: number }) {
           const visible = en || shown.includes(i)
           const current = speaking
             ? speaking.startsWith(i + '-')
-            : item.recent && !item.finished && item.place === i
+            : item.recent && (!item.finished || returning?.line === i) && item.place === i
           return (
             <section
               key={i}
@@ -316,7 +347,7 @@ function Pages({ page, target }: { page: Story; target?: number }) {
                 nodes.current[i] = el
               }}
               className={
-                (current ? 'here ' : target === i ? 'referenced ' : '') +
+                (current ? 'here ' : !returning && target === i ? 'referenced ' : '') +
                 (pictures && image ? 'with-art' : '') +
                 (speaker && speaker !== lines[0].speaker ? ' rp-reply' : '')
               }
@@ -384,13 +415,7 @@ function Pages({ page, target }: { page: Story; target?: number }) {
                       {visible ? 'Hide' : 'Meaning'}
                     </button>
                   )}
-                  <button
-                    className="text"
-                    onClick={() => {
-                      mark(i)
-                      analyze(text)
-                    }}
-                  >
+                  <button className="text" onClick={() => explore(i, text)}>
                     <Icon name="Languages" size={16} />
                     Explore
                   </button>

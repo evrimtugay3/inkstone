@@ -1,4 +1,5 @@
 import { compareExams } from './classes.js'
+import { examPlan } from './class-plan.js'
 import {
   lessons,
   path107,
@@ -22,7 +23,7 @@ export const mondayOf = (date) =>
 /** @typedef {import('./classes.js').CourseBooks} Books */
 /** @typedef {import('./classes.js').ClassExam} Exam */
 /** @typedef {import('./classes.js').LabResult & {due?:string}} Score */
-/** @typedef {{date:string,course:string,kind:string,title:string,detail:string,href:string,task?:string,done?:boolean}} Event */
+/** @typedef {{date:string,course:string,kind:string,title:string,detail:string,href:string,task?:string,done?:boolean,exam?:Exam,examId?:string}} Event */
 
 // Two unaided recalls fill an item's two marks. Unseen items and misses
 // remain in the denominator. Reading checkboxes never award mastery.
@@ -103,11 +104,20 @@ export function masteryRows({ sin107 = {}, sin123 = {} }, today) {
   ]
 }
 
-/** @param {Books} books @param {Record<string,Exam>} exams @param {string} today */
-export function studyAgenda({ sin107 = {}, sin123 = {} }, exams, today) {
+/** @param {Books} books @param {Record<string,Exam>} exams @param {string} today
+ * @param {{folders:Parameters<typeof examPlan>[1],notebook:Parameters<typeof examPlan>[2]}} [context] */
+export function studyAgenda({ sin107 = {}, sin123 = {} }, exams, today, context) {
   /** @type {Event[]} */
   const events = []
   const upcoming = Object.entries(exams).sort((a, b) => compareExams(a[1], b[1]))
+  const practiced = new Map()
+  if (context && upcoming.some(([, e]) => !e.units && e.date >= today)) {
+    for (const r of context.notebook.log) {
+      if (r.kind !== 'Words' && r.kind !== 'Dictation') continue
+      if (!practiced.has(r.date)) practiced.set(r.date, new Set())
+      practiced.get(r.date).add(r.id)
+    }
+  }
   for (const [id, e] of upcoming) {
     const href = '#notebook/classes/exam/' + id
     events.push({
@@ -118,14 +128,29 @@ export function studyAgenda({ sin107 = {}, sin123 = {} }, exams, today) {
       detail: e.time || 'Time not set',
       href,
     })
-    if (!e.units) continue
+    const prep = { kind: 'prep', exam: e, examId: id, course: e.course }
+    if (!e.units) {
+      if (!context || e.date < today) continue
+      const plan = examPlan(e, context.folders, context.notebook, today)
+      for (const slot of plan.days) {
+        events.push({
+          ...prep,
+          href,
+          date: slot.date,
+          title: slot.title,
+          detail: e.title,
+          done:
+            slot.keys.length > 0 && slot.keys.every((key) => practiced.get(slot.date)?.has(key)),
+        })
+      }
+      continue
+    }
     if (e.course === 'SIN 107') {
       for (const s of slots107(e)) {
         const done = practicedSlot(sin107.rounds, id, s)
         events.push({
           date: s.date,
-          course: e.course,
-          kind: 'prep',
+          ...prep,
           title: s.title,
           detail: e.title,
           href: href + '/' + s.date,
@@ -136,8 +161,7 @@ export function studyAgenda({ sin107 = {}, sin123 = {} }, exams, today) {
       for (const s of timetable({ ...e, id }, sin123)) {
         events.push({
           date: s.date,
-          course: e.course,
-          kind: 'prep',
+          ...prep,
           title: s.title,
           detail: e.title + ' · ' + s.done + '/' + s.total + ' practiced',
           href: href + '/' + s.date,
@@ -186,6 +210,8 @@ export function studyAgenda({ sin107 = {}, sin123 = {} }, exams, today) {
         date: today,
         course,
         kind: 'session',
+        examId: s.exam,
+        exam: s.exam && exams[s.exam]?.course === course ? exams[s.exam] : undefined,
         title: modeNames[s.mode],
         detail:
           (syntax ? scope107 : scopeName)(s.units) +
@@ -225,12 +251,24 @@ export function studyAgenda({ sin107 = {}, sin123 = {} }, exams, today) {
 }
 
 /** @param {Books} books @param {string} today @param {Event[]} events @param {ReturnType<typeof masteryRows>} rows */
-export function dailyStudy(books, today, events, rows) {
+export function dailyStudy(books, today, events, rows, localTime = '') {
   const current = events.filter((e) => e.date === today)
   const missed = events.filter((e) => e.kind === 'task' && e.date < today && !e.done)
-  const pending = current.filter((e) => !e.done)
-  const priority = ['timer', 'session', 'prep', 'review', 'task']
-  const focus = priority.map((kind) => pending.find((e) => e.kind === kind)).find(Boolean)
+  const pending = current.filter(
+    (e) =>
+      !e.done &&
+      (!e.exam ||
+        e.exam.date > today ||
+        (e.exam.date === today && (!e.exam.time || e.exam.time > localTime))),
+  )
+  // Preserve a running timer. After that, use the first unfinished slot in
+  // date/time order and resume its own draft rather than starting over.
+  const first = (kind) => pending.find((e) => e.kind === kind)
+  const prep = first('prep')
+  const draft =
+    prep?.examId && pending.find((e) => e.kind === 'session' && e.examId === prep.examId)
+  const focus =
+    first('timer') || draft || prep || first('session') || first('review') || first('task')
   const weak = rows
     .flatMap((row) => row.parts.slice(2).map((p) => ({ ...p, row })))
     .filter((p) => p.missed > 0)
@@ -268,6 +306,16 @@ export function dailyStudy(books, today, events, rows) {
     },
   ].map((s) => ({ ...s, date: today, kind: 'suggestion' }))
   const suggest = books.sin107?.start && !books.sin123?.start ? suggestions[1] : suggestions[0]
+  /** @type {Event} */
   const next = focus || repair || missed[0] || suggest
-  return { current, missed, next, suggestions }
+  // A suggestion for an unconfigured book must not displace the daily HSK plan.
+  const featured = next.kind === 'suggestion' ? undefined : next
+  return { current, missed, next, suggestions, featured, pending }
+}
+
+/** @param {Exam} exam @param {string} today */
+export function examCountdown(exam, today) {
+  const days = (Date.parse(exam.date) - Date.parse(today)) / 86400000
+  const label = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days'
+  return label + (exam.time ? ' · ' + exam.time : '')
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { PathBanner } from './guided'
 import { ClassReminder } from './classes'
-import { DashboardLink } from './study-dashboard'
+import { DashboardLink, planFor, Spotlight } from './study-dashboard'
 import { Icon, Save, Sound } from './components'
 import { PlanBar, Planner } from './planner'
 import { HskPath } from './sections'
@@ -239,6 +239,9 @@ export function Today() {
     day: 'numeric',
   })
   const s = daily()
+  const today = day(now)
+  const plan = planFor(today, now)
+  const { featured } = plan
   const left = s.plan.length - s.index
   const count = s.plan.slice(s.index).filter(([mode]) => mode === 'Words').length
   const missed = reviewSet().length
@@ -288,45 +291,70 @@ export function Today() {
         ]
           .filter(Boolean)
           .join(' and ') + ' for today.'
+  const dailyAction = (
+    <button
+      className={featured ? 'secondary' : 'primary'}
+      data-action={left ? 'daily' : missed ? 'mistakes' : 'cards'}
+    >
+      {left
+        ? s.index
+          ? 'Continue studying'
+          : 'Start studying'
+        : missed
+          ? 'Review mistakes'
+          : 'More practice'}
+      <Icon name="ArrowRight" size={18} />
+    </button>
+  )
   return (
     <div className="today-hub">
       <div className="today-lead">
         <div className="today-study">
-          <section className="hero">
-            <div className="eyebrow">{date}</div>
-            <h1>
-              {greeting}
-              <span>.</span>
-            </h1>
-            <p>{prompt}</p>
-            <div className="cta">
-              <button
-                className="primary"
-                data-action={left ? 'daily' : missed ? 'mistakes' : 'cards'}
-              >
-                {left
-                  ? s.index
-                    ? 'Continue studying'
-                    : 'Start studying'
-                  : missed
-                    ? 'Review mistakes'
-                    : 'More practice'}
-                <Icon name="ArrowRight" size={18} />
-              </button>
-              {left > 0 && (
-                <span className="tag">
-                  <Icon name="Clock3" size={16} /> About {minutes} min
-                </span>
-              )}
-            </div>
-          </section>
-          <PlanBar />
+          {featured ? (
+            <>
+              <Spotlight item={featured} today={today} home />
+              <div className="sd-daily">
+                <a className="grow" href="#today/plan">
+                  <strong>
+                    Daily study <Icon name="SlidersHorizontal" size={15} />
+                  </strong>
+                  <small>
+                    HSK {mode.level} · {left ? minutes + ' min' : 'Complete'}
+                  </small>
+                </a>
+                {dailyAction}
+              </div>
+            </>
+          ) : (
+            <>
+              <section className="hero">
+                <div className="eyebrow">{date}</div>
+                <h1>
+                  {greeting}
+                  <span>.</span>
+                </h1>
+                <p>{prompt}</p>
+                <div className="cta">
+                  {dailyAction}
+                  {left > 0 && (
+                    <span className="tag">
+                      <Icon name="Clock3" size={16} /> About {minutes} min
+                    </span>
+                  )}
+                </div>
+              </section>
+              <PlanBar />
+            </>
+          )}
         </div>
         <StudyPulse missed={missed} />
       </div>
-      <PathBanner compact />
-      <ClassReminder />
-      <DashboardLink home />
+      <div className="sd-today-links">
+        <ClassReminder featuredId={featured?.examId} />
+        {!featured && <PathBanner compact />}
+        <DashboardLink home plan={plan} />
+        {featured && <PathBanner compact />}
+      </div>
       <ContinueLearning items={items} />
       <div className="today-tools">
         <QuickAccess missed={missed} />

@@ -1,6 +1,7 @@
 import { appendAttempts, logLimit } from './skill-history.js'
 import { wordKey } from './levels.js'
 import { validClasses, recentRounds } from './classes.js'
+import { courseGrade, courseHistory } from './course-activity.js'
 import { fromLog } from './memory.js'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -80,8 +81,25 @@ function mergeBook(base, local, remote) {
     const b = base?.[key],
       l = local[key],
       r = remote[key]
-    if (key === 'bookmarks' || key === 'tasks' || key === 'lab') out[key] = entries(b, l, r)
-    else if (key === 'rounds') out.rounds = recentRounds(entries(b, l, r))
+    if (['bookmarks', 'tasks', 'lab'].includes(key)) out[key] = entries(b, l, r)
+    else if (key === 'activity') {
+      // One device may still be finishing a round with an older offline copy.
+      // Resolve its retained grades before trimming either answer history.
+      const prior = courseHistory(base ?? {})
+      const scores = (book) => {
+        if (book.activity) return book.activity
+        let activity = { ...courseHistory({ rounds: book.rounds }), ...prior }
+        // Legacy lab cards retain only the latest dated grade. Add it to
+        // the shared snapshot once for each prompt practiced since sync.
+        for (const [key, card] of Object.entries(book.lab ?? {})) {
+          const old = base?.lab?.[key]
+          if (old && card.hits + card.misses <= old.hits + old.misses) continue
+          activity = courseGrade({ activity }, 'previous', card.last, Number(card.streak > 0), 0)
+        }
+        return activity
+      }
+      out.activity = entries(prior, scores(local), scores(remote))
+    } else if (key === 'rounds') out.rounds = recentRounds(entries(b, l, r))
     else if (key === 'review') out.review = mergeReview(base, local, remote)
     else if (key === 'pages' || key === 'selected')
       out[key] = entries(b, l, r, (base, here, there) =>

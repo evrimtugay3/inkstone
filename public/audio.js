@@ -2,6 +2,7 @@ import { cleanClip, renderPrompt, waveform } from './prompt-track.js'
 import { encodeWav } from './pcm.js'
 import { sentenceFile, isListeningClip } from './voices.js'
 import { catalog as words } from './glossary.js'
+import { courseWords } from './course-words.js'
 
 // Each course word has a bundled clip. Traditional spellings use the same recording.
 // AUDIO.md lists the sources, including clips assembled from shorter recordings.
@@ -19,6 +20,9 @@ clips.set('点~336', clips.get('点'))
 clips.set('花~358', clips.get('花'))
 clips.set('过~351', '8fc7-neutral')
 for (const text of ['中', '文', '生', '木', '汉学']) clips.set(text, fileId(text))
+for (const word of courseWords) clips.set(word.entryKey, clips.get(word.hanzi))
+clips.set('地~ground', clips.get('第')) // Both pronounced dì.
+clips.set('种~kind', 'zhong3')
 clips.set('漢學', fileId('汉学'))
 for (const s of tones) {
   for (let i = 1; i <= 4; i++) clips.set(s + i, s + i)

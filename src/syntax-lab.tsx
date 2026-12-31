@@ -3,10 +3,12 @@ import { Icon } from './components'
 import { Back } from './class-core'
 import { seedForRound } from './sin-core'
 import { get107, change107, resume107 } from './standard-core'
-import { day } from '../public/study.js'
+import { answerSeconds, day } from '../public/study.js'
+import { toast } from '../public/ui.js'
+import { useElapsed } from './elapsed'
 import { lessons, lessonLabel, path107, page107, type Chapter } from '../public/sin107.js'
 import {
-  gradeLab,
+  labAttempt,
   labId,
   labOrder,
   matchesSentence,
@@ -26,16 +28,18 @@ const people = [
 ]
 const names = { builder: 'Sentence builder', translate: 'Translation practice' }
 type Kind = keyof typeof names
-type Score = 'correct' | 'miss' | 'guided'
+type Score = 'correct' | 'miss' | 'guided' | 'excluded'
 const url = (kind: Kind, key: number) => path107 + '/' + kind + '/' + key
 
 function Prompt({
+  sessionId,
   kind,
   unit,
   index,
   last,
   onNext,
 }: {
+  sessionId: string
   kind: Kind
   unit: Chapter
   index: number
@@ -43,6 +47,7 @@ function Prompt({
   onNext: (result: Score) => void
 }) {
   const { answer, why, prompt, alternatives } = sentenceFor(unit.key, index)
+  const elapsed = useElapsed(index)
   const [tiles] = useState(() => scrambleChunks(unit.key, index, seedForRound()))
   const [order, setOrder] = useState<number[]>([])
   const [typed, setTyped] = useState('')
@@ -51,6 +56,7 @@ function Prompt({
   const peopleInPrompt = people.filter(([name]) => prompt.includes(name))
   const [result, grade] = useState<Score>()
   const submitted = useRef(false)
+  const attempt = useRef<ReturnType<typeof labAttempt>>(null)
   const next = useRef<HTMLButtonElement>(null)
   const composing = useRef(false)
   const translate = kind === 'translate'
@@ -61,17 +67,32 @@ function Prompt({
   function check() {
     if (submitted.current || !ready || composing.current) return
     submitted.current = true
-    if (!guided) {
-      const key = labId(kind, unit.key, index)
-      const lab = { ...get107().lab }
-      const score = gradeLab(lab[key], matched, false, day())
-      if (!score || !change107({ lab: { ...lab, [key]: score } })) {
-        submitted.current = false
-        return
-      }
+    const entry = labAttempt(
+      get107(),
+      sessionId,
+      labId(kind, unit.key, index),
+      matched,
+      guided,
+      day(),
+      answerSeconds(elapsed()),
+    )
+    if (entry && !change107(entry.patch)) {
+      submitted.current = false
+      return
     }
+    attempt.current = entry
     grade(guided ? 'guided' : matched ? 'correct' : 'miss')
     requestAnimationFrame(() => next.current?.focus())
+  }
+  function exclude() {
+    const patch = attempt.current?.exclude(get107())
+    if (!patch)
+      return toast('This score has changed. Reopen the lesson to see your latest results.')
+    if (change107(patch)) {
+      attempt.current = null
+      grade('excluded')
+      requestAnimationFrame(() => next.current?.focus())
+    }
   }
   const note = unit.notes
   return (
@@ -187,16 +208,35 @@ function Prompt({
         </>
       )}
       {result && (
-        <div className="sl-feedback" data-match={matched} role="status">
+        <div
+          className="sl-feedback"
+          data-match={result === 'excluded' ? undefined : matched}
+          role="status"
+        >
           <strong>
-            <Icon name={matched ? 'CircleCheck' : 'Repeat2'} size={18} />
-            {matched ? 'Accepted' : 'Compare with the model'}
+            <Icon
+              name={result === 'excluded' ? 'Undo2' : matched ? 'CircleCheck' : 'Repeat2'}
+              size={18}
+            />
+            {result === 'excluded'
+              ? 'Excluded from score'
+              : matched
+                ? 'Accepted'
+                : 'Compare with the model'}
             {guided ? ' · ungraded' : ''}
           </strong>
           <div lang="zh-Hans">{answer}</div>
           <p>{why}</p>
-          {!matched && translate && (
-            <p>Only listed answers match automatically. Other translations may also be valid.</p>
+          {!matched && translate && result !== 'excluded' && (
+            <>
+              <p>Only listed answers match automatically. Other translations may also be valid.</p>
+              {result === 'miss' && (
+                <button className="text" onClick={exclude}>
+                  <Icon name="Undo2" size={16} />
+                  Exclude from score
+                </button>
+              )}
+            </>
           )}
           {translate && !!alternatives.length && (
             <details>
@@ -240,6 +280,7 @@ function Prompt({
   )
 }
 function Set107({ kind, unit }: { kind: Kind; unit: Chapter }) {
+  const [sessionId] = useState(() => crypto.randomUUID())
   const order = () => labOrder(get107().lab || {}, kind, unit.key)
   const [ids, setIds] = useState(order)
   const [scores, setScores] = useState<Score[]>([])
@@ -249,6 +290,8 @@ function Set107({ kind, unit }: { kind: Kind; unit: Chapter }) {
   const done = pos === ids.length
   const misses = ids.filter((_, i) => scores[i] === 'miss')
   const guides = ids.filter((_, i) => scores[i] === 'guided')
+  const excluded = scores.filter((s) => s === 'excluded').length
+  const graded = ids.length - guides.length - excluded
   const other = kind === 'translate' ? 'builder' : 'translate'
   function advance(next: Score[]) {
     setScores(next)
@@ -307,6 +350,7 @@ function Set107({ kind, unit }: { kind: Kind; unit: Chapter }) {
         {!done ? (
           <Prompt
             key={round + '-' + pos}
+            sessionId={sessionId}
             kind={kind}
             unit={unit}
             index={ids[pos]}
@@ -316,15 +360,18 @@ function Set107({ kind, unit }: { kind: Kind; unit: Chapter }) {
         ) : (
           <div className="sl-result">
             <h2>
-              {ids.length - misses.length - guides.length} of {ids.length} correct without hints
+              {graded
+                ? graded - misses.length + ' of ' + graded + ' correct without hints'
+                : 'No graded answers'}
             </h2>
             <p>
               {misses.length ? misses.length + ' to revisit. ' : ''}
-              {guides.length
-                ? guides.length + ' used the word bank and were ungraded.'
-                : !misses.length
-                  ? 'All answers matched. Try the other practice mode.'
-                  : ''}
+              {!!guides.length && guides.length + ' used the word bank and were ungraded. '}
+              {!!excluded && excluded + ' excluded from score.'}
+              {!misses.length &&
+                !guides.length &&
+                !excluded &&
+                'All answers matched. Try the other practice mode.'}
             </p>
             <div className="sn-buttons">
               {!!(misses.length + guides.length) && (
@@ -357,7 +404,9 @@ function Set107({ kind, unit }: { kind: Kind; unit: Chapter }) {
                       ? 'Correct'
                       : scores[i] === 'guided'
                         ? 'Guided'
-                        : 'Review'}
+                        : scores[i] === 'excluded'
+                          ? 'Excluded'
+                          : 'Review'}
                   </strong>
                 </div>
               )

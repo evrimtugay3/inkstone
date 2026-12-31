@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Icon } from './components'
-import { Back, examPath, exams, hub, upcoming } from './class-core'
+import { Back, examPath, exams, folders, hub, upcoming } from './class-core'
 import { ClothBook, getBook, toggleTask } from './book-core'
 import { get107, resume107, toggle107 } from './standard-core'
 import { shortDate } from './sin-core'
@@ -11,20 +11,21 @@ import {
   masteryRows,
   studyAgenda,
   dailyStudy,
+  examCountdown,
   mondayOf,
   type Event as Activity,
 } from '../public/study-dashboard.js'
 import { plusDays, bookPath, readPage, sectionAt, suggestedWeek } from '../public/textbook.js'
-import { path107, lessonLabel, page107 } from '../public/sin107.js'
+import { path107, lessonLabel, page107, scope107 } from '../public/sin107.js'
 import { units } from '../public/sin123.js'
 import { formatTimer, remainingSeconds, type TimedAttempt } from '../public/syntax-final.js'
 import { scopeName } from '../public/sin-study.js'
 
-function planFor(today: string) {
+export function planFor(today: string, now = new Date()) {
   const books = state.courseBooks ?? {}
-  const events = studyAgenda(books, exams(), today)
+  const events = studyAgenda(books, exams(), today, { folders: folders(), notebook: state })
   const rows = masteryRows(books, today)
-  return { events, ...dailyStudy(books, today, events, rows) }
+  return { events, ...dailyStudy(books, today, events, rows, now.toTimeString().slice(0, 5)) }
 }
 type DayPlan = ReturnType<typeof planFor>
 const dateText = (date: string, opts: Intl.DateTimeFormatOptions) =>
@@ -39,10 +40,11 @@ function running(s: TimedAttempt) {
   const left = remainingSeconds(s)
   return left ? formatTimer(left) + ' left' : 'Time is up'
 }
-export function DashboardLink({ home = false }: { home?: boolean }) {
-  const today = day(),
-    { next, current } = planFor(today)
-  const n = current.filter((e) => !e.done && e.kind !== 'exam').length
+export function DashboardLink({ home = false, plan }: { home?: boolean; plan?: DayPlan }) {
+  const { next, pending } = plan ?? planFor(day())
+  const n = new Set(
+    pending.filter((e) => e.kind !== 'exam').map((e) => e.examId || e.task || e.href),
+  ).size
   const sim = get107().simulator
   return (
     <a href={dashboard} className={'sd-invite' + (home ? ' sd-home' : '')}>
@@ -52,7 +54,9 @@ export function DashboardLink({ home = false }: { home?: boolean }) {
       <span className="grow">
         <strong>Study dashboard</strong>
         <small>
-          {next.course} · {next.title}
+          {home && plan?.featured
+            ? 'Weekly plan · Courses · Exams'
+            : next.course + ' · ' + next.title}
           {sim ? ' · Timed session' : ''}
         </small>
       </span>
@@ -62,7 +66,15 @@ export function DashboardLink({ home = false }: { home?: boolean }) {
   )
 }
 
-function Spotlight({ item, today }: { item: Activity; today: string }) {
+export function Spotlight({
+  item,
+  today,
+  home = false,
+}: {
+  item: Activity
+  today: string
+  home?: boolean
+}) {
   const sim = get107().simulator
   const [, tick] = useState(0)
   useEffect(() => {
@@ -102,20 +114,31 @@ function Spotlight({ item, today }: { item: Activity; today: string }) {
           : item.kind === 'task'
             ? 'Open task'
             : 'Start practice'
+  const Heading = home ? 'h1' : 'h2'
+  const { exam } = item
+  const scope =
+    exam?.units && (exam.course === 'SIN 107' ? scope107(exam.units) : scopeName(exam.units))
   return (
-    <section className="sd-focus">
+    <section className="sd-focus" aria-label={home ? 'Today’s priority' : 'Study priority'}>
       <div className="sd-art" aria-hidden="true" />
       <div className="sd-focus-body">
         <div className="sd-kicker">
-          <span>{label}</span>
+          <span>{item.kind === 'prep' ? 'Exam prep' : label}</span>
           <b>·</b>
           {item.course}
+          {exam && (
+            <span className="sd-until">
+              <Icon name="Clock3" size={14} />
+              {examCountdown(exam, today)}
+            </span>
+          )}
         </div>
-        <h2>{item.title}</h2>
+        <Heading>{exam?.title ?? item.title}</Heading>
         <p>
-          {item.detail}
+          {item.kind === 'prep' ? 'Today · ' + item.title : item.detail}
           {overdue && ' · ' + shortDate(item.date)}
         </p>
+        {scope && scope !== item.title && <p className="sd-scope">Full scope · {scope}</p>}
         <div className="sd-act">
           <a href={item.href} className="primary">
             {action}
@@ -170,7 +193,6 @@ function Task({ item, late = false }: { item: Activity; late?: boolean }) {
           <small data-course={courseName(item)}>
             {item.course}
             {late && ' · ' + shortDate(item.date)}
-            {item.kind === 'prep' ? ' · Exam prep' : item.kind === 'exam' ? ' · Exam' : ''}
           </small>
           <strong>{item.title}</strong>
           <small>{item.detail}</small>
@@ -188,9 +210,13 @@ function Week({ today, plan, initial }: { today: string; plan: DayPlan; initial?
   const last = dates[6]
   const daily = (s: string) =>
     s === today ? plan.current : plan.events.filter((e) => e.date === s)
-  const rows = daily(active),
-    tasks = rows.filter((r) => r.task)
-  const done = tasks.filter((r) => r.done)
+  const rows = daily(active)
+  const groups = [
+    ['Exams', rows.filter((r) => r.kind === 'exam')],
+    ['Exam prep', rows.filter((r) => r.kind === 'prep')],
+    ['Course tasks', rows.filter((r) => r.task)],
+    ['Practice', rows.filter((r) => !r.task && r.kind !== 'exam' && r.kind !== 'prep')],
+  ] as const
   const noStart = !get107().start && !getBook().start
   function pick(s: string) {
     if (!validDay(s)) return
@@ -229,7 +255,16 @@ function Week({ today, plan, initial }: { today: string; plan: DayPlan; initial?
           return (
             <button
               key={s}
-              aria-label={full(s) + ' · ' + events.length + ' planned'}
+              aria-label={
+                dateText(s, { weekday: 'short' }) +
+                ' ' +
+                Number(s.slice(-2)) +
+                ' · ' +
+                full(s) +
+                ' · ' +
+                events.length +
+                ' planned'
+              }
               aria-pressed={active === s}
               aria-current={s === today ? 'date' : undefined}
               onClick={() => pick(s)}
@@ -247,16 +282,26 @@ function Week({ today, plan, initial }: { today: string; plan: DayPlan; initial?
       </div>
       <div className="sd-between sd-day">
         <h3>{active === today ? 'Today' : full(active)}</h3>
-        {tasks.length > 0 && (
-          <small>
-            {done.length} / {tasks.length} tasks done
-          </small>
-        )}
       </div>
       <div aria-live="polite">
-        {rows.map((item, i) => (
-          <Task key={item.href + i} item={item} />
-        ))}
+        {groups.map(
+          ([label, entries]) =>
+            entries.length > 0 && (
+              <div key={label} className="sd-cluster">
+                <div className="sd-between">
+                  <h4>{label}</h4>
+                  {entries.some((e) => e.done != null) && (
+                    <small>
+                      {entries.filter((e) => e.done).length} / {entries.length} done
+                    </small>
+                  )}
+                </div>
+                {entries.map((item, i) => (
+                  <Task key={item.href + i} item={item} />
+                ))}
+              </div>
+            ),
+        )}
         {!rows.length && (
           <div className="sd-empty">
             <p>
@@ -423,9 +468,10 @@ export function SyntaxTools({ lesson }: { lesson?: number }) {
   )
 }
 export function StudyDashboard({ initial }: { initial?: string }) {
-  const [today, reset] = useState(day())
+  const [, reset] = useState(() => Math.floor(Date.now() / 60000))
+  const today = day()
   useEffect(() => {
-    const check = () => reset(day())
+    const check = () => reset(Math.floor(Date.now() / 60000))
     const timer = window.setInterval(check, 30000)
     window.addEventListener('focus', check)
     return () => {

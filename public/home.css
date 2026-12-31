@@ -41,6 +41,88 @@
 .today-study {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+.today-study .sd-focus {
+  flex: 1;
+  min-height: 242px;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.sd-daily {
+  border: 1px solid var(--line);
+  border-top: 0;
+  background: var(--paper);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 24px;
+  border-radius: 0 0 22px 22px;
+}
+.sd-daily a {
+  color: var(--pine);
+}
+.sd-daily strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.sd-daily small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 13px;
+}
+.sd-daily button {
+  min-height: 42px;
+  font-size: 14px;
+  padding: 10px 13px;
+}
+.sd-today-links,
+.sd-today-links .cx-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.today-hub .sd-today-links {
+  margin-top: 20px;
+}
+.today-hub .sd-today-links :is(.gl-compact, .cl-reminder) {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .today-hub .sd-today-links {
+    margin-top: 14px;
+  }
+  .today-study .sd-focus {
+    min-height: 202px;
+  }
+  .sd-daily {
+    padding: 12px 14px;
+  }
+  .sd-daily small {
+    font-size: 12px;
+  }
+  .sd-daily button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .sd-focus .sd-focus-body {
+    max-width: 100%;
+  }
+  .sd-until {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 370px) {
+  .sd-daily button .inline-block {
+    display: none;
+  }
+  .sd-daily {
+    padding-inline: 10px;
+  }
 }
 .today-study .hero {
   flex: 1;

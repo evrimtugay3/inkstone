@@ -68,6 +68,7 @@ export function practice107(
   if (
     change107({
       session: {
+        id: crypto.randomUUID(),
         mode,
         units,
         chars: chars.join(''),

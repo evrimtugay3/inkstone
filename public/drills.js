@@ -220,6 +220,12 @@ export function dictation(w, mode = 'choose', screen, result, next) {
       check($('#typing input').value)
     }
 }
+function readingLine({ speaker, tokens }) {
+  const text = zh(tokens.join(''))
+  return speaker
+    ? '<span class="reading-turn"><strong>' + esc(speaker) + '</strong> ' + text + '</span>'
+    : text
+}
 export function shortExercise(kind, id, screen, result, next) {
   let question, choices, tip, answer
   if (kind === 'Reading' && pathReadings.has(id)) {
@@ -236,14 +242,14 @@ export function shortExercise(kind, id, screen, result, next) {
     const check = page.questions[Number(index)]
     question =
       '<div class="passage">' +
-      page.lines.map((line) => zh(line.tokens.join(''))).join('') +
+      page.lines.map(readingLine).join('') +
       '</div><h2>' +
       esc(check.question) +
       '</h2>'
     answer = check.answer
     choices = shuffle([answer, check.other])
     const line = page.lines[check.evidence]
-    tip = zh(line.tokens.join('')) + '<br>' + esc(line.en)
+    tip = readingLine(line) + '<br>' + esc(line.en)
   } else if (String(id).startsWith('usage-')) {
     const item = usageItem(id)
     question =

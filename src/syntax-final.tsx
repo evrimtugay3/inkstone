@@ -5,6 +5,7 @@ import { get107, change107, keys107 } from './standard-core'
 import { seedForRound, shortDate } from './sin-core'
 import { day } from '../public/study.js'
 import { recentRounds } from '../public/classes.js'
+import { finishActivity } from '../public/course-activity.js'
 import { lessons, lessonLabel, path107, questions107, scope107 } from '../public/sin107.js'
 import { updateReview } from '../public/sin-study.js'
 import {
@@ -172,6 +173,7 @@ function submit(id: string) {
     if (
       !change107({
         rounds: recentRounds({ ...book.rounds, [id]: round }),
+        activity: finishActivity(book, id, round),
         review: updateReview(book, round),
         simulator: undefined,
       })

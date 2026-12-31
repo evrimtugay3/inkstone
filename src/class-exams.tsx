@@ -61,12 +61,14 @@ const displayDay = (date: string, today: string) =>
   ' · ' +
   when(date, date.slice(0, 4) !== today.slice(0, 4))
 
-export function ClassReminder() {
+export function ClassReminder({ featuredId }: { featuredId?: string }) {
   const today = day()
-  const due = upcoming(today)
+  const time = new Date().toTimeString().slice(0, 5)
+  const due = upcoming(today).filter(([, e]) => e.date !== today || !e.time || e.time > time)
   const date = due[0]?.[1].date
   if (!date || Date.parse(date) - Date.parse(today) > 13 * 86400000) return null
-  const next = due.filter(([, e]) => e.date === date)
+  const next = due.filter(([id, e]) => id !== featuredId && e.date === date)
+  if (!next.length) return null
   return (
     <section aria-label="Upcoming class exams" className="cx-today">
       {next.map(([id, e]) => {

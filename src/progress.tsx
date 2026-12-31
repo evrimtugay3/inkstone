@@ -17,6 +17,9 @@ import {
   directionLabels,
 } from '../public/study.js'
 import { wordKey } from '../public/levels.js'
+import { courseDays, courseLabels } from '../public/course-activity.js'
+import { path107 } from '../public/sin107.js'
+import { workbookUrl } from '../public/sin-study.js'
 import { reviewForecast, focusReview } from '../public/insights.js'
 import { reviewSet, start } from '../public/sessions.js'
 import {
@@ -272,7 +275,7 @@ function Focus({ rows, period, missed }: { rows: Target[]; period: Range; missed
         : missed.length
           ? 'Your remaining mistakes are from earlier sessions. Open your notebook to review them.'
           : period.active
-            ? 'No open mistakes. Practice another skill or continue with today’s plan.'
+            ? 'Continue with today’s plan or choose another skill to practice.'
             : 'Answer a question or finish a reading to start your weekly report.'
   return (
     <aside className="lr-focus">
@@ -324,11 +327,45 @@ function Overview({
   missed: Exercise[]
 }) {
   const { current: c, previous: p } = periods
+  const courses = courseDays(state.courseBooks)
+  const activeCourses = Object.values(courseLabels)
+    .map((name) => ({
+      name,
+      ...skillSummary(courses, c.days, name),
+    }))
+    .filter((row) => row.attempts)
   return (
     <div className="lr-stack">
       <section className="lr-sheet">
         <PeriodHeading periods={periods} tab="" n={n} />
         <Metrics periods={periods} />
+        {activeCourses.length > 0 && (
+          <div className="lr-courses" aria-label="Course activity" role="group">
+            {activeCourses.map((row) => (
+              <a
+                href={path('skills', n)}
+                key={row.name}
+                aria-label={
+                  row.name +
+                  ' · ' +
+                  row.right +
+                  ' of ' +
+                  row.attempts +
+                  ' correct' +
+                  (row.seconds > 0 ? ' · ' + duration(row.seconds) : '') +
+                  ' · View skills'
+                }
+              >
+                <strong>{row.name}</strong>
+                <span>
+                  {row.right} of {row.attempts} correct
+                </span>
+                {row.seconds > 0 && <small>{duration(row.seconds)}</small>}
+                <Icon name="ChevronRight" size={16} />
+              </a>
+            ))}
+          </div>
+        )}
         <div className="lr-overview">
           <ActivityPlot key={n} periods={periods} n={n} />
           <Focus rows={rows} period={c} missed={missed} />
@@ -336,9 +373,15 @@ function Overview({
         <details className="lr-notes">
           <summary>How your report is calculated</summary>
           <p>
-            One attempt or completed reading counts as a study day. Study time adds active question
-            time (up to five minutes per answer) and timed readings. Finishing the same title twice
-            in a day counts once.
+            One attempt or completed reading counts as a study day. Study time includes active
+            question time (up to five minutes per answer), timed finals and timed readings.
+            Finishing the same title twice in a day counts once.
+          </p>
+          <p>
+            SIN 107 and SIN 123 count graded answers, including submitted mock exams. Guided
+            translations and blank answers on timed finals are excluded. Older course records
+            include saved rounds and the last dated answer for each sentence builder or translation
+            prompt.
           </p>
           <p>
             First try counts correct answers out of all attempts. Changes are in percentage points
@@ -665,8 +708,10 @@ function Skills({
   missed: Exercise[]
 }) {
   const [wordDirection, setDirection] = useState('')
-  const trends = skillTrends(state, periods, skills)
-  const ordered = trends.rows.slice().sort((a, b) => b.now.attempts - a.now.attempts)
+  const trends = skillTrends(state, periods, [...skills, ...Object.values(courseLabels)])
+  const ordered = trends.rows
+    .filter(({ kind, now, prior }) => skills.includes(kind) || now.attempts || prior.attempts)
+    .sort((a, b) => b.now.attempts - a.now.attempts)
   const current = periods.current
   return (
     <div className="lr-stack">
@@ -753,6 +798,8 @@ function Skills({
 }
 
 const routes: Record<string, string> = {
+  [courseLabels.sin107]: path107 + '/workbook',
+  [courseLabels.sin123]: workbookUrl,
   Listening: '#practice/listening',
   Reading: '#library',
   'Confusing words': '#practice/pairs',
@@ -773,7 +820,8 @@ function PracticeLink({ kind }: { kind: string }) {
       : routes[kind]
   const label = (
     <>
-      Practice {kind.toLowerCase()} <Icon name="ArrowRight" size={15} />
+      Practice {Object.values(courseLabels).includes(kind) ? kind : kind.toLowerCase()}{' '}
+      <Icon name="ArrowRight" size={15} />
     </>
   )
   return href ? (

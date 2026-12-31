@@ -283,7 +283,8 @@ class ServerTests(unittest.TestCase):
     def test_textbook_progress_reset_keeps_bookmarks_and_schedule(self):
         prefs = {"start": "2026-09-01", "bookmarks": {"27": "Review"}}
         scope = dict(mode="workbook", units=[1], chars="你")
-        book = dict(prefs, page=30, tasks={"1-read": True},
+        activity = {"728535ae-4bc8-4968-88eb-7a1de6668b2f": {"2026-09-01": [1, 1, 8]}}
+        book = dict(prefs, page=30, tasks={"1-read": True}, activity=activity,
                     review={"你": dict(hits=1, misses=0, streak=1,
                                       last="2026-09-01", due="2026-09-02")},
                     rounds={"728535ae-4bc8-4968-88eb-7a1de6668b2f":
@@ -293,7 +294,7 @@ class ServerTests(unittest.TestCase):
         standard_prefs = dict(start="2026-09-01", pace="paired",
                               bookmarks={"1-27": "", "2-27": "Second volume"})
         syntax = dict(standard_prefs, volume=2, pages={"1": 46, "2": 27}, selected={"2": 1},
-                      tasks={"16-notes": True}, review={}, rounds={}, simulator={"cursor": 2},
+                      tasks={"16-notes": True}, review={}, rounds={}, simulator={"cursor": 2}, activity=activity,
                       lab={"builder-1-0": dict(hits=1, misses=0, streak=1, last="2026-09-01")})
         books = {"sin123": book, "sin107": syntax}
         self.assertEqual(self.save(cookie, 0, {"courseBooks": books})[0], 200)

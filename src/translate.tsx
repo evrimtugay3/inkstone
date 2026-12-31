@@ -9,11 +9,12 @@ import {
   writeHistory,
   readingOf,
   glossParts,
+  interpret,
 } from '../public/translate-tools.js'
-import { deck, learningStatus, normalize } from '../public/study.js'
+import { deck, learningStatus } from '../public/study.js'
 import { levels, senseKeys, wordKey } from '../public/levels.js'
-import { translatePhrase, grammarNotes, phraseWordKeys } from '../public/phrases.js'
-import { lookup, segment } from '../public/dictionary.js'
+import { grammarNotes, phraseWordKeys } from '../public/phrases.js'
+import type { lookup } from '../public/dictionary.js'
 import { toast } from '../public/ui.js'
 import {
   canKeep,
@@ -28,11 +29,21 @@ import { sentenceFile } from '../public/voices.js'
 import { play, stopAudio, hasRecording, localVoice } from '../public/audio.js'
 
 type Clip = { hanzi: string; pinyin: string; english: string; tokens: string[] }
-type Entry = Awaited<ReturnType<typeof lookup>>[number]
+type Entry = Awaited<ReturnType<typeof lookup>>[number] & { contextual?: boolean }
 type Result = {
-  phrase: (Clip & { source: string; note?: string; structure?: string }) | null
-  pieces: Awaited<ReturnType<typeof segment>>
+  phrase:
+    | (Clip & {
+        source: string
+        note?: string
+        structure?: string
+        alternateEnglish?: string
+        alternateHanzi?: string
+      })
+    | null
+  pieces: { text: string; entries: Entry[]; reading?: string; meaning?: string }[]
   matches: Entry[]
+  source: string
+  alternate: string
   failed: boolean
 }
 const tags: Record<string, number> = levels
@@ -93,6 +104,8 @@ function Copy({ text, label = 'Copy' }: { text: string; label?: string }) {
 // the experiential particle from the verb, including searches for guo5.
 function readingKey(entry: Entry) {
   if (entry.hanzi === '只' && entry.pinyin === 'zhǐ') return '只~only'
+  if (entry.hanzi === '地' && entry.pinyin === 'dì') return '地~ground'
+  if (entry.hanzi === '种' && entry.pinyin === 'zhǒng') return '种~kind'
   return entry.hanzi === '过' && entry.pinyin === 'guo' ? senseKeys[351] : wordKey(entry)
 }
 function supportsReading(entry: Entry) {
@@ -213,60 +226,6 @@ export function SavedSentences() {
   )
 }
 
-async function interpret(q: string, from: string): Promise<Result> {
-  const han = chinese.test(q)
-  const local = deck()
-  const exactMatches = local.filter(
-    (w) => w.hanzi === q || w.traditional === q || w.english.toLowerCase() === q.toLowerCase(),
-  )
-  let phrase = translatePhrase(q, han ? 'zh' : 'en') as Result['phrase']
-  let pieces: Result['pieces'] = [],
-    matches: Entry[] = [],
-    failed = false
-  try {
-    if (han || phrase) {
-      // Whitespace keeps the dictionary from merging e.g. 最 + 近 into 最近.
-      pieces = phrase
-        ? (await segment(phrase.tokens.join(' '))).filter((p) => p.text.trim())
-        : await segment(q)
-      if (!phrase && han) {
-        const simplified = pieces.map((p) => p.entries[0]?.hanzi ?? p.text).join('')
-        if (simplified !== q) phrase = translatePhrase(simplified, 'zh') as Result['phrase']
-      }
-    }
-    if (!phrase && (!han || pieces.length === 1)) matches = await lookup(q, 12)
-  } catch {
-    failed = true
-  }
-  // Preserve the boundaries from the lesson when all tokens are course words.
-  const localPieces = (tokens: string[]) =>
-    tokens.map((t) => ({ text: t, entries: local.filter((w) => w.hanzi === t) as Entry[] }))
-  if (phrase && phrase.tokens.every((t) => local.some((w) => w.hanzi === t))) {
-    const original = pieces
-    pieces = localPieces(phrase.tokens).map((p) => ({
-      ...p,
-      entries: original.find((o) => o.text === p.text)?.entries || p.entries,
-    }))
-  }
-  if (exactMatches.length && !phrase)
-    matches = [
-      ...(exactMatches as Entry[]),
-      ...matches.filter(
-        (w) =>
-          !exactMatches.some(
-            (head) =>
-              w.hanzi === head.hanzi &&
-              w.pinyin.toLowerCase().replaceAll(' ', '') ===
-                head.pinyin.toLowerCase().replaceAll(' ', ''),
-          ),
-      ),
-    ]
-  if (!han && !phrase && from === 'zh' && matches.length) {
-    const isSound = (w: Entry) => normalize(w.pinyin) === normalize(q)
-    matches.sort((a, b) => Number(isSound(b)) - Number(isSound(a)))
-  }
-  return { phrase, matches, pieces, failed }
-}
 function Definition({
   entry,
   choose,
@@ -331,6 +290,7 @@ function Definition({
             <Save w={w} />
           ) : (
             compatible &&
+            !entry.contextual &&
             canKeep(h) && (
               <button
                 className="icon"
@@ -411,18 +371,9 @@ function Breakdown({
   query: string
   choose: (text: string) => void
 }) {
-  const { phrase, pieces, matches } = result
+  const { phrase, pieces: parts, matches } = result
   const [pick, setPick] = useState(-1)
   const local = deck()
-  const keys = phraseWordKeys(pieces.map((piece) => piece.text))
-  const parts = pieces.map(({ entries, text }, i) => {
-    const senses = local.filter((w) => w.hanzi === text || w.traditional === text)
-    if (!senses.length) return { text, entries }
-    const first = senses.find((w) => wordKey(w) === keys[i]) ?? senses[0]
-    const other = senses.filter((w) => w !== first)
-    const distinct = entries.filter((e) => !senses.some((w) => e.english === w.english))
-    return { text, entries: [first as Entry, ...(other as Entry[]), ...distinct] }
-  })
   const selected = pick >= 0 ? parts[pick] : parts.find((p) => p.entries.length)
   const words = local.filter((w) =>
     parts.some((p) => p.entries[0] && wordKey(p.entries[0]) === wordKey(w)),
@@ -448,18 +399,20 @@ function Breakdown({
           <div className="segments">
             {parts.map((p, i) => {
               const head = p.entries[0]
+              const gloss =
+                p.meaning || (head ? glossParts(head.english).meaning.split(/[;,]/)[0] : '')
               return head ? (
                 <button
                   key={i}
-                  className={p.text.length > 2 ? 'lex-wide' : undefined}
+                  className={p.text.length > 2 || gloss.length > 12 ? 'lex-wide' : undefined}
                   aria-pressed={selected === p}
                   onClick={() => setPick(i)}
                 >
-                  <span className="py">{head.pinyin.replaceAll(' ', '')}</span>
+                  <span className="py">{p.reading || head.pinyin.replaceAll(' ', '')}</span>
                   <span className="zh" lang="zh">
                     {p.text}
                   </span>
-                  <small>{glossParts(head.english).meaning.split(/[;,]/)[0]}</small>
+                  <small>{gloss}</small>
                 </button>
               ) : (
                 p.text.trim() && (
@@ -577,7 +530,7 @@ function Recent({
 }
 export function Translate() {
   const [text, setText] = useState(waiting)
-  const [from, setFrom] = useState('zh')
+  const [from, setFrom] = useState('auto')
   const [result, setResult] = useState<Result | null>(null)
   const [retry, setRetry] = useState(0)
   const [pinyin, setPinyinMode] = useState(false)
@@ -585,7 +538,7 @@ export function Translate() {
   const [history, setHistory] = useState<HistoryEntry[]>(() => readHistory(currentNotebook()))
   const box = useRef<HTMLTextAreaElement>(null)
   const q = text.trim()
-  const zh = from === 'zh'
+  const zh = from !== 'en'
   const isChinese = chinese.test(q)
   const lookupText = pinyin && !isChinese ? '' : q
   const pending = useRef(false)
@@ -598,23 +551,34 @@ export function Translate() {
     setResult(null)
     if (!lookupText) return
     const timer = setTimeout(() => {
-      interpret(lookupText, from)
+      interpret(lookupText, pinyin ? 'zh' : from)
         .then((data) => {
           if (!cancelled) setResult(data)
         })
         .catch(() => {
-          if (!cancelled) setResult({ phrase: null, pieces: [], matches: [], failed: true })
+          if (!cancelled)
+            setResult({
+              phrase: null,
+              pieces: [],
+              matches: [],
+              failed: true,
+              source: from,
+              alternate: '',
+            })
         })
     }, 180)
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [lookupText, from, retry])
+  }, [lookupText, from, retry, pinyin])
   const phrase = result?.phrase
+  const otherTranslation = isChinese ? phrase?.alternateEnglish : phrase?.alternateHanzi
   const head = result?.matches[0]
-  const pinyinQuery = !!head && normalize(q) === normalize(head.pinyin)
-  const toEnglish = isChinese || (!phrase && (head ? pinyinQuery : zh))
+  const toEnglish = result
+    ? result.source === 'zh'
+    : from === 'zh' || (from === 'auto' && isChinese)
+  const pinyinQuery = !isChinese && toEnglish
   const source = q ? toEnglish : zh
   const output = phrase
     ? isChinese
@@ -654,10 +618,17 @@ export function Translate() {
     if (q !== next.trim()) setResult(null)
     setText(next)
     if (s.length > 500) toast('Using the first 500 characters.')
-    if (chinese.test(s)) setFrom('zh')
+  }
+  function chooseSource(next: string) {
+    if (next === from) return
+    pending.current = false
+    setResult(null)
+    setFrom(next)
   }
   function choose(s: string) {
     change(s)
+    if (chinese.test(s) && from === 'en') chooseSource('zh')
+    if (!chinese.test(s) && from === 'zh') chooseSource('en')
     const el = box.current
     if (el && el.getBoundingClientRect().top < 0)
       el.closest('.translator')?.scrollIntoView({ block: 'start' })
@@ -666,7 +637,10 @@ export function Translate() {
     if (next === pinyin) return
     showHistory(false)
     pending.current = false
-    if (next && q && !isChinese && !pinyinQuery && output) change(output)
+    if (next && q && !isChinese && !pinyinQuery && output) {
+      change(output)
+      chooseSource('zh')
+    }
     setPinyinMode(next)
   }
   function swap() {
@@ -679,14 +653,16 @@ export function Translate() {
             : head.hanzi
           : text,
     )
-    setFrom(source ? 'en' : 'zh')
+    chooseSource(source ? 'en' : 'zh')
     box.current?.focus()
   }
   const examples = pinyin
     ? ['我想喝一杯茶。', 'ni3 hao3', 'xuésheng', 'nǚ’ér']
-    : zh
-      ? ['我明天下午要去图书馆学习。', '我的书在哪儿？', '热', 'Where is the nearest library?']
-      : ['I am a student.', 'How much is this?', 'Where is the nearest library?', 'tea']
+    : from === 'auto'
+      ? ['我没去过上海。', 'I came by taxi.', 'shànghǎi', 'Where is the nearest library?']
+      : zh
+        ? ['我明天下午要去图书馆学习。', '我的书在哪儿？', '热', 'chūzūchē']
+        : ['I like bananas.', 'How much is this?', 'Where is the nearest library?', 'taxi']
   return (
     <div className="translate-page">
       <div className="split lex-title">
@@ -743,7 +719,20 @@ export function Translate() {
           </div>
         ) : (
           <div className="direction">
-            <span>{source ? 'Chinese' : 'English'}</span>
+            <select
+              className="lex-source"
+              aria-label="Input language"
+              value={from}
+              onChange={(e) => chooseSource(e.currentTarget.value)}
+            >
+              <option value="auto">
+                {from === 'auto' && output
+                  ? 'Auto · ' + (isChinese ? 'Chinese' : pinyinQuery ? 'Pinyin' : 'English')
+                  : 'Auto-detect'}
+              </option>
+              <option value="en">English</option>
+              <option value="zh">Chinese / pinyin</option>
+            </select>
             <button
               className="icon"
               disabled={!!q && !output}
@@ -753,7 +742,9 @@ export function Translate() {
             >
               <Icon name="Repeat2" />
             </button>
-            <span>{source ? 'English' : 'Chinese'}</span>
+            <span>
+              {from === 'auto' && !output ? 'Chinese or English' : source ? 'English' : 'Chinese'}
+            </span>
           </div>
         )}
         <div className="panes">
@@ -771,9 +762,11 @@ export function Translate() {
               placeholder={
                 pinyin
                   ? 'Try 中文, zhōngwén or zhong1wen2'
-                  : zh
+                  : from === 'auto'
                     ? 'Enter Chinese, English or pinyin'
-                    : 'Enter an English word or sentence'
+                    : zh
+                      ? 'Enter Chinese or pinyin'
+                      : 'Enter an English word or sentence'
               }
               onChange={(e) => change(e.currentTarget.value)}
               onKeyDown={(e) => {
@@ -793,7 +786,6 @@ export function Translate() {
                 aria-label="Clear text"
                 className="icon erase"
                 onClick={() => {
-                  setFrom(source ? 'zh' : 'en')
                   change('')
                   box.current?.focus()
                 }}
@@ -841,7 +833,7 @@ export function Translate() {
                 <p>
                   {pinyin
                     ? 'Convert between tone marks and numbers, or get a reading for Chinese text.'
-                    : 'Translate familiar patterns and course examples. For other sentences, explore the words and grammar.'}
+                    : 'Look up a word or try a sentence from SIN 107. Select a word in the result to explore its meaning.'}
                 </p>
               </div>
             ) : busy ? (
@@ -877,7 +869,9 @@ export function Translate() {
                       ? 'Sentence pattern'
                       : phrase.source === 'Listening'
                         ? 'Listening example'
-                        : 'Course example'
+                        : phrase.structure?.startsWith('SIN 107')
+                          ? phrase.structure
+                          : 'Course example'
                     : 'Dictionary match'}
                 </div>
                 <div
@@ -890,6 +884,19 @@ export function Translate() {
                   {pinyinQuery && !isChinese && !phrase ? head?.hanzi + ' · ' : ''}
                   {phrase?.pinyin || head?.pinyin}
                 </div>
+                {otherTranslation && (
+                  <div className="lex-alternate">
+                    <small>Also translated as</small>
+                    <button
+                      className="text"
+                      lang={isChinese ? 'en' : 'zh-Hans'}
+                      onClick={() => choose(otherTranslation)}
+                    >
+                      {otherTranslation}
+                      <Icon name="ArrowUpRight" size={15} />
+                    </button>
+                  </div>
+                )}
                 <div className="flex flex-wrap output-actions">
                   {phrase ? (
                     <Listen clip={phrase} />
@@ -921,11 +928,23 @@ export function Translate() {
                 <p>
                   {result?.failed
                     ? 'Dictionary unavailable.'
-                    : result?.pieces.some((p) => p.entries.length)
-                      ? 'No full sentence match. Explore each word below.'
-                      : 'No match found. Try a shorter phrase or a single word.'}
+                    : result?.alternate
+                      ? 'No match in the selected language.'
+                      : result?.pieces.some((p) => p.entries.length)
+                        ? 'No full sentence match. Explore each word below.'
+                        : 'No match found. Try a shorter phrase or a single word.'}
                 </p>
               </div>
+            )}
+            {!pinyin && result?.alternate && (
+              <button
+                type="button"
+                className="lex-read-as"
+                onClick={() => chooseSource(result.alternate)}
+              >
+                <Icon name="Languages" size={15} />
+                Read as {result.alternate === 'en' ? 'English' : isChinese ? 'Chinese' : 'pinyin'}
+              </button>
             )}
           </div>
         </div>
@@ -970,7 +989,10 @@ export function Translate() {
           </p>
         </section>
       ) : (
-        result && <Breakdown key={q} result={result} query={q} choose={choose} />
+        result &&
+        (output || !result.alternate) && (
+          <Breakdown key={q} result={result} query={q} choose={choose} />
+        )
       )}
       <div className="dictionary-credit">
         <a href="/vendor/cedict-NOTICE.txt" target="_blank" rel="noreferrer">

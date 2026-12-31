@@ -193,7 +193,7 @@ class StateStore:
                                 book.pop(cursor, None)
                         else:
                             book["page"] = 1
-                        for key in ("review", "rounds", "session"):
+                        for key in ("review", "rounds", "session", "activity"):
                             book.pop(key, None)
             for field in ("tests", "skillHistory", "issues", "readingDays", "resume", "guided"):
                 snapshot.pop(field, None)

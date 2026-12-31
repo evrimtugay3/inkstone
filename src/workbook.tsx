@@ -13,7 +13,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './components'
 import { Back } from './class-core'
 import { getBook, changeBook } from './book-core'
-import { day } from '../public/study.js'
+import { answerSeconds, day } from '../public/study.js'
+import { finishActivity, saveChoice } from '../public/course-activity.js'
+import { useElapsed } from './elapsed'
 import { questionsFor, type Question } from '../public/workbook.js'
 import { characterIndex, units } from '../public/sin123.js'
 import { bookPath, readPage, unitUrl } from '../public/textbook.js'
@@ -305,6 +307,7 @@ export function StudySession({
   const [index, go] = useState(() => (session ? Math.max(0, session.answers.length - 1) : 0))
   const panel = useRef<HTMLDivElement>(null)
   const pos = Math.min(index, questions.length - 1, session?.answers.length ?? 0)
+  const elapsed = useElapsed(pos)
   const q = questions[pos]
   const choice = session?.answers[pos]
   const done = choice !== undefined
@@ -322,9 +325,17 @@ export function StudySession({
       getBook().session !== session
     )
       return
-    const answers = session.answers.slice()
-    answers[pos] = n
-    changeBook({ session: { ...session, answers } })
+    changeBook(
+      saveChoice(
+        getBook(),
+        session,
+        pos,
+        n,
+        q.choices[n] === q.answer,
+        day(),
+        answerSeconds(elapsed()),
+      ),
+    )
   }
   function next() {
     if (!session || !done || result || getBook().session !== session) return
@@ -338,16 +349,17 @@ export function StudySession({
       .filter((item, i) => item.choices[session.answers[i]] !== item.answer)
       .map((item) => item.char)
       .join('')
+    const { id: key = crypto.randomUUID(), elapsed: seconds, ...scored } = session
     const round: StudyRound = {
-      ...session,
+      ...scored,
       date: day(),
       correct: questions.length - wrong.length,
       wrong,
     }
-    const key = crypto.randomUUID()
-    const rounds = recentRounds({ ...book.rounds, [key]: round })
-    const review = updateReview(book, round)
-    const tasks = { ...book.tasks }
+    const latest = getBook()
+    const rounds = recentRounds({ ...latest.rounds, [key]: round })
+    const review = updateReview(latest, round)
+    const tasks = { ...latest.tasks }
     if (standard && session.mode === 'workbook') {
       for (const key of session.units) {
         if (material107([key], 'sentences').every((c) => review[c])) tasks[key + '-review'] = true
@@ -357,6 +369,7 @@ export function StudySession({
       changeBook({
         rounds,
         review,
+        activity: finishActivity(latest, key, round, seconds),
         ...(standard ? { tasks } : {}),
         session: undefined,
       })

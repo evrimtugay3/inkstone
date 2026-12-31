@@ -1,4 +1,5 @@
 import { validSimulator, validTimedRound } from './syntax-final.js'
+import { answeredCount } from './course-activity.js'
 import { unit107, choiceCount107 } from './sin107.js'
 import { units } from './sin123.js'
 
@@ -7,9 +8,9 @@ import { units } from './sin123.js'
 /** @typedef {{title:string,course:string,date:string,time?:string,kind:string,folders:string[],start:string,units?:number[]}} ClassExam */
 /** @typedef {{hits:number,misses:number,streak:number,last:string,due:string}} ReviewCard */
 /** @typedef {{mode:'workbook'|'review'|'exam'|'mock',units:number[],chars:string,exam?:string}} PracticeScope */
-/** @typedef {PracticeScope & {seed:number,answers:number[]}} WorkbookSession */
+/** @typedef {PracticeScope & {seed:number,answers:number[],id?:string,elapsed?:number}} WorkbookSession */
 /** @typedef {PracticeScope & {date:string,correct:number,wrong:string,seed?:number,answers?:number[],timed?:{duration:number,elapsed:number,split:number}}} StudyRound */
-/** @typedef {{page?:number,start?:string,bookmarks?:Record<string,string>,tasks?:Record<string,boolean>,review?:Record<string,ReviewCard>,rounds?:Record<string,StudyRound>,session?:WorkbookSession}} CourseBook */
+/** @typedef {{page?:number,start?:string,bookmarks?:Record<string,string>,tasks?:Record<string,boolean>,review?:Record<string,ReviewCard>,rounds?:Record<string,StudyRound>,session?:WorkbookSession,activity?:import('./course-activity.js').CourseActivity}} CourseBook */
 /** @typedef {{hits:number,misses:number,streak:number,last:string}} LabResult */
 /** @typedef {CourseBook & {simulator?:import('./syntax-final.js').TimedAttempt,lab?:Record<string,LabResult>,volume?:number,pages?:Record<number,number>,pace?:'steady'|'intensive'|'paired',selected?:Record<number,number>}} StandardBook */
 /** @typedef {{sin123?:CourseBook,sin107?:StandardBook}} CourseBooks */
@@ -139,7 +140,48 @@ function validAnswers(item, source) {
   )
 }
 function validSession(item, source) {
-  return validScope(item, ['seed', 'answers'], source) && validAnswers(item, source)
+  return (
+    validScope(item, ['seed', 'answers', 'id', 'elapsed'], source) &&
+    validAnswers(item, source) &&
+    (item.id === undefined || uuid(item.id)) &&
+    (item.elapsed === undefined ||
+      (item.mode === 'mock' && count(item.elapsed) && item.elapsed <= 300 * item.answers.length))
+  )
+}
+function validActivity({ activity, rounds = {}, session, simulator }, standard) {
+  if (activity === undefined) return true
+  if (!object(activity)) return false
+  let attempts = 0,
+    seconds = 0
+  for (const [id, days] of Object.entries(activity)) {
+    if ((id !== 'previous' && !uuid(id)) || !object(days) || !Object.keys(days).length) return false
+    let total = 0,
+      correct = 0,
+      time = 0
+    for (const [date, row] of Object.entries(days)) {
+      if (!validDate(date) || !Array.isArray(row) || row.length !== 3 || !row.every(count))
+        return false
+      const [n, r, s] = row
+      // A final can run for the full 30 minutes with just one answer.
+      if (!n || r > n || s > Math.max(standard ? 1800 : 0, n * 300)) return false
+      total += n
+      correct += r
+      time += s
+    }
+    if (id === simulator?.id) return false
+    if (id === session?.id && (session.mode === 'mock' || total > session.answers.length))
+      return false
+    const round = rounds[id]
+    if (round && (total !== answeredCount(round) || correct !== round.correct)) return false
+    if (round?.timed && time !== round.timed.elapsed) return false
+    attempts += total
+    seconds += time
+  }
+  return (
+    count(attempts) &&
+    count(seconds) &&
+    Object.entries(rounds).every(([id, round]) => !answeredCount(round) || activity[id])
+  )
 }
 function validRound(item, source) {
   return (
@@ -183,7 +225,7 @@ export function validCourseBooks(books) {
 function validBook(book, standard) {
   if (!object(book)) return false
   const source = standard ? unit107 : unitOf
-  const fields = ['start', 'bookmarks', 'tasks', 'review', 'rounds', 'session']
+  const fields = ['start', 'bookmarks', 'tasks', 'review', 'rounds', 'session', 'activity']
   const cursors = (map, lesson) =>
     object(map) &&
     Object.entries(map).every(
@@ -215,9 +257,11 @@ function validBook(book, standard) {
     Object.keys(book).every((k) => fields.includes(k)) &&
     (session === undefined || validSession(session, source)) &&
     object(rounds) &&
+    (!session?.id || (!Object.hasOwn(rounds, session.id) && session.id !== book.simulator?.id)) &&
     (!book.simulator || !Object.hasOwn(rounds, book.simulator.id)) &&
     Object.keys(rounds).length <= roundLimit &&
     Object.entries(rounds).every(([id, r]) => uuid(id) && validRound(r, source)) &&
+    validActivity(book, standard) &&
     object(review) &&
     Object.entries(review).every(([c, card]) => source.has(c) && validReview(card)) &&
     (page === undefined || bookPage(page)) &&

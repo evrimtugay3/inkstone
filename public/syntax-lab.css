@@ -61,6 +61,7 @@
 .sl-track [data-score='miss'] {
   background: var(--rust);
 }
+.sl-track [data-score='excluded'],
 .sl-track [data-score='guided'] {
   background: var(--muted);
 }
@@ -210,6 +211,7 @@
   padding: 11px 0;
   border-top: 1px solid var(--line);
 }
+.sl-review strong[data-score='excluded'],
 .sl-review strong[data-score='guided'] {
   color: var(--muted);
 }

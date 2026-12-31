@@ -65,6 +65,7 @@ export function practice(
   )
     return
   const session: WorkbookSession = {
+    id: crypto.randomUUID(),
     mode,
     units: ids,
     chars: chars.join(''),

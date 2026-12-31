@@ -5,6 +5,8 @@ import { play } from '../public/audio.js'
 import { toast } from '../public/ui.js'
 import { prepareImport, type StandardBook } from '../public/classes.js'
 import { wordKey } from '../public/levels.js'
+import { syntaxKeys } from '../public/course-folders.js'
+import { courseWordKey } from '../public/course-words.js'
 import { normalize, plusDays } from '../public/textbook.js'
 import {
   path107,
@@ -111,9 +113,9 @@ function AddLesson({ u, week }: { u: Chapter; week: number }) {
   function add() {
     const id = crypto.randomUUID(),
       known = new Set<string>(deck().map(wordKey))
-    const keys = u.words.map((w) => w[0])
+    const keys = syntaxKeys(u)
     const additions = u.words
-      .filter((w) => !known.has(w[0]))
+      .filter((_, i) => !known.has(keys[i]))
       .map(([hanzi, pinyin, english]) => ({
         hanzi,
         pinyin,
@@ -253,7 +255,7 @@ function Lesson({
           <AddLesson u={u} week={week.week} />
         </div>
         {u.words.map(([zh, py, en]) => (
-          <button key={zh} onClick={() => void play(zh)}>
+          <button key={zh} onClick={() => void play(courseWordKey(zh, py, en))}>
             <span lang="zh-Hans">{zh}</span>
             <span>{py}</span>
             <span>{en}</span>
